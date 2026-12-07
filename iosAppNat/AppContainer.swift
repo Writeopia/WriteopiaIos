@@ -60,7 +60,7 @@ struct AppContainer {
     /// The settings, with the Claude Code switch at the top of the AI settings (it shows on the
     /// Mac only). `onOpenDocument` shows a document the settings created.
     func settingsScreen(onOpenDocument: @escaping (WrDocument) -> Void) -> some View {
-        SettingsRootView(onOpenDocument: onOpenDocument) { ClaudeCodeSettingsSection() }
+        SettingsRootView(session: session, onOpenDocument: onOpenDocument) { ClaudeCodeSettingsSection() }
     }
 
     // MARK: - Documents
@@ -120,3 +120,7 @@ struct AppContainer {
         }
     }
 }
+
+/// The settings read and change the session through `SettingsSession`, which lists only what
+/// they use; `AppSession` has all of it already.
+extension AppSession: SettingsSession {}

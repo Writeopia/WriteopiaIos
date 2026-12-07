@@ -6,7 +6,6 @@ import WrDesign
 import WrLocalAI
 import WrModels
 import WrNetwork
-import WrSession
 import WrTheme
 
 @Observable
@@ -15,9 +14,9 @@ final class AiSettingsViewModel {
     private(set) var isLoading = false
     private(set) var errorMessage: String?
 
-    let session: AppSession
+    let session: any SettingsSession
 
-    init(session: AppSession) {
+    init(session: any SettingsSession) {
         self.session = session
     }
 
@@ -42,13 +41,13 @@ struct AiSettingsView<TopSection: View>: View {
     @Environment(\.scenePhase) private var scenePhase
     private let topSection: TopSection
 
-    init(session: AppSession, topSection: TopSection) {
+    init(session: any SettingsSession, topSection: TopSection) {
         _viewModel = State(initialValue: AiSettingsViewModel(session: session))
         self.topSection = topSection
     }
 
     var body: some View {
-        @Bindable var session = viewModel.session
+        let session = viewModel.session
         WrForm {
             // First: what the app puts here (Claude Code, only on the Mac, which runs its server).
             topSection
@@ -56,7 +55,7 @@ struct AiSettingsView<TopSection: View>: View {
             appleIntelligenceSection
 
             Section {
-                Picker("Run AI with", selection: $session.aiProvider) {
+                Picker("Run AI with", selection: Binding(get: { session.aiProvider }, set: { session.aiProvider = $0 })) {
                     ForEach(viewModel.session.isOnline ? AiProvider.allCases : AiProvider.offlineChoices) { provider in
                         Text(provider.title).tag(provider)
                     }

@@ -3,7 +3,6 @@ import SwiftUI
 import WrDesign
 import WrModels
 import WrNetwork
-import WrSession
 import WrTheme
 
 @Observable
@@ -12,9 +11,9 @@ final class AccountSettingsViewModel {
     var errorMessage: String?
     var passwordChanged = false
 
-    let session: AppSession
+    let session: any SettingsSession
 
-    init(session: AppSession) {
+    init(session: any SettingsSession) {
         self.session = session
     }
 
@@ -61,11 +60,11 @@ struct AccountSettingsView: View {
     @State private var showChangePassword = false
     @State private var showLogoutConfirmation = false
 
-    init(session: AppSession) {
+    init(session: any SettingsSession) {
         _viewModel = State(initialValue: AccountSettingsViewModel(session: session))
     }
 
-    private var session: AppSession { viewModel.session }
+    private var session: any SettingsSession { viewModel.session }
 
     var body: some View {
         WrForm {

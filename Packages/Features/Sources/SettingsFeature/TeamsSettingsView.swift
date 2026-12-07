@@ -3,7 +3,6 @@ import SwiftUI
 import WrDesign
 import WrModels
 import WrNetwork
-import WrSession
 import WrTheme
 
 @Observable
@@ -12,9 +11,9 @@ final class TeamsViewModel {
     private(set) var isLoading = false
     private(set) var errorMessage: String?
 
-    let session: AppSession
+    let session: any SettingsSession
 
-    init(session: AppSession) {
+    init(session: any SettingsSession) {
         self.session = session
     }
 
@@ -37,7 +36,7 @@ final class TeamsViewModel {
 struct TeamsSettingsView: View {
     @State private var viewModel: TeamsViewModel
 
-    init(session: AppSession) {
+    init(session: any SettingsSession) {
         _viewModel = State(initialValue: TeamsViewModel(session: session))
     }
 
@@ -82,7 +81,8 @@ struct TeamsSettingsView: View {
             } else {
                 OfflineNotice(
                     title: "Teams need an account",
-                    message: "Sign in to the open space to create teams and share documents with other people."
+                    message: "Sign in to the open space to create teams and share documents with other people.",
+                    signIn: { viewModel.session.signIn() }
                 )
             }
         }
@@ -101,9 +101,9 @@ final class TeamDetailViewModel {
     var newMemberRole: WorkspaceRole = .user
     private(set) var isAdding = false
 
-    private let session: AppSession
+    private let session: any SettingsSession
 
-    init(workspace: Workspace, session: AppSession) {
+    init(workspace: Workspace, session: any SettingsSession) {
         self.workspace = workspace
         self.session = session
     }
@@ -193,7 +193,7 @@ struct TeamDetailView: View {
     @State private var showRename = false
     @State private var newName = ""
 
-    init(workspace: Workspace, session: AppSession) {
+    init(workspace: Workspace, session: any SettingsSession) {
         _viewModel = State(initialValue: TeamDetailViewModel(workspace: workspace, session: session))
     }
 

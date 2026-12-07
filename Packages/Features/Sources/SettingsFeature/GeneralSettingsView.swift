@@ -2,12 +2,11 @@ import WrSetupUI
 import SwiftUI
 import WrDesign
 import WrModels
-import WrSession
 import WrTheme
 import WrTutorials
 
 struct GeneralSettingsView: View {
-    @Environment(AppSession.self) private var session
+    let session: any SettingsSession
     /// Easter egg: called with the document about the writer of the version, ten taps on it.
     var onOpenDocument: ((WrDocument) -> Void)?
     @State private var versionTaps = 0
@@ -53,8 +52,6 @@ struct GeneralSettingsView: View {
     }
 
     private var formBody: some View {
-        @Bindable var session = session
-
         return WrForm {
             Section {
                 HStack(spacing: 12) {

@@ -1,7 +1,6 @@
 import SwiftUI
 import WrDesign
 import WrModels
-import WrSession
 import WrTheme
 
 enum SettingsRoute: String, Hashable, CaseIterable {
@@ -45,7 +44,7 @@ enum SettingsRoute: String, Hashable, CaseIterable {
 }
 
 public struct SettingsRootView<AiTopSection: View>: View {
-    @Environment(AppSession.self) private var session
+    private let session: any SettingsSession
     @State private var macRoute: SettingsRoute = .general
     private let onOpenDocument: ((WrDocument) -> Void)?
     private let aiTopSection: AiTopSection
@@ -53,7 +52,12 @@ public struct SettingsRootView<AiTopSection: View>: View {
     /// `onOpenDocument` shows a document the settings created (the easter egg of the version).
     /// `aiTopSection` comes first in the AI settings: the app puts the switch of another feature
     /// there (Claude Code on the Mac), so the settings don't depend on that feature.
-    public init(onOpenDocument: ((WrDocument) -> Void)? = nil, @ViewBuilder aiTopSection: () -> AiTopSection) {
+    public init(
+        session: any SettingsSession,
+        onOpenDocument: ((WrDocument) -> Void)? = nil,
+        @ViewBuilder aiTopSection: () -> AiTopSection
+    ) {
+        self.session = session
         self.onOpenDocument = onOpenDocument
         self.aiTopSection = aiTopSection()
     }
@@ -71,7 +75,7 @@ public struct SettingsRootView<AiTopSection: View>: View {
     private var macBody: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                AccountHeader()
+                AccountHeader(session: session)
                     .padding(.horizontal, 16)
                     .padding(.top, 20)
                     .padding(.bottom, 12)
@@ -109,7 +113,7 @@ public struct SettingsRootView<AiTopSection: View>: View {
     @ViewBuilder
     private func section(_ route: SettingsRoute) -> some View {
         switch route {
-        case .general: GeneralSettingsView(onOpenDocument: onOpenDocument)
+        case .general: GeneralSettingsView(session: session, onOpenDocument: onOpenDocument)
         case .workspace: WorkspaceSettingsView(session: session)
         case .teams: TeamsSettingsView(session: session)
         case .ai: AiSettingsView(session: session, topSection: aiTopSection)
@@ -121,7 +125,7 @@ public struct SettingsRootView<AiTopSection: View>: View {
         NavigationStack {
             List {
                 Section {
-                    AccountHeader()
+                    AccountHeader(session: session)
                 }
 
                 Section {
@@ -151,7 +155,7 @@ public struct SettingsRootView<AiTopSection: View>: View {
 }
 
 private struct AccountHeader: View {
-    @Environment(AppSession.self) private var session
+    let session: any SettingsSession
 
     var body: some View {
         HStack(spacing: 14) {
@@ -181,8 +185,8 @@ private struct AccountHeader: View {
 }
 
 public extension SettingsRootView where AiTopSection == EmptyView {
-    init(onOpenDocument: ((WrDocument) -> Void)? = nil) {
-        self.init(onOpenDocument: onOpenDocument) { EmptyView() }
+    init(session: any SettingsSession, onOpenDocument: ((WrDocument) -> Void)? = nil) {
+        self.init(session: session, onOpenDocument: onOpenDocument) { EmptyView() }
     }
 }
 
@@ -212,9 +216,9 @@ struct SettingsLabel: View {
 
 /// Shown on screens that only make sense in the open space.
 struct OfflineNotice: View {
-    @Environment(AppSession.self) private var session
     let title: LocalizedStringKey
     let message: LocalizedStringKey
+    let signIn: () -> Void
 
     var body: some View {
         ContentUnavailableView {
@@ -222,7 +226,7 @@ struct OfflineNotice: View {
         } description: {
             Text(message)
         } actions: {
-            Button("Sign in", action: session.signIn)
+            Button("Sign in", action: signIn)
                 .buttonStyle(.borderedProminent)
                 .tint(WrColors.accent)
         }
