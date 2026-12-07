@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import WrAI
 import WrAuthCore
@@ -14,7 +15,9 @@ public protocol AuthSession: AnyObject, Observable {
     var user: User? { get }
     var workspace: Workspace? { get }
     var subscription: SubscriptionStatus? { get }
-    var aiProvider: AiProvider { get }
+    var aiProvider: AiProvider { get set }
+    /// The folder the private space is kept in; nil for the default one.
+    var privateSpaceFolder: URL? { get }
 
     var documents: DocumentsRepository { get }
     var localAiConfig: LocalAiConfigController { get }
@@ -27,6 +30,7 @@ public protocol AuthSession: AnyObject, Observable {
     func advanceOfflineSetup()
     func retreatOfflineSetup()
     func switchSpace()
+    func setPrivateSpaceFolder(_ url: URL?) throws
     func loggedIn(_ user: User) async
     func checkSubscription() async throws -> SubscriptionStatus
     func needsEmailConfirmation(email: String)

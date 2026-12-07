@@ -19,6 +19,8 @@ public protocol SettingsSession: AnyObject, Observable {
     var workspace: Workspace? { get }
     /// The folder of the computer the workspace is kept in as JSON files (the Mac).
     var workspaceFolder: URL? { get }
+    /// The folder the private space is kept in; nil for the default one.
+    var privateSpaceFolder: URL? { get }
     var colorTheme: ColorTheme { get set }
     var aiProvider: AiProvider { get set }
     var canResyncWorkspace: Bool { get }
@@ -36,6 +38,7 @@ public protocol SettingsSession: AnyObject, Observable {
     func changeWorkspace()
     func select(workspace: Workspace)
     func setWorkspaceFolder(_ url: URL?) throws
+    func setPrivateSpaceFolder(_ url: URL?) throws
     func updateUser(_ user: User)
     func eraseAndResyncWorkspace() async throws
     func logout() async

@@ -74,7 +74,7 @@ struct GeneralSettingsView: View {
             #if os(macOS)
             if session.spaceType == .offline {
                 Section {
-                    PrivateSpaceFolderPicker()
+                    PrivateSpaceFolderPicker(folder: session.privateSpaceFolder) { try session.setPrivateSpaceFolder($0) }
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
                 } header: {

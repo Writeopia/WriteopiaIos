@@ -2,21 +2,23 @@ import SwiftUI
 import WrAI
 import WrDesign
 import WrLocalAI
-import WrSession
 import WrTheme
 
 /// The AI choices of the private space, on the v4 design: Apple Intelligence on the device,
 /// or a local model served by Ollama or llmman. Each is a card with its status; the local AI
 /// card opens "Configure local AI" and shows the download while it runs.
 public struct AiSetupContent: View {
-    @Environment(AppSession.self) private var session
+    private let config: LocalAiConfigController
+    @Binding private var aiProvider: AiProvider
     @Environment(\.scenePhase) private var scenePhase
     @State private var appleStatus = AppleIntelligenceAi.status
     @State private var showsManual = false
 
-    public init() {}
-
-    private var config: LocalAiConfigController { session.localAiConfig }
+    /// `aiProvider` is the choice of the session, changed by the cards.
+    public init(config: LocalAiConfigController, aiProvider: Binding<AiProvider>) {
+        self.config = config
+        _aiProvider = aiProvider
+    }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: WrTheme.Space.s150) {
@@ -29,7 +31,7 @@ public struct AiSetupContent: View {
             #if os(macOS)
             localAiCard
 
-            if session.aiProvider == .ollama {
+            if aiProvider == .ollama {
                 downloadProgress
                 manualConfiguration
             }
@@ -44,10 +46,10 @@ public struct AiSetupContent: View {
             // The only choice here: a local AI picked on another device doesn't apply. Set as
             // the screen appears, without the change's animation (the card would grow from
             // nothing now that light mode has no crossfade to hide it).
-            if session.aiProvider == .ollama {
+            if aiProvider == .ollama {
                 var transaction = Transaction()
                 transaction.disablesAnimations = true
-                withTransaction(transaction) { session.aiProvider = .appleIntelligence }
+                withTransaction(transaction) { aiProvider = .appleIntelligence }
             }
             #endif
         }
@@ -63,7 +65,7 @@ public struct AiSetupContent: View {
         .sheet(isPresented: Binding(get: { config.wizard != .closed }, set: { if !$0 { config.closeWizard() } })) {
             LocalAiWizardSheet(controller: config)
         }
-        .animation(.easeOut(duration: 0.2), value: session.aiProvider)
+        .animation(.easeOut(duration: 0.2), value: aiProvider)
     }
 
     // MARK: Cards
@@ -82,9 +84,9 @@ public struct AiSetupContent: View {
             "Apple Intelligence",
             description: Self.appleDescription,
             systemImage: Self.appleSystemImage,
-            isSelected: session.aiProvider == .appleIntelligence,
+            isSelected: aiProvider == .appleIntelligence,
             status: WrPill("Ready", kind: .success),
-            onSelect: { session.aiProvider = .appleIntelligence }
+            onSelect: { aiProvider = .appleIntelligence }
         )
         .accessibilityIdentifier("setup.ai.appleIntelligence")
     }
@@ -95,10 +97,10 @@ public struct AiSetupContent: View {
             description: "Runs with Ollama or llmman on this computer.",
             systemImage: "sparkles",
             iconStyle: .ai,
-            isSelected: session.aiProvider == .ollama,
+            isSelected: aiProvider == .ollama,
             status: localStatus,
             meta: localMeta,
-            onSelect: { session.aiProvider = .ollama }
+            onSelect: { aiProvider = .ollama }
         ) {
             WrButton("Configure…", kind: .secondary, action: config.openWizard)
                 // One download at a time: the wizard would start a second one.
@@ -126,10 +128,10 @@ public struct AiSetupContent: View {
     #if os(macOS)
     /// Apple Intelligence chosen but not available here: the only choice left is the local AI.
     private func choosesAvailableProvider() {
-        if session.aiProvider == .appleIntelligence, !appleStatus.isAvailable {
+        if aiProvider == .appleIntelligence, !appleStatus.isAvailable {
             var transaction = Transaction()
             transaction.disablesAnimations = true
-            withTransaction(transaction) { session.aiProvider = .ollama }
+            withTransaction(transaction) { aiProvider = .ollama }
         }
     }
     #endif
@@ -177,7 +179,7 @@ public struct AiSetupContent: View {
 
     private var manualConfiguration: some View {
         DisclosureGroup(isExpanded: $showsManual) {
-            LocalAiConfigView(showsSummary: false, presentsWizard: false, isCollapsible: false)
+            LocalAiConfigView(config: config, showsSummary: false, presentsWizard: false, isCollapsible: false)
                 .padding(.top, WrTheme.Space.s150)
         } label: {
             Button {

@@ -26,7 +26,7 @@ public struct LocalFolderSetupView: View {
                         .wrTextStyle(.labelSmall)
                         .foregroundStyle(WrTheme.Colors.textSecondary)
 
-                    PrivateSpaceFolderPicker()
+                    PrivateSpaceFolderPicker(folder: session.privateSpaceFolder) { try session.setPrivateSpaceFolder($0) }
                 }
 
                 WrPrimaryButton("Start writing") { session.advanceOfflineSetup() }

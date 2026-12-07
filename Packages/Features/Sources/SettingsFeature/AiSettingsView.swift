@@ -68,7 +68,7 @@ struct AiSettingsView<TopSection: View>: View {
             }
 
             Section {
-                LocalAiConfigView()
+                LocalAiConfigView(config: viewModel.session.localAiConfig)
                     .padding(.vertical, 4)
             } header: {
                 Text("Local AI")

@@ -120,7 +120,7 @@ let package = Package(
         // `core/local_ai_config` of the Compose app.
         .target(
             name: "WrSetupUI",
-            dependencies: ["WrAI", "WrDesign", "WrLocalAI", "WrPersistence", "WrSession", "WrTheme"],
+            dependencies: ["WrAI", "WrDesign", "WrLocalAI", "WrPersistence", "WrTheme"],
             swiftSettings: mainActorByDefault
         ),
 

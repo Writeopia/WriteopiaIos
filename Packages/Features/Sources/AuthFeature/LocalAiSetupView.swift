@@ -30,7 +30,10 @@ public struct LocalAiSetupView: View {
             VStack(alignment: .leading, spacing: WrTheme.Space.s300) {
                 WrTitleBlock(eyebrow: Self.eyebrow, title: "Set up AI", subtitle: Self.subtitle)
 
-                AiSetupContent()
+                AiSetupContent(
+                    config: session.localAiConfig,
+                    aiProvider: Binding(get: { session.aiProvider }, set: { session.aiProvider = $0 })
+                )
             }
         } footer: {
             WrPrimaryButton(Self.continueTitle, action: proceed)

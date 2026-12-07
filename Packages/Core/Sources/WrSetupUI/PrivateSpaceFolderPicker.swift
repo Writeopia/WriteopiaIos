@@ -2,18 +2,23 @@ import SwiftUI
 import UniformTypeIdentifiers
 import WrDesign
 import WrPersistence
-import WrSession
 import WrTheme
 
 /// Where the private space is kept: the default location or a folder the user picks, like the
 /// `WorkspacePathSelector` of the desktop app. Shown in the first-run setup and in Settings.
 public struct PrivateSpaceFolderPicker: View {
-    @Environment(AppSession.self) private var session
+    private let folder: URL?
+    private let setFolder: (URL?) throws -> Void
     @State private var showsPicker = false
     @State private var errorMessage: String?
     @Environment(\.wrUsesV4) private var usesV4
 
-    public init() {}
+    /// `folder` is the one chosen, nil for the default; `setFolder` keeps the space there and
+    /// throws when the folder can't be used.
+    public init(folder: URL?, setFolder: @escaping (URL?) throws -> Void) {
+        self.folder = folder
+        self.setFolder = setFolder
+    }
 
     public var body: some View {
         Group {
@@ -90,7 +95,7 @@ public struct PrivateSpaceFolderPicker: View {
 
                 Spacer()
 
-                if session.privateSpaceFolder != nil {
+                if folder != nil {
                     Button("Use default") { choose(nil) }
                 }
 
@@ -110,7 +115,7 @@ public struct PrivateSpaceFolderPicker: View {
 
     /// The folder in use, the default one included, with the home folder as "~".
     private var displayedPath: String {
-        let path = (session.privateSpaceFolder ?? LocalDocumentsRepository.defaultDirectory).path(percentEncoded: false)
+        let path = (folder ?? LocalDocumentsRepository.defaultDirectory).path(percentEncoded: false)
         let home = Self.userHome
         guard !home.isEmpty, path.hasPrefix(home) else { return path }
         return "~" + path.dropFirst(home.count)
@@ -123,12 +128,12 @@ public struct PrivateSpaceFolderPicker: View {
     }()
 
     private var folderName: String {
-        session.privateSpaceFolder?.path(percentEncoded: false) ?? String(localized: "Application Support (default)")
+        folder?.path(percentEncoded: false) ?? String(localized: "Application Support (default)")
     }
 
     private func choose(_ url: URL?) {
         do {
-            try session.setPrivateSpaceFolder(url)
+            try setFolder(url)
             errorMessage = nil
         } catch {
             errorMessage = String(localized: "This folder can't be used. Pick another one.")

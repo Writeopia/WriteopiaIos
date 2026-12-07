@@ -1,13 +1,12 @@
 import SwiftUI
 import WrDesign
 import WrLocalAI
-import WrSession
 import WrTheme
 
 /// Configuration of Ollama or llmman, like `LocalAiConfigScreen` of the Compose app: status,
 /// "Auto configure", and the manual URL, models and downloads.
 public struct LocalAiConfigView: View {
-    @Environment(AppSession.self) private var session
+    private let config: LocalAiConfigController
     @State private var urlText = ""
     @State private var modelToDownload = ""
     @State private var showsManual = false
@@ -16,18 +15,23 @@ public struct LocalAiConfigView: View {
     private let isCollapsible: Bool
 
     /// - Parameters:
+    ///   - config: the local AI of the private space, where the choices are kept.
     ///   - showsSummary: the status row and "Auto configure". Off when the screen shows them
     ///     itself, like the v4 setup, which keeps only the manual configuration here.
     ///   - presentsWizard: presents the "Auto configure" sheet. Off when the screen presents it.
     ///   - isCollapsible: the manual fields sit in their own "Manual configuration" group. Off
     ///     when the screen already puts them in one, so there is a single group.
-    public init(showsSummary: Bool = true, presentsWizard: Bool = true, isCollapsible: Bool = true) {
+    public init(
+        config: LocalAiConfigController,
+        showsSummary: Bool = true,
+        presentsWizard: Bool = true,
+        isCollapsible: Bool = true
+    ) {
+        self.config = config
         self.showsSummary = showsSummary
         self.presentsWizard = presentsWizard
         self.isCollapsible = isCollapsible
     }
-
-    private var config: LocalAiConfigController { session.localAiConfig }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 16) {
