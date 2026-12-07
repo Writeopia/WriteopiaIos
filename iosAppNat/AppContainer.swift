@@ -1,4 +1,6 @@
 import ClaudeCodeFeature
+import DocumentsFeature
+import DocumentsGraphFeature
 import EditorFeature
 import GlobalShellFeature
 import SearchFeature
@@ -55,8 +57,40 @@ struct AppContainer {
 
     // MARK: - Documents
 
-    /// The editor of a document, with the services of the open space.
-    func documentScreen(_ destination: DocumentDestination) -> NoteEditorView {
+    func documents() -> DocumentsDependencies<NoteEditorView, DocumentsGraphView> {
+        DocumentsDependencies(
+            workspaceId: session.workspace?.id,
+            documentsVersion: session.documentsVersion,
+            workspaceName: session.workspace?.name,
+            preferences: session.preferences,
+            documents: session.documents,
+            aiClient: session.aiClient,
+            presentationCards: session.presentationCards,
+            presentationEditor: session.webPresentations as? WebPresentationEditing,
+            aiTasks: session.aiTasks,
+            documentScreen: { destination, rootTitle in documentScreen(destination, rootTitle: rootTitle) },
+            graphScreen: { router in graphScreen(router: router) }
+        )
+    }
+
+    /// The Documents tab. `router` is shared with the side menu, which navigates it too.
+    func documentsScreen(router: DocumentsRouter) -> some View {
+        DocumentsRootView(router: router, dependencies: documents())
+    }
+
+    /// The graph of the workspace; what is picked in it opens in `router`.
+    func graphScreen(router: DocumentsRouter) -> DocumentsGraphView {
+        DocumentsGraphView(
+            dependencies: DocumentsGraphDependencies(documents: session.documents),
+            onOpenDocument: { document in router.open(document: document) },
+            onOpenFolder: { [session] folder in Task { await router.open(folder: folder, repository: session.documents) } },
+            onOpenTag: { tag in router.open(tag: tag) }
+        )
+    }
+
+    /// The editor of a document, with the services of the open space. `rootTitle` names the
+    /// root folder in it; nil is "Documents".
+    func documentScreen(_ destination: DocumentDestination, rootTitle: String? = nil) -> NoteEditorView {
         NoteEditorView(
             documentId: destination.id,
             title: destination.title,
@@ -71,7 +105,8 @@ struct AppContainer {
             headerImages: session.headerImages,
             equations: session.equations,
             loadActivity: session.contentLoad,
-            searchQuery: destination.searchQuery
+            searchQuery: destination.searchQuery,
+            rootTitle: rootTitle ?? String(localized: "Documents")
         ) { link in
             destination.push(.document(id: link.id, title: link.title ?? "Untitled"))
         }

@@ -39,7 +39,7 @@ struct MacMainView: View {
             Group {
                 switch tab.selection {
                 case .documents:
-                    DocumentsRootView(router: router)
+                    AppContainer(session: session).documentsScreen(router: router)
                 case .search:
                     AppContainer(session: session).searchScreen()
                 case .settings:

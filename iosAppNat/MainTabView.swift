@@ -110,7 +110,7 @@ private struct MainLayout: View {
     /// The documents of the workspace. The folders and the favorites are the same navigation;
     /// the tab picked decides where it goes.
     private var documents: some View {
-        DocumentsRootView(router: router)
+        AppContainer(session: session).documentsScreen(router: router)
             .toolbar(tabBarVisibility, for: .tabBar)
     }
 

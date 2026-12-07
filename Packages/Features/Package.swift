@@ -198,10 +198,20 @@ let package = Package(
         .target(name: "AuthFeature", dependencies: coreProducts, swiftSettings: mainActorByDefault),
         .target(
             name: "DocumentsFeature",
-            dependencies: coreProducts + [
+            dependencies: [
                 "EditorFeature",
                 "PresentationsFeature",
-                "DocumentsGraphFeature",
+                .product(name: "WrModels", package: "Core"),
+                .product(name: "WrNetwork", package: "Core"),
+                .product(name: "WrPersistenceCore", package: "Core"),
+                .product(name: "WrStorage", package: "Core"),
+                .product(name: "WrAI", package: "Core"),
+                .product(name: "WrPresentations", package: "Core"),
+                .product(name: "WrDocuments", package: "Core"),
+                .product(name: "WrNavigation", package: "Core"),
+                .product(name: "WrDesign", package: "Core"),
+                .product(name: "WrTheme", package: "Core"),
+                .product(name: "WrUtils", package: "Core"),
                 .product(name: "Writeopia", package: "Editor"),
                 .product(name: "WriteopiaUI", package: "Editor"),
             ],

@@ -1,4 +1,3 @@
-import DocumentsGraphFeature
 import EditorFeature
 import PresentationsFeature
 import WrAI
@@ -13,7 +12,7 @@ import WrNavigation
 import WrNetwork
 import WrPersistenceCore
 import WrPresentations
-import WrSession
+import WrStorage
 import WrTheme
 import WrUtils
 #if canImport(UIKit)
@@ -682,21 +681,69 @@ final class FolderContentsViewModel {
     }
 }
 
+/// What the Documents tab needs from the app, built by `AppContainer.documents()` for the open
+/// space and workspace. The editor and the graph are other features: the app builds their screens.
+public struct DocumentsDependencies<DocumentScreen: View, GraphScreen: View> {
+    /// With `documentsVersion`, which tree is shown: a different workspace, or the documents
+    /// reloaded, start again from the root.
+    public let workspaceId: String?
+    public let documentsVersion: Int
+    /// The title of the root folder; nil shows "Documents".
+    public let workspaceName: String?
+    public let preferences: Preferences
+    public let documents: DocumentsRepository
+    public let aiClient: AiStreaming?
+    public let presentationCards: WebPresentationsRepository?
+    public let presentationEditor: WebPresentationEditing?
+    public let aiTasks: AiTasks
+    /// The editor of a document; `rootTitle` names the root folder in it.
+    public let documentScreen: (_ destination: DocumentDestination, _ rootTitle: String) -> DocumentScreen
+    /// The graph of the workspace, opening what is picked in the router.
+    public let graphScreen: (DocumentsRouter) -> GraphScreen
+
+    public init(
+        workspaceId: String?,
+        documentsVersion: Int,
+        workspaceName: String?,
+        preferences: Preferences,
+        documents: DocumentsRepository,
+        aiClient: AiStreaming?,
+        presentationCards: WebPresentationsRepository?,
+        presentationEditor: WebPresentationEditing?,
+        aiTasks: AiTasks,
+        documentScreen: @escaping (_ destination: DocumentDestination, _ rootTitle: String) -> DocumentScreen,
+        graphScreen: @escaping (DocumentsRouter) -> GraphScreen
+    ) {
+        self.workspaceId = workspaceId
+        self.documentsVersion = documentsVersion
+        self.workspaceName = workspaceName
+        self.preferences = preferences
+        self.documents = documents
+        self.aiClient = aiClient
+        self.presentationCards = presentationCards
+        self.presentationEditor = presentationEditor
+        self.aiTasks = aiTasks
+        self.documentScreen = documentScreen
+        self.graphScreen = graphScreen
+    }
+}
+
 /// Documents tab: the folders and documents of the current workspace.
-public struct DocumentsRootView: View {
-    @Environment(AppSession.self) private var session
+public struct DocumentsRootView<DocumentScreen: View, GraphScreen: View>: View {
     private let router: DocumentsRouter
+    private let dependencies: DocumentsDependencies<DocumentScreen, GraphScreen>
 
     /// `router` is shared with the side menu of landscape, which navigates this tab too.
-    public init(router: DocumentsRouter = DocumentsRouter()) {
+    public init(router: DocumentsRouter = DocumentsRouter(), dependencies: DocumentsDependencies<DocumentScreen, GraphScreen>) {
         self.router = router
+        self.dependencies = dependencies
     }
 
     public var body: some View {
-        DocumentsNavigation(session: session, router: router)
+        DocumentsNavigation(dependencies: dependencies, router: router)
             // A different workspace means a different tree: start again from its root.
-            .id("\(session.workspace?.id ?? "")-\(session.documentsVersion)")
-            .onChange(of: session.workspace?.id) { router.reset() }
+            .id("\(dependencies.workspaceId ?? "")-\(dependencies.documentsVersion)")
+            .onChange(of: dependencies.workspaceId) { router.reset() }
             // An icon picked in the editor shows on the cards and in the side menu too.
             .onReceive(NotificationCenter.default.publisher(for: .documentIconChanged)) { _ in
                 router.contentsChanged()
@@ -704,8 +751,8 @@ public struct DocumentsRootView: View {
     }
 }
 
-private struct DocumentsNavigation: View {
-    let session: AppSession
+private struct DocumentsNavigation<DocumentScreen: View, GraphScreen: View>: View {
+    let dependencies: DocumentsDependencies<DocumentScreen, GraphScreen>
     @Bindable var router: DocumentsRouter
     @State private var settings: FolderDisplaySettings
 
@@ -713,14 +760,14 @@ private struct DocumentsNavigation: View {
     /// like the shared element transition of the Compose app.
     @Namespace private var zoomNamespace
 
-    init(session: AppSession, router: DocumentsRouter) {
-        self.session = session
+    init(dependencies: DocumentsDependencies<DocumentScreen, GraphScreen>, router: DocumentsRouter) {
+        self.dependencies = dependencies
         self.router = router
-        _settings = State(initialValue: FolderDisplaySettings(preferences: session.preferences))
+        _settings = State(initialValue: FolderDisplaySettings(preferences: dependencies.preferences))
     }
 
     var body: some View {
-        let rootTitle = session.workspace?.name ?? String(localized: "Documents")
+        let rootTitle = dependencies.workspaceName ?? String(localized: "Documents")
         NavigationStack(path: $router.path) {
             folderView(id: Folder.rootId, title: rootTitle, rootTitle: rootTitle)
                 .navigationDestination(for: DocumentsRoute.self) { route in
@@ -732,33 +779,13 @@ private struct DocumentsNavigation: View {
                     case .tag(let tag):
                         folderView(id: FolderContentsViewModel.tagFolderId(tag.id), tag: tag, title: tag.name, rootTitle: rootTitle)
                     case .graph:
-                        DocumentsGraphView(
-                            dependencies: DocumentsGraphDependencies(documents: session.documents),
-                            onOpenDocument: { document in router.open(document: document) },
-                            onOpenFolder: { folder in Task { await router.open(folder: folder, repository: session.documents) } },
-                            onOpenTag: { tag in router.open(tag: tag) }
-                        )
+                        dependencies.graphScreen(router)
                     case .document(let id, let title, let searchQuery):
-                        NoteEditorView(
-                            documentId: id,
-                            title: title,
-                            repository: session.documents,
-                            aiClient: session.aiClient,
-                            publishing: session.publishing,
-                            imageUploader: session.imageUploader,
-                            isPremium: session.user?.isPremium ?? false,
-                            webPresentations: session.webPresentations,
-                            writingAgent: session.writingAgent,
-                            imageGenerator: session.writingAgent,
-                            headerImages: session.headerImages,
-                            equations: session.equations,
-                            loadActivity: session.contentLoad,
-                            searchQuery: searchQuery,
-                            rootTitle: rootTitle
-                        ) { link in
-                            router.path.append(DocumentsRoute.document(id: link.id, title: link.title ?? "Untitled"))
+                        let destination = DocumentDestination(id: id, title: title, searchQuery: searchQuery) { route in
+                            router.path.append(route)
                         }
-                        .zoomTransition(sourceID: id, in: zoomNamespace)
+                        dependencies.documentScreen(destination, rootTitle)
+                            .zoomTransition(sourceID: id, in: zoomNamespace)
                     }
                 }
         }
@@ -772,16 +799,16 @@ private struct DocumentsNavigation: View {
             tag: tag,
             title: title,
             rootTitle: rootTitle,
-            repository: session.documents,
-            aiClient: session.aiClient,
+            repository: dependencies.documents,
+            aiClient: dependencies.aiClient,
             settings: settings,
             path: $router.path,
             contentsVersion: router.contentsVersion,
             onItemsChange: router.treeChanged,
             transitionNamespace: zoomNamespace,
-            presentations: session.presentationCards,
-            presentationEditor: session.webPresentations as? WebPresentationEditing,
-            aiTasks: session.aiTasks
+            presentations: dependencies.presentationCards,
+            presentationEditor: dependencies.presentationEditor,
+            aiTasks: dependencies.aiTasks
         )
         // Shown again when the person comes back to it: the last one shown is the one open.
         .onAppear { router.folderShown(id, isFolder: isFolder) }

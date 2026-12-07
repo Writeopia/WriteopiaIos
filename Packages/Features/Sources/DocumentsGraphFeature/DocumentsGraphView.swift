@@ -16,17 +16,17 @@ enum GraphItemDetails: Equatable {
 }
 
 /// What the graph needs from the app: where the documents and the tags come from.
-package struct DocumentsGraphDependencies {
-    package let documents: DocumentsRepository
+public struct DocumentsGraphDependencies {
+    public let documents: DocumentsRepository
 
-    package init(documents: DocumentsRepository) {
+    public init(documents: DocumentsRepository) {
         self.documents = documents
     }
 }
 
 /// The documents of the workspace as a force graph, grouped by folder or by tag, like the
 /// Compose app: drag a node, pan on empty space, pinch to zoom, tap a node for its card.
-package struct DocumentsGraphView: View {
+public struct DocumentsGraphView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.toolbarTabs) private var toolbarTabs
     let dependencies: DocumentsGraphDependencies
@@ -47,7 +47,7 @@ package struct DocumentsGraphView: View {
     @State private var zoomAtStart: CGFloat?
     @State private var frame = 0
 
-    package init(
+    public init(
         dependencies: DocumentsGraphDependencies,
         onOpenDocument: @escaping (WrDocument) -> Void,
         onOpenFolder: @escaping (Folder) -> Void,
@@ -59,7 +59,7 @@ package struct DocumentsGraphView: View {
         self.onOpenTag = onOpenTag
     }
 
-    package var body: some View {
+    public var body: some View {
         GeometryReader { geometry in
             TimelineView(.animation) { timeline in
                 Canvas { context, size in
