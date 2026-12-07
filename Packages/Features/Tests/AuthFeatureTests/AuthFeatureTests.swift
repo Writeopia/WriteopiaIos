@@ -29,6 +29,9 @@ final class StubTransport: HTTPTransport {
     }
 }
 
+/// The backend of the tests, fixed so a `WRITEOPIA_BASE_URL` set in the shell doesn't change the paths.
+let testBaseURL = URL(string: "https://writeopia.io")!
+
 private let legalJson = #"{"type":"terms","version":"v1","effectiveDate":"2026-11-12","title":"Terms of Service","sections":[{"heading":"1. Agreement","body":"Hello"}]}"#
 
 private let userJson = #"{"id":"u1","email":"ana@writeopia.io","name":"Ana"}"#
@@ -44,7 +47,7 @@ private func makeSession(
 ) -> (AppSession, StubTransport) {
     let transport = StubTransport(routes)
     let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
-    let session = AppSession(tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
+    let session = AppSession(baseURL: testBaseURL, tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
     return (session, transport)
 }
 
@@ -83,6 +86,7 @@ private func makeSession(
     @Test func offlineSetupStepsRunBeforeTheApp() {
         let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
         let session = AppSession(
+            baseURL: testBaseURL,
             tokenStore: InMemoryTokenStore(),
             preferences: Preferences(defaults: defaults),
             transport: StubTransport([:]),
@@ -109,6 +113,7 @@ private func makeSession(
     @Test func offlineSetupCanGoBackToTheSpaceChoice() {
         let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
         let session = AppSession(
+            baseURL: testBaseURL,
             tokenStore: InMemoryTokenStore(),
             preferences: Preferences(defaults: defaults),
             transport: StubTransport([:]),
@@ -163,14 +168,14 @@ private func makeSession(
     @Test func theNextLaunchGoesStraightToTheDocuments() {
         let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
         let tokens = InMemoryTokenStore(accessToken: "a", refreshToken: "r")
-        let first = AppSession(tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: StubTransport([:]))
+        let first = AppSession(baseURL: testBaseURL, tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: StubTransport([:]))
         first.updateUser(premiumUser)
         first.chooseOnlineSpace()
         first.select(workspace: Workspace(id: "w1", userId: "u1", name: "Team", role: "ADMIN"))
         #expect(first.phase == .syncingWorkspace)
 
         let transport = StubTransport([:])
-        let next = AppSession(tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
+        let next = AppSession(baseURL: testBaseURL, tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
         #expect(next.phase == .ready)
         // Premium users open offline: the backend isn't asked.
         #expect(transport.paths.isEmpty)
@@ -445,6 +450,7 @@ private func makeSession(
 @Suite struct AiProviderTests {
     private func session(online: Bool, appleIntelligence: Bool, defaults: UserDefaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!) -> AppSession {
         let session = AppSession(
+            baseURL: testBaseURL,
             tokenStore: InMemoryTokenStore(accessToken: online ? "token" : nil),
             preferences: Preferences(defaults: defaults),
             transport: StubTransport([:]),
@@ -462,6 +468,7 @@ private func makeSession(
 
     @Test func cloudNeedsAWorkspaceOfTheOpenSpace() {
         let session = AppSession(
+            baseURL: testBaseURL,
             tokenStore: InMemoryTokenStore(accessToken: "token"),
             preferences: Preferences(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!),
             transport: StubTransport([:]),

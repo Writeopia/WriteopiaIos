@@ -203,6 +203,7 @@ private func settle() async {
     @Test func sessionPicksTheLocalAiWhenConfigured() {
         let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
         let session = AppSession(
+            baseURL: testBaseURL,
             tokenStore: InMemoryTokenStore(),
             preferences: Preferences(defaults: defaults),
             transport: FakeOllama([:]),

@@ -109,7 +109,10 @@ public final class AppSession {
     /// answer about the subscription of the previous account is dropped.
     @ObservationIgnored private var sessionGeneration = 0
 
+    /// `baseURL` is where the backend is; tests pass their own, so a `WRITEOPIA_BASE_URL` set in
+    /// the shell doesn't change the paths they expect.
     public init(
+        baseURL: URL = APIConfig.baseURL,
         tokenStore: TokenStore = KeychainTokenStore(),
         preferences: Preferences = Preferences(),
         transport: HTTPTransport = URLSession.shared,
@@ -129,7 +132,7 @@ public final class AppSession {
             privateSpaceFolder = folder
         }
 
-        let client = APIClient(transport: transport, tokenStore: tokenStore)
+        let client = APIClient(transport: transport, tokenStore: tokenStore, baseURL: baseURL)
         self.client = client
         authAPI = AuthAPI(client: client, tokenStore: tokenStore)
         billingAPI = BillingAPI(client: client)

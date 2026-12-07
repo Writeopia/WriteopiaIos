@@ -13,7 +13,7 @@ private let tokenJson = #"{"access_token":"x","id_token":"google-id-token","toke
 private func makeSession(_ routes: [String: (Int, String)]) -> (AppSession, StubTransport) {
     let transport = StubTransport(routes)
     let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
-    let session = AppSession(tokenStore: InMemoryTokenStore(), preferences: Preferences(defaults: defaults), transport: transport)
+    let session = AppSession(baseURL: testBaseURL, tokenStore: InMemoryTokenStore(), preferences: Preferences(defaults: defaults), transport: transport)
     session.chooseOnlineSpace()
     return (session, transport)
 }

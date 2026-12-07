@@ -21,7 +21,7 @@ private let loginJson = #"{"accessToken":"a","refreshToken":"r","writeopiaUser":
             "/api/billing/prices": (200, pricesJson),
             "/api/auth/logout": (200, "Logged out successfully"),
         ])
-        let session = AppSession(tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
+        let session = AppSession(baseURL: testBaseURL, tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
         session.chooseOnlineSpace()
         let login = LoginViewModel(session: session)
         login.email = "ana@writeopia.io"
@@ -96,7 +96,7 @@ private let loginJson = #"{"accessToken":"a","refreshToken":"r","writeopiaUser":
         #expect(session.phase == .chooseWorkspace)
         #expect(!viewModel.stillNotPremium)
         // Stored as premium: the next launch doesn't ask again.
-        let next = AppSession(tokenStore: InMemoryTokenStore(accessToken: "a"), preferences: Preferences(defaults: defaults), transport: StubTransport([:]))
+        let next = AppSession(baseURL: testBaseURL, tokenStore: InMemoryTokenStore(accessToken: "a"), preferences: Preferences(defaults: defaults), transport: StubTransport([:]))
         #expect(next.user?.isPremium == true)
     }
 
@@ -139,7 +139,7 @@ private let loginJson = #"{"accessToken":"a","refreshToken":"r","writeopiaUser":
 
         // Closed on the paywall: no workspace was chosen, so the paywall comes back.
         let transport = StubTransport(["/api/auth/subscription": (200, freeJson)])
-        let next = AppSession(tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
+        let next = AppSession(baseURL: testBaseURL, tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
         #expect(next.phase == .paywall)
         #expect(transport.paths.isEmpty)
 
@@ -162,7 +162,7 @@ private let loginJson = #"{"accessToken":"a","refreshToken":"r","writeopiaUser":
 
         // The stored tier isn't trusted: the paywall asks and lets a premium user through.
         let transport = StubTransport(["/api/auth/subscription": (200, premiumJson)])
-        let next = AppSession(tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
+        let next = AppSession(baseURL: testBaseURL, tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
         #expect(next.phase == .paywall)
 
         await PaywallViewModel(session: next).start()
@@ -176,7 +176,7 @@ private let loginJson = #"{"accessToken":"a","refreshToken":"r","writeopiaUser":
         // A workspace is only chosen past the paywall (same rule as the Compose app).
         Preferences(defaults: defaults).setCodable(Workspace(id: "w1", userId: "u1", name: "Team", role: "ADMIN"), for: .selectedWorkspace)
         let transport = StubTransport(["/api/auth/subscription": (200, freeJson)])
-        let next = AppSession(tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
+        let next = AppSession(baseURL: testBaseURL, tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
         #expect(next.phase == .ready)
         #expect(transport.paths.isEmpty)
     }
@@ -184,7 +184,7 @@ private let loginJson = #"{"accessToken":"a","refreshToken":"r","writeopiaUser":
     @Test func aPremiumAnswerWithoutAStoredUserStillGoesOn() async {
         let tokens = InMemoryTokenStore(accessToken: "a", refreshToken: "r")
         let transport = StubTransport(["/api/auth/subscription": (200, premiumJson)])
-        let session = AppSession(tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
+        let session = AppSession(baseURL: testBaseURL, tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
         session.chooseOnlineSpace()
         #expect(session.phase == .paywall)
 

@@ -12,6 +12,7 @@ import WrStorage
 
     private func makeSession() -> AppSession {
         AppSession(
+            baseURL: testBaseURL,
             tokenStore: InMemoryTokenStore(),
             preferences: Preferences(defaults: defaults),
             localDocuments: LocalDocumentsRepository(
