@@ -83,7 +83,7 @@ let package = Package(
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrDocuments", package: "Core"),
                 .product(name: "WrNavigation", package: "Core"),
-                .product(name: "WrSession", package: "Core"),
+                .product(name: "WrPersistenceCore", package: "Core"),
                 .product(name: "WrDesign", package: "Core"),
                 .product(name: "WrTheme", package: "Core"),
             ],

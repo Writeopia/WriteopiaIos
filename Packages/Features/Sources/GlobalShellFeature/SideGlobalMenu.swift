@@ -4,7 +4,7 @@ import WrDocuments
 import WrDesign
 import WrModels
 import WrNavigation
-import WrSession
+import WrPersistenceCore
 import WrTheme
 
 /// Where the side menu of landscape can go: the tabs of the tab bar it replaces.
@@ -14,26 +14,56 @@ public enum MainDestination: Hashable {
     case settings
 }
 
+/// What the side menu and the folder tree need from the app, built by `AppContainer` for the
+/// open space and workspace.
+public struct GlobalShellDependencies {
+    /// Shown at the top of the menu; nil shows "Documents".
+    public let workspaceName: String?
+    public let documents: DocumentsRepository
+    /// Shows the spinner by "Folders" while a folder loads from the backend.
+    public let contentLoad: ContentLoadActivity
+    /// The presentations published in the workspace, shown in the folders they were published into.
+    public let presentations: () -> [WebPresentation]
+
+    public init(
+        workspaceName: String?,
+        documents: DocumentsRepository,
+        contentLoad: ContentLoadActivity,
+        presentations: @escaping () -> [WebPresentation]
+    ) {
+        self.workspaceName = workspaceName
+        self.documents = documents
+        self.contentLoad = contentLoad
+        self.presentations = presentations
+    }
+}
+
 /// Menu on the left in landscape, in place of the tab bar, like `SideGlobalMenu` of the Compose
 /// app: the main destinations, then the folder tree of the workspace.
 public struct SideGlobalMenu: View {
     @Binding private var selection: MainDestination
     private let router: DocumentsRouter
     private let fixedWidth: Bool
-    @Environment(AppSession.self) private var session
+    private let dependencies: GlobalShellDependencies
 
     /// `fixedWidth` keeps the menu at the width of the landscape layout; the Mac sidebar column
     /// sizes it instead and paints its own material behind it.
-    public init(selection: Binding<MainDestination>, router: DocumentsRouter, fixedWidth: Bool = true) {
+    public init(
+        selection: Binding<MainDestination>,
+        router: DocumentsRouter,
+        dependencies: GlobalShellDependencies,
+        fixedWidth: Bool = true
+    ) {
         _selection = selection
         self.router = router
+        self.dependencies = dependencies
         self.fixedWidth = fixedWidth
     }
 
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 2) {
-                Text(session.workspace?.name ?? String(localized: "Documents"))
+                Text(dependencies.workspaceName ?? String(localized: "Documents"))
                     .font(.headline)
                     .lineLimit(1)
                     .padding(.horizontal, 12)
@@ -45,7 +75,7 @@ public struct SideGlobalMenu: View {
                 graphRow
                 destinationRow(.settings, title: "Settings", systemImage: "gearshape")
 
-                SidebarFolders(router: router) { selection = .documents }
+                SidebarFolders(router: router, dependencies: dependencies) { selection = .documents }
                     .padding(.top, 20)
             }
             .padding(.vertical, 12)
@@ -134,12 +164,13 @@ public struct SidebarFolders: View {
     @Environment(\.openURL) private var openURL
     private let router: DocumentsRouter
     private let onOpen: () -> Void
-    @Environment(AppSession.self) private var session
+    private let dependencies: GlobalShellDependencies
     @State private var newFolderTitle = ""
     @State private var asksNewFolderTitle = false
 
-    public init(router: DocumentsRouter, onOpen: @escaping () -> Void) {
+    public init(router: DocumentsRouter, dependencies: GlobalShellDependencies, onOpen: @escaping () -> Void) {
         self.router = router
+        self.dependencies = dependencies
         self.onOpen = onOpen
     }
 
@@ -151,7 +182,7 @@ public struct SidebarFolders: View {
                     .foregroundStyle(.secondary)
                     .textCase(SideMenuStyle.sectionCase)
                 // Shows while a document opens or a folder expands, from the device and then the backend.
-                if session.contentLoad.isLoading {
+                if dependencies.contentLoad.isLoading {
                     ProgressView()
                         .controlSize(.mini)
                         .padding(.leading, 6)
@@ -175,7 +206,7 @@ public struct SidebarFolders: View {
             .padding(.leading, 12)
             .padding(.trailing, 4)
 
-            FolderTreeLevel(parentId: Folder.rootId, depth: 0, router: router, open: open)
+            FolderTreeLevel(parentId: Folder.rootId, depth: 0, router: router, dependencies: dependencies, open: open)
                 .padding(.leading, SideMenuStyle.treeInset)
         }
         .alert("New folder", isPresented: $asksNewFolderTitle) {
@@ -189,7 +220,7 @@ public struct SidebarFolders: View {
         onOpen()
         switch item {
         case .folder(let folder):
-            Task { await router.open(folder: folder, repository: session.documents) }
+            Task { await router.open(folder: folder, repository: dependencies.documents) }
         case .document(let document):
             router.open(document: document)
         case .presentation(let presentation):
@@ -200,7 +231,7 @@ public struct SidebarFolders: View {
     private func createFolder() {
         let title = newFolderTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         Task {
-            _ = try? await session.documents.createFolder(
+            _ = try? await dependencies.documents.createFolder(
                 title: title.isEmpty ? String(localized: "Untitled") : title,
                 parentId: Folder.rootId
             )
@@ -234,8 +265,8 @@ private struct FolderTreeLevel: View {
     let parentId: String
     let depth: Int
     let router: DocumentsRouter
+    let dependencies: GlobalShellDependencies
     let open: (FolderItem) -> Void
-    @Environment(AppSession.self) private var session
     /// Set on the Mac, where each window is a tab: Cmd+click and the right-click menu use it.
     @Environment(\.openInNewTab) private var openInNewTab
     @State private var contents = FolderContents()
@@ -261,7 +292,7 @@ private struct FolderTreeLevel: View {
                 .openInNewTab(.folder(folder), openInNewTab)
 
                 if expanded.contains(folder.id) {
-                    FolderTreeLevel(parentId: folder.id, depth: depth + 1, router: router, open: open)
+                    FolderTreeLevel(parentId: folder.id, depth: depth + 1, router: router, dependencies: dependencies, open: open)
                 }
             }
             ForEach(sortedDocuments) { document in
@@ -383,8 +414,8 @@ private struct FolderTreeLevel: View {
     /// opened somewhere. The root is synced by the Home screen already.
     private func load() async {
         await loadLocal()
-        guard depth > 0, let syncing = session.documents as? DocumentSyncing else { return }
-        await session.contentLoad.track {
+        guard depth > 0, let syncing = dependencies.documents as? DocumentSyncing else { return }
+        await dependencies.contentLoad.track {
             // Offline or the backend failed: what's on the device is still shown.
             guard (try? await syncing.syncFolder(parentId)) != nil else { return }
             await loadLocal()
@@ -394,11 +425,11 @@ private struct FolderTreeLevel: View {
     private func loadLocal() async {
         loadGeneration += 1
         let generation = loadGeneration
-        guard let loaded = try? await session.documents.folderContents(folderId: parentId) else { return }
+        guard let loaded = try? await dependencies.documents.folderContents(folderId: parentId) else { return }
         let found = await FolderPresentations.of(
             folderId: parentId,
-            in: session.presentationCards?.presentations() ?? [],
-            folderExists: { id in (try? await session.documents.folder(id: id)).flatMap { $0 }.map { !$0.deleted } ?? false }
+            in: dependencies.presentations(),
+            folderExists: { id in (try? await dependencies.documents.folder(id: id)).flatMap { $0 }.map { !$0.deleted } ?? false }
         )
         .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
         // A newer load started meanwhile: its result is the one to show.
@@ -415,7 +446,7 @@ private struct FolderTreeLevel: View {
         contents.folders[index].icon = icon
         let folder = contents.folders[index]
         Task {
-            _ = try? await session.documents.updateFolder(folder)
+            _ = try? await dependencies.documents.updateFolder(folder)
             router.contentsChanged()
         }
     }
@@ -428,7 +459,7 @@ private struct FolderTreeLevel: View {
             contents.documents[index].icon = icon
         }
         Task {
-            try? await session.documents.updateDocumentIcon(id: documentId, icon: icon)
+            try? await dependencies.documents.updateDocumentIcon(id: documentId, icon: icon)
             router.contentsChanged()
         }
     }

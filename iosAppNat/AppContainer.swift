@@ -1,10 +1,12 @@
 import ClaudeCodeFeature
 import EditorFeature
+import GlobalShellFeature
 import SearchFeature
 import SettingsFeature
 import SwiftUI
 import WrModels
 import WrNavigation
+import WrPresentations
 import WrSession
 
 /// Where the app builds what each feature needs, like the `*Injector` classes of the Compose
@@ -28,6 +30,19 @@ struct AppContainer {
     func searchScreen() -> some View {
         SearchRootView(dependencies: search())
             .id("\(session.workspace?.id ?? "")-\(session.documentsVersion)")
+    }
+
+    // MARK: - Side menu
+
+    /// The side menu and the folder tree, for the open space and workspace.
+    func globalShell() -> GlobalShellDependencies {
+        GlobalShellDependencies(
+            workspaceName: session.workspace?.name,
+            documents: session.documents,
+            contentLoad: session.contentLoad
+        ) { [session] in
+            session.presentationCards?.presentations() ?? []
+        }
     }
 
     // MARK: - Settings

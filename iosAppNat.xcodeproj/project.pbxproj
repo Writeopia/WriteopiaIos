@@ -17,6 +17,7 @@
 		A10000000000000000001006 /* WrNavigation in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002006 /* WrNavigation */; };
 		A10000000000000000001007 /* EditorFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002007 /* EditorFeature */; };
 		A10000000000000000001008 /* WrTheme in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002008 /* WrTheme */; };
+		A1000000000000000000100A /* WrPresentations in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000200A /* WrPresentations */; };
 		A10000000000000000001009 /* GlobalShellFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002009 /* GlobalShellFeature */; };
 /* End PBXBuildFile section */
 
@@ -77,6 +78,7 @@
 				A10000000000000000001007 /* EditorFeature in Frameworks */,
 				A10000000000000000001008 /* WrTheme in Frameworks */,
 				A10000000000000000001009 /* GlobalShellFeature in Frameworks */,
+				A1000000000000000000100A /* WrPresentations in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -147,6 +149,7 @@
 				A10000000000000000002007 /* EditorFeature */,
 				A10000000000000000002008 /* WrTheme */,
 				A10000000000000000002009 /* GlobalShellFeature */,
+				A1000000000000000000200A /* WrPresentations */,
 			);
 			productName = iosAppNat;
 			productReference = 762AEF3B306878D000CD91D1 /* Writeopia.app */;
@@ -628,6 +631,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
 			productName = GlobalShellFeature;
+		};
+		A1000000000000000000200A /* WrPresentations */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
+			productName = WrPresentations;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

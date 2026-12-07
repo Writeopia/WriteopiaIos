@@ -69,8 +69,8 @@ private struct MainLayout: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         // The header and the footer are measured by the sidebar in a cell of its own, without
-        // the environment of the tab view (seen when the iPad rotates), so they get the session
-        // from here instead of looking it up.
+        // the environment of the tab view (seen when the iPad rotates), so they get what they
+        // need from here instead of looking it up.
         .tabViewSidebarHeader {
             Text(session.workspace?.name ?? String(localized: "Documents"))
                 .font(.headline)
@@ -79,12 +79,11 @@ private struct MainLayout: View {
         }
         .tabViewSidebarFooter {
             // The tree expands in place, which the rows of a tab section can't do.
-            SidebarFolders(router: router) {
+            SidebarFolders(router: router, dependencies: AppContainer(session: session).globalShell()) {
                 isOpeningFromTree = selection != .folders
                 selection = .folders
             }
             .padding(.top, 12)
-            .environment(session)
         }
         .environment(\.openEditors, openEditors)
         .environment(\.searchFocusRequest, searchFocusRequests)

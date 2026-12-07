@@ -28,7 +28,12 @@ struct MacMainView: View {
     var body: some View {
         @Bindable var tab = tab
         NavigationSplitView {
-            SideGlobalMenu(selection: $tab.selection, router: router, fixedWidth: false)
+            SideGlobalMenu(
+                selection: $tab.selection,
+                router: router,
+                dependencies: AppContainer(session: session).globalShell(),
+                fixedWidth: false
+            )
                 .navigationSplitViewColumnWidth(min: 220, ideal: 234, max: 320)
         } detail: {
             Group {
