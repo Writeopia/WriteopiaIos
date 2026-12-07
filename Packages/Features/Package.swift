@@ -233,7 +233,11 @@ let package = Package(
         ),
         .target(
             name: "ClaudeCodeFeature",
-            dependencies: coreProducts + [
+            dependencies: [
+                .product(name: "WrModels", package: "Core"),
+                .product(name: "WrPersistenceCore", package: "Core"),
+                .product(name: "WrPresentations", package: "Core"),
+                .product(name: "WrDesign", package: "Core"),
                 .product(name: "Writeopia", package: "Editor"),
                 .product(name: "WriteopiaUI", package: "Editor"),
             ],

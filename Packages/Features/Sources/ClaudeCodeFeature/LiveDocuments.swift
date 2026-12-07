@@ -2,13 +2,27 @@ import Foundation
 import Writeopia
 import WriteopiaUI
 import WrModels
-import WrSession
+import WrPersistenceCore
+import WrPresentations
+
+/// What Claude Code writes through, read again at each call: the documents of the open
+/// workspace, and where its presentations are published (nil offline).
+public struct ClaudeCodeDependencies {
+    public let documents: DocumentsRepository
+    public let webPresentations: WebPresentationPublishing?
+
+    public init(documents: DocumentsRepository, webPresentations: WebPresentationPublishing?) {
+        self.documents = documents
+        self.webPresentations = webPresentations
+    }
+}
 
 /// What Claude Code can do with the documents: create one and add to one, in the editor on
 /// screen, so the person watches it happen. One call at a time: a second one waits for the
 /// first. Mirrors `LiveDocuments.kt` of the Compose app.
 public final class LiveDocuments: LiveDocumentsWriting {
-    private let session: () -> AppSession?
+    /// Nil while the app shows no workspace (signing in, choosing one).
+    private let workspace: () -> ClaudeCodeDependencies?
     private let editors: LiveEditors
     private let writer: LiveWriter
     private let openTimeout: Duration
@@ -17,12 +31,12 @@ public final class LiveDocuments: LiveDocumentsWriting {
     private var lastSeen: DocumentSnapshot?
 
     public init(
-        session: @escaping () -> AppSession?,
+        workspace: @escaping () -> ClaudeCodeDependencies?,
         editors: LiveEditors = .shared,
         writer: LiveWriter = LiveWriter(),
         openTimeout: Duration = .seconds(15)
     ) {
-        self.session = session
+        self.workspace = workspace
         self.editors = editors
         self.writer = writer
         self.openTimeout = openTimeout
@@ -30,15 +44,15 @@ public final class LiveDocuments: LiveDocumentsWriting {
 
     public func create(title: String, markdown: String?, folderId: String?) async -> LiveOutcome {
         await inAiMode { [self] ticket in
-            guard let session = readySession() else { return Self.noWorkspace }
+            guard let workspace = currentWorkspace() else { return Self.noWorkspace }
 
             let folder = folderId?.trimmingCharacters(in: .whitespaces).nonEmpty ?? currentFolderId()
-            guard await folderExists(folder, in: session) else { return Self.noFolder(folder) }
+            guard await folderExists(folder, in: workspace) else { return Self.noFolder(folder) }
 
             let document: WrDocument
             do {
                 // Empty: the title is typed in the editor, like a document made from the menu.
-                document = try await session.documents.createDocument(title: "", parentId: folder)
+                document = try await workspace.documents.createDocument(title: "", parentId: folder)
             } catch {
                 return .failed("Writeopia could not create the document: \(error.localizedDescription)")
             }
@@ -86,23 +100,23 @@ public final class LiveDocuments: LiveDocumentsWriting {
     /// `includeContent`) or the folder open, and what changed since Claude's last call. Only
     /// reads: no AI mode.
     public func currentPlace(includeContent: Bool) async -> LiveOutcome {
-        guard let session = readySession() else { return Self.noWorkspace }
+        guard let workspace = currentWorkspace() else { return Self.noWorkspace }
 
         // The repositories first: after them nothing suspends, so the report, its content and the
         // baseline kept for the next one are the same state of the editor.
         let documentId = editors.current?.documentId
         var path: [LiveFolder] = []
         if let documentId {
-            let parentId = (try? await session.documents.document(id: documentId))?.parentId ?? Folder.rootId
-            path = ((try? await session.documents.folderPath(to: parentId)) ?? [])
+            let parentId = (try? await workspace.documents.document(id: documentId))?.parentId ?? Folder.rootId
+            path = ((try? await workspace.documents.folderPath(to: parentId)) ?? [])
                 .map { LiveFolder(id: $0.id, name: $0.title, parentId: $0.parentId) }
         }
-        let catalogue = (try? await session.documents.tags()) ?? []
+        let catalogue = (try? await workspace.documents.tags()) ?? []
         let folderId = currentFolderId()
         let currentFolder: LiveFolder? = if folderId == Folder.rootId {
             nil
         } else {
-            (try? await session.documents.folder(id: folderId)).flatMap { $0 }
+            (try? await workspace.documents.folder(id: folderId)).flatMap { $0 }
                 .map { LiveFolder(id: $0.id, name: $0.title, parentId: $0.parentId) }
         }
 
@@ -203,13 +217,13 @@ public final class LiveDocuments: LiveDocumentsWriting {
         guard !SearchReport.tokens(query).isEmpty else {
             return .failed("The query has no words to look for: pass one or more words.")
         }
-        guard let session = readySession() else {
+        guard let workspace = currentWorkspace() else {
             return .failed("Writeopia could not search. Check that the app shows a workspace, not a sign-in screen.")
         }
 
         let found: [WrDocument]
         do {
-            found = try await session.documents.searchAll(query: query).documents
+            found = try await workspace.documents.searchAll(query: query).documents
         } catch {
             return .failed("Writeopia could not search: \(error.localizedDescription)")
         }
@@ -226,7 +240,7 @@ public final class LiveDocuments: LiveDocumentsWriting {
                 }?.text
             )
         }
-        let folders = ((try? await session.documents.allContents().folders) ?? [])
+        let folders = ((try? await workspace.documents.allContents().folders) ?? [])
             .filter { !$0.deleted }
             .map { LiveFolder(id: $0.id, name: $0.title, parentId: $0.parentId) }
         return .found(SearchReport.describe(query: query, matches: matches, folders: folders, limit: limit))
@@ -237,10 +251,10 @@ public final class LiveDocuments: LiveDocumentsWriting {
     /// not on this device comes from the backend. Only reads: no AI mode, no banner.
     public func read(documentId: String, offset: Int) async -> LiveOutcome {
         let id = documentId.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let session = readySession() else {
+        guard let workspace = currentWorkspace() else {
             return .failed("Writeopia could not read the document. Check that the app shows a workspace, not a sign-in screen.")
         }
-        guard let stored = try? await session.documents.document(id: id), !stored.deleted else {
+        guard let stored = try? await workspace.documents.document(id: id), !stored.deleted else {
             return .failed(
                 "Writeopia has no document with the id \(id). Use a document_id from search_documents, " +
                     "create_document or get_current_place."
@@ -254,7 +268,7 @@ public final class LiveDocuments: LiveDocumentsWriting {
             parentId: stored.parentId,
             markdown: DocumentToMarkdown.parse(steps)
         )
-        let folders = ((try? await session.documents.allContents().folders) ?? [])
+        let folders = ((try? await workspace.documents.allContents().folders) ?? [])
             .filter { !$0.deleted }
             .map { LiveFolder(id: $0.id, name: $0.title, parentId: $0.parentId) }
         return .read(ReadReport.describe(document, folders: folders, offset: offset))
@@ -266,9 +280,9 @@ public final class LiveDocuments: LiveDocumentsWriting {
     ]
 
     public func listTags() async -> LiveOutcome {
-        guard let session = readySession() else { return Self.noWorkspace }
+        guard let workspace = currentWorkspace() else { return Self.noWorkspace }
         do {
-            let tags = try await session.documents.tags()
+            let tags = try await workspace.documents.tags()
                 .filter { !$0.deleted }
                 .map { LiveTag(id: $0.id, name: $0.name, description: $0.description) }
                 .sorted { $0.name.lowercased() < $1.name.lowercased() }
@@ -288,7 +302,7 @@ public final class LiveDocuments: LiveDocumentsWriting {
                 .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
             guard !wanted.isEmpty else { return .failed("Give at least one tag name.") }
             guard wanted.count <= Self.maxTags else { return .failed("Add at most \(Self.maxTags) tags at a time.") }
-            guard let session = readySession() else { return Self.noWorkspace }
+            guard let workspace = currentWorkspace() else { return Self.noWorkspace }
 
             let editor: LiveEditors.Editor
             switch await openEditor(documentId) {
@@ -302,7 +316,7 @@ public final class LiveDocuments: LiveDocumentsWriting {
 
             var catalogue: [DocumentTag]
             do {
-                catalogue = try await session.documents.tags().filter { !$0.deleted }
+                catalogue = try await workspace.documents.tags().filter { !$0.deleted }
             } catch {
                 // Read as empty, every tag would be made again.
                 return .failed("Writeopia could not read the tags: \(error.localizedDescription)")
@@ -357,12 +371,12 @@ public final class LiveDocuments: LiveDocumentsWriting {
             )
         }
         guard let document = documentFor(documentId) else { return Self.noDocument }
-        guard let session = readySession(), let publisher = session.webPresentations else { return .failed(Self.offline) }
+        guard let workspace = currentWorkspace(), let publisher = workspace.webPresentations else { return .failed(Self.offline) }
         let previous = presentationId?.trimmingCharacters(in: .whitespaces).nonEmpty
         let folder = folderId?.trimmingCharacters(in: .whitespaces).nonEmpty
-        if let folder, !(await folderExists(folder, in: session)) { return Self.noFolder(folder) }
+        if let folder, !(await folderExists(folder, in: workspace)) { return Self.noFolder(folder) }
         // A new presentation goes next to its document; one published before keeps its folder.
-        let target: String? = if let folder { folder } else if previous == nil { await folderOf(document, in: session) } else { nil }
+        let target: String? = if let folder { folder } else if previous == nil { await folderOf(document, in: workspace) } else { nil }
         // The folder lookups suspend: the person may have pressed Stop meanwhile.
         if editors.isRecentlyStopped { return .stopped }
 
@@ -383,7 +397,7 @@ public final class LiveDocuments: LiveDocumentsWriting {
     /// The presentations of the document published so far. Only reads: no AI mode.
     public func listPresentations(documentId: String?) async -> LiveOutcome {
         guard let document = documentFor(documentId) else { return Self.noDocument }
-        guard let publisher = readySession()?.webPresentations else { return .failed(Self.offline) }
+        guard let publisher = currentWorkspace()?.webPresentations else { return .failed(Self.offline) }
         do {
             return .presentations(documentId: document, try await publisher.presentations(ofDocument: document))
         } catch {
@@ -392,8 +406,8 @@ public final class LiveDocuments: LiveDocumentsWriting {
     }
 
     /// The folder of `documentId`; the top level when unknown.
-    private func folderOf(_ documentId: String, in session: AppSession) async -> String {
-        guard let document = try? await session.documents.document(id: documentId), !document.deleted else {
+    private func folderOf(_ documentId: String, in workspace: ClaudeCodeDependencies) async -> String {
+        guard let document = try? await workspace.documents.document(id: documentId), !document.deleted else {
             return Folder.rootId
         }
         return document.parentId?.nonEmpty ?? Folder.rootId
@@ -438,8 +452,8 @@ public final class LiveDocuments: LiveDocumentsWriting {
 
         if let current = editors.current, current.documentId == id { return .success(current) }
 
-        guard let session = readySession() else { return .failure(OpenFailure(outcome: Self.noWorkspace)) }
-        guard let document = try? await session.documents.document(id: id), !document.deleted,
+        guard let workspace = currentWorkspace() else { return .failure(OpenFailure(outcome: Self.noWorkspace)) }
+        guard let document = try? await workspace.documents.document(id: id), !document.deleted,
               let editor = await open(documentId: id, title: document.displayTitle) else {
             return .failure(OpenFailure(outcome: .failed("Writeopia could not open a document with the id \(id).")))
         }
@@ -450,15 +464,15 @@ public final class LiveDocuments: LiveDocumentsWriting {
     /// and shows it, so the person sees it appear.
     public func createFolder(name: String, parentId: String?) async -> LiveOutcome {
         await inAiMode { [self] _ in
-            guard let session = readySession() else { return Self.noWorkspace }
+            guard let workspace = currentWorkspace() else { return Self.noWorkspace }
 
             let parent = parentId?.trimmingCharacters(in: .whitespaces).nonEmpty ?? currentFolderId()
-            guard await folderExists(parent, in: session) else { return Self.noFolder(parent) }
+            guard await folderExists(parent, in: workspace) else { return Self.noFolder(parent) }
 
             let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
             let folder: Folder
             do {
-                folder = try await session.documents.createFolder(title: title, parentId: parent)
+                folder = try await workspace.documents.createFolder(title: title, parentId: parent)
             } catch {
                 return .failed("Writeopia could not create the folder: \(error.localizedDescription)")
             }
@@ -484,9 +498,9 @@ public final class LiveDocuments: LiveDocumentsWriting {
 
     /// The folders, to choose where to write. Only reads: no AI mode, no banner.
     public func listFolders() async -> LiveOutcome {
-        guard let session = readySession() else { return Self.noWorkspace }
+        guard let workspace = currentWorkspace() else { return Self.noWorkspace }
         do {
-            let folders = try await session.documents.allContents().folders
+            let folders = try await workspace.documents.allContents().folders
                 .filter { !$0.deleted }
                 .map { LiveFolder(id: $0.id, name: $0.title, parentId: $0.parentId) }
             return .folders(folders, currentFolderId: currentFolderId())
@@ -498,10 +512,10 @@ public final class LiveDocuments: LiveDocumentsWriting {
     /// The documents right inside `folderId` (the folder open in the app when nil), with their
     /// ids, to link to them or write in them. Only reads: no AI mode, no banner.
     public func listDocuments(folderId: String?) async -> LiveOutcome {
-        guard let session = readySession() else { return Self.noWorkspace }
+        guard let workspace = currentWorkspace() else { return Self.noWorkspace }
         let id = folderId?.trimmingCharacters(in: .whitespaces).nonEmpty ?? currentFolderId()
         do {
-            let contents = try await session.documents.allContents()
+            let contents = try await workspace.documents.allContents()
             let folder = contents.folders.first { $0.id == id && !$0.deleted }
             guard id == Folder.rootId || folder != nil else { return Self.noFolder(id) }
 
@@ -519,9 +533,9 @@ public final class LiveDocuments: LiveDocumentsWriting {
 
     private func currentFolderId() -> String { ClaudeCode.currentFolderId?() ?? Folder.rootId }
 
-    private func folderExists(_ id: String, in session: AppSession) async -> Bool {
+    private func folderExists(_ id: String, in workspace: ClaudeCodeDependencies) async -> Bool {
         if id == Folder.rootId { return true }
-        guard let folder = try? await session.documents.folder(id: id) else { return false }
+        guard let folder = try? await workspace.documents.folder(id: id) else { return false }
         return !folder.deleted
     }
 
@@ -533,9 +547,8 @@ public final class LiveDocuments: LiveDocumentsWriting {
         "Writeopia could not open a new document. Check that the app shows a workspace, not a sign-in screen."
     )
 
-    private func readySession() -> AppSession? {
-        guard let session = session(), case .ready = session.phase else { return nil }
-        return session
+    private func currentWorkspace() -> ClaudeCodeDependencies? {
+        workspace()
     }
 
     private func open(documentId: String, title: String) async -> LiveEditors.Editor? {

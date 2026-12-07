@@ -1,7 +1,6 @@
 import Foundation
 import Observation
 import WriteopiaUI
-import WrSession
 #if os(macOS)
 import Network
 #endif
@@ -59,12 +58,13 @@ public final class ClaudeCodeServer {
         return "claude plugin install writeopia --marketplace Writeopia/writeopia-claude"
     }
 
-    /// Hands the server the session it writes through; it starts right away when the person had
-    /// turned it on. Called once the app shows a workspace.
-    public func configure(session: AppSession, appVersion: String) {
+    /// Hands the server what it writes through, read at each call (nil while the app shows no
+    /// workspace); it starts right away when the person had turned it on. Called once the app
+    /// shows a workspace.
+    public func configure(appVersion: String, workspace: @escaping () -> ClaudeCodeDependencies?) {
         guard handler == nil else { return }
         handler = McpHandler(
-            documents: LiveDocuments(session: { [weak session] in session }),
+            documents: LiveDocuments(workspace: workspace),
             serverVersion: appVersion
         )
         if defaults.bool(forKey: Self.enabledKey) { start() }

@@ -145,10 +145,10 @@ private let page = "<!doctype html><html><body><section>Slide</section></body></
     }
 }
 
-/// `LiveDocuments` itself, without a session: what it refuses before reaching the cloud.
+/// `LiveDocuments` itself, without a workspace: what it refuses before reaching the cloud.
 @Suite(.serialized) struct LivePresentationsTests {
     private func documents(_ editors: LiveEditors = LiveEditors()) -> LiveDocuments {
-        LiveDocuments(session: { nil }, editors: editors)
+        LiveDocuments(workspace: { nil }, editors: editors)
     }
 
     @Test func withoutADocumentOpenNorAnIdNothingIsPublished() async {

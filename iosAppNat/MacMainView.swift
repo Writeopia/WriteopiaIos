@@ -110,7 +110,9 @@ struct MacMainView: View {
     /// person watches the text being typed. It works in a tab of its own, unless it writes into
     /// the document this tab shows; a document open in another tab is shown there.
     private func connectClaudeCode() {
-        ClaudeCodeServer.shared.configure(session: session, appVersion: Self.appVersion)
+        ClaudeCodeServer.shared.configure(appVersion: Self.appVersion) { [weak session] in
+            session.flatMap { AppContainer(session: $0).claudeCode() }
+        }
         ClaudeCode.openDocument = { id, title in
             router.treeChanged()
             if tab.selection == .documents, router.shownDocumentId == id { return }

@@ -47,6 +47,14 @@ struct AppContainer {
         }
     }
 
+    // MARK: - Claude Code
+
+    /// What Claude Code writes through; nil while the app shows no workspace.
+    func claudeCode() -> ClaudeCodeDependencies? {
+        guard case .ready = session.phase else { return nil }
+        return ClaudeCodeDependencies(documents: session.documents, webPresentations: session.webPresentations)
+    }
+
     // MARK: - Settings
 
     /// The settings, with the Claude Code switch at the top of the AI settings (it shows on the
