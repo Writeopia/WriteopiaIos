@@ -1,0 +1,175 @@
+name: Build and test
+
+on:
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.ref }}
+
+jobs:
+  # The app is checked by two jobs that run side by side: the Mac one runs the package
+  # tests on macOS and builds the Mac app; the iOS one runs the Editor and Features tests in the
+  # simulator and builds the iOS app. Each job shares one derived data folder between its steps,
+  # so Core and Editor compile once per platform instead of once per step.
+  ios_native_mac:
+    name: iOS native - macOS tests and Mac app
+    # The app uses the iOS 26 SDK (Liquid Glass) and Swift 6.2 packages.
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DERIVED_DATA: ${{ github.workspace }}/DerivedData
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Make the folder of the result bundles
+        run: mkdir -p "$RUNNER_TEMP/xcresults"
+
+      - name: Core package tests
+        working-directory: Packages/Core
+        run: >-
+          xcodebuild test
+          -scheme Core-Package
+          -destination "platform=macOS"
+          -resultBundlePath "$RUNNER_TEMP/xcresults/Core-Package-macos.xcresult"
+          -derivedDataPath "$DERIVED_DATA"
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Editor package tests
+        working-directory: Packages/Editor
+        run: >-
+          xcodebuild test
+          -scheme Editor-Package
+          -destination "platform=macOS"
+          -resultBundlePath "$RUNNER_TEMP/xcresults/Editor-Package-macos.xcresult"
+          -derivedDataPath "$DERIVED_DATA"
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Features package tests
+        working-directory: Packages/Features
+        run: >-
+          xcodebuild test
+          -scheme Features-Package
+          -destination "platform=macOS"
+          -resultBundlePath "$RUNNER_TEMP/xcresults/Features-Package-macos.xcresult"
+          -derivedDataPath "$DERIVED_DATA"
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Build Mac app
+        run: >-
+          xcodebuild build
+          -project iosAppNat.xcodeproj
+          -scheme iosAppNat
+          -destination "platform=macOS"
+          -derivedDataPath "$DERIVED_DATA"
+          CODE_SIGNING_ALLOWED=NO
+
+      # The results of every package that ran, even after a failure: the failing tests with
+      # their messages in the job summary, and the result bundles as an artifact.
+      - name: Test results summary
+        if: always()
+        working-directory: ${{ github.workspace }}
+        run: |
+          shopt -s nullglob
+          python3 .github/scripts/xcresult_summary.py "$RUNNER_TEMP"/xcresults/*.xcresult
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-results-native-macos
+          path: ${{ runner.temp }}/xcresults/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ios_native_ios:
+    name: iOS native - iOS tests and app
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DERIVED_DATA: ${{ github.workspace }}/DerivedData
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Make the folder of the result bundles
+        run: mkdir -p "$RUNNER_TEMP/xcresults"
+
+      - name: Pick an iPhone simulator
+        id: simulator
+        run: |
+          UDID=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          iphones = [
+              (runtime, device)
+              for runtime, items in devices.items() if "iOS" in runtime
+              for device in items if device["name"].startswith("iPhone")
+          ]
+          # The newest iOS runtime first.
+          iphones.sort(key=lambda item: [int(p) for p in item[0].split("iOS-")[-1].split("-") if p.isdigit()], reverse=True)
+          print(iphones[0][1]["udid"])
+          ')
+          echo "Using simulator $UDID"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          # Booting now, while the first build runs, saves the wait before the first test.
+          xcrun simctl boot "$UDID" || true
+
+      - name: Editor package tests
+        working-directory: Packages/Editor
+        run: >-
+          xcodebuild test
+          -scheme Editor-Package
+          -destination "id=${{ steps.simulator.outputs.udid }}"
+          -resultBundlePath "$RUNNER_TEMP/xcresults/Editor-Package-ios.xcresult"
+          -derivedDataPath "$DERIVED_DATA"
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Features package tests
+        working-directory: Packages/Features
+        run: >-
+          xcodebuild test
+          -scheme Features-Package
+          -destination "id=${{ steps.simulator.outputs.udid }}"
+          -resultBundlePath "$RUNNER_TEMP/xcresults/Features-Package-ios.xcresult"
+          -derivedDataPath "$DERIVED_DATA"
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Build app
+        run: >-
+          xcodebuild build
+          -project iosAppNat.xcodeproj
+          -scheme iosAppNat
+          -destination "id=${{ steps.simulator.outputs.udid }}"
+          -derivedDataPath "$DERIVED_DATA"
+          CODE_SIGNING_ALLOWED=NO
+
+      # The results of every package that ran, even after a failure: the failing tests with
+      # their messages in the job summary, and the result bundles as an artifact.
+      - name: Test results summary
+        if: always()
+        working-directory: ${{ github.workspace }}
+        run: |
+          shopt -s nullglob
+          python3 .github/scripts/xcresult_summary.py "$RUNNER_TEMP"/xcresults/*.xcresult
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-results-native-ios
+          path: ${{ runner.temp }}/xcresults/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,11 +1,13 @@
-# iosAppNat — native iOS and macOS app
+# WriteopiaIos — native iOS and macOS app
 
-A SwiftUI version of the Writeopia app for iOS and, from the same target, macOS. The existing `iosApp` hosts the Compose Multiplatform UI; this one is fully native and talks to the Writeopia API gateway (`https://writeopia.io`) directly.
+A SwiftUI version of the Writeopia app for iOS and, from the same target, macOS. The `iosApp` of the [Writeopia](https://github.com/Writeopia/Writeopia) repository hosts the Compose Multiplatform UI; this one is fully native and talks to the Writeopia API gateway (`https://writeopia.io`) directly.
+
+This app lived in the `iosAppNat` folder of the Writeopia repository until December 2026 (the Xcode project and its target keep that name). The Kotlin classes, the Compose app and the backend named in this file are in that repository.
 
 Requirements: Xcode 26+ (Swift 6.2 toolchain). Deployment targets iOS 17 and macOS 26. No third-party dependencies.
 
 ```
-iosAppNat/
+WriteopiaIos/
 ├── iosAppNat.xcodeproj
 ├── iosAppNat/            App target (iOS + macOS): entry point, RootView (phase router),
 │                         MainTabView (iOS), MacMainView (macOS), macOS entitlements and Info.plist
