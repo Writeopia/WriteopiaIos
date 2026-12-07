@@ -13,9 +13,9 @@ struct RootView: View {
         Group {
             switch session.phase {
             case .spaceChoice:
-                SpaceChoiceView()
+                SpaceChoiceView(session: session)
             case .signedOut:
-                AuthFlowView()
+                AuthFlowView(session: session)
             case .emailConfirmation(let email):
                 EmailConfirmationView(email: email, session: session)
             case .chooseWorkspace:
@@ -25,9 +25,9 @@ struct RootView: View {
             case .syncingWorkspace:
                 WorkspaceSyncView(session: session)
             case .offlineSetup(.localAi):
-                LocalAiSetupView()
+                LocalAiSetupView(session: session)
             case .offlineSetup(.localFolder):
-                LocalFolderSetupView()
+                LocalFolderSetupView(session: session)
             case .ready:
                 #if os(macOS)
                 MacTabsView()

@@ -3,7 +3,6 @@ import SwiftUI
 import WrAuthCore
 import WrDesign
 import WrNetwork
-import WrSession
 import WrTheme
 
 /// The first sign-in of a Google account: the username of the new account (Google's suggestion
@@ -18,9 +17,9 @@ final class GoogleSignUpViewModel: Identifiable {
     private(set) var errorMessage: String?
     private(set) var usernameTaken = false
 
-    private let session: AppSession
+    private let session: any AuthSession
 
-    init(signUp: GoogleSignUp, session: AppSession) {
+    init(signUp: GoogleSignUp, session: any AuthSession) {
         self.signUp = signUp
         self.session = session
         username = signUp.suggestedUsername

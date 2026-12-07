@@ -4,7 +4,6 @@ import WrBilling
 import WrDesign
 import WrModels
 import WrNetwork
-import WrSession
 import WrTheme
 
 @Observable
@@ -17,11 +16,11 @@ final class PaywallViewModel {
     /// The Stripe prices; nil until read, or when they can't be, which hides the price line.
     private(set) var prices: BillingPrices?
 
-    private let session: AppSession
+    private let session: any AuthSession
     /// Sent to the server, which picks the currency from them.
     private let languages: [String]
 
-    init(session: AppSession, languages: [String] = Locale.preferredLanguages) {
+    init(session: any AuthSession, languages: [String] = Locale.preferredLanguages) {
         self.session = session
         self.languages = languages
     }
@@ -76,7 +75,7 @@ final class PaywallViewModel {
 public struct PaywallView: View {
     @State private var viewModel: PaywallViewModel
 
-    public init(session: AppSession) {
+    public init(session: any AuthSession) {
         _viewModel = State(initialValue: PaywallViewModel(session: session))
     }
 

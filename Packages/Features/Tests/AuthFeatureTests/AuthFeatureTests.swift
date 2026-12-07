@@ -29,6 +29,9 @@ final class StubTransport: HTTPTransport {
     }
 }
 
+/// The tests drive the flow with a real session, as the app does (it declares the same).
+extension AppSession: AuthSession {}
+
 /// The backend of the tests, fixed so a `WRITEOPIA_BASE_URL` set in the shell doesn't change the paths.
 let testBaseURL = URL(string: "https://writeopia.io")!
 

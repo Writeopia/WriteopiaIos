@@ -1,3 +1,4 @@
+import AuthFeature
 import ClaudeCodeFeature
 import DocumentsFeature
 import DocumentsGraphFeature
@@ -121,6 +122,6 @@ struct AppContainer {
     }
 }
 
-/// The settings read and change the session through `SettingsSession`, which lists only what
-/// they use; `AppSession` has all of it already.
-extension AppSession: SettingsSession {}
+/// The settings and the sign-in flow read and change the session through `SettingsSession` and
+/// `AuthSession`, which list only what each uses; `AppSession` has all of it already.
+extension AppSession: SettingsSession, AuthSession {}

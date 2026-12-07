@@ -1,6 +1,5 @@
 import SwiftUI
 import WrDesign
-import WrSession
 
 enum AuthRoute: Hashable {
     /// The three sign-up steps share one view model, so the email and code carry over.
@@ -37,10 +36,12 @@ extension ForgotPasswordViewModel: Hashable {
 
 /// Login, registration and password recovery of the open space.
 public struct AuthFlowView: View {
-    @Environment(AppSession.self) private var session
+    private let session: any AuthSession
     @State private var path: [AuthRoute] = []
 
-    public init() {}
+    public init(session: any AuthSession) {
+        self.session = session
+    }
 
     public var body: some View {
         NavigationStack(path: $path) {

@@ -195,7 +195,23 @@ let package = Package(
             ],
             swiftSettings: mainActorByDefault
         ),
-        .target(name: "AuthFeature", dependencies: coreProducts, swiftSettings: mainActorByDefault),
+        .target(
+            name: "AuthFeature",
+            dependencies: [
+                .product(name: "WrModels", package: "Core"),
+                .product(name: "WrNetwork", package: "Core"),
+                .product(name: "WrPersistenceCore", package: "Core"),
+                .product(name: "WrAuthCore", package: "Core"),
+                .product(name: "WrBilling", package: "Core"),
+                .product(name: "WrAI", package: "Core"),
+                .product(name: "WrLocalAI", package: "Core"),
+                .product(name: "WrDocuments", package: "Core"),
+                .product(name: "WrDesign", package: "Core"),
+                .product(name: "WrTheme", package: "Core"),
+                .product(name: "WrSetupUI", package: "Core"),
+            ],
+            swiftSettings: mainActorByDefault
+        ),
         .target(
             name: "DocumentsFeature",
             dependencies: [

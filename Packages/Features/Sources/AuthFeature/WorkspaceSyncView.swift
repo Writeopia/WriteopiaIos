@@ -2,7 +2,6 @@ import Observation
 import SwiftUI
 import WrDocuments
 import WrDesign
-import WrSession
 import WrTheme
 
 /// Brings the workspace just chosen to this device, whole, before the documents are shown.
@@ -19,10 +18,10 @@ final class WorkspaceSyncViewModel {
     private(set) var state: State = .syncing
     /// Documents merged so far and how many came, once the backend has answered.
     private(set) var progress: (done: Int, total: Int)?
-    private let session: AppSession
+    private let session: any AuthSession
     private var task: Task<Void, Never>?
 
-    init(session: AppSession) {
+    init(session: any AuthSession) {
         self.session = session
     }
 
@@ -71,7 +70,7 @@ final class WorkspaceSyncViewModel {
 public struct WorkspaceSyncView: View {
     @State private var viewModel: WorkspaceSyncViewModel
 
-    public init(session: AppSession) {
+    public init(session: any AuthSession) {
         _viewModel = State(initialValue: WorkspaceSyncViewModel(session: session))
     }
 

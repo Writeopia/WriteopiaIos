@@ -3,7 +3,6 @@ import SwiftUI
 import WrAuthCore
 import WrDesign
 import WrNetwork
-import WrSession
 import WrTheme
 
 /// Sign-up verifies the email first. The account details are only asked for, and the account
@@ -40,10 +39,10 @@ final class RegisterViewModel {
     /// The legal document being read, shown in a sheet.
     var legalDocument: LegalDocumentRoute?
 
-    private let session: AppSession
+    private let session: any AuthSession
     private var cooldownTask: Task<Void, Never>?
 
-    init(session: AppSession) {
+    init(session: any AuthSession) {
         self.session = session
     }
 

@@ -5,7 +5,6 @@ import WrAuthCore
 import WrDesign
 import WrModels
 import WrNetwork
-import WrSession
 import WrTheme
 
 @Observable
@@ -18,10 +17,10 @@ final class LoginViewModel {
     /// The first sign-in of a Google account, asking for a username and the Terms.
     var googleSignUp: GoogleSignUpViewModel?
 
-    private let session: AppSession
+    private let session: any AuthSession
     private let googleTokens: GoogleTokenExchanger
 
-    init(session: AppSession, googleTokens: GoogleTokenExchanger = GoogleTokenExchanger()) {
+    init(session: any AuthSession, googleTokens: GoogleTokenExchanger = GoogleTokenExchanger()) {
         self.session = session
         self.googleTokens = googleTokens
     }
@@ -104,7 +103,7 @@ struct LoginView: View {
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     /// The Google sign-in running, so the waiting screen can stop or restart it.
     @State private var googleTask: Task<Void, Never>?
-    private let session: AppSession
+    private let session: any AuthSession
     private let navigate: (LoginDestination) -> Void
 
     private enum Field {
@@ -112,7 +111,7 @@ struct LoginView: View {
         case password
     }
 
-    init(session: AppSession, navigate: @escaping (LoginDestination) -> Void) {
+    init(session: any AuthSession, navigate: @escaping (LoginDestination) -> Void) {
         self.session = session
         self.navigate = navigate
         _viewModel = State(initialValue: LoginViewModel(session: session))

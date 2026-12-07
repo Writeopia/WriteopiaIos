@@ -1,0 +1,38 @@
+import Observation
+import WrAI
+import WrAuthCore
+import WrBilling
+import WrLocalAI
+import WrModels
+import WrPersistenceCore
+
+/// The session as the sign-in flow sees it: the steps it moves the app through (space, sign-in,
+/// email confirmation, workspace, paywall, the private space's setup) and the services they use.
+/// `any AuthSession` conforms in the app, so this feature doesn't depend on `WrSession`. A protocol,
+/// not a struct of values, because the flow changes the session and follows it as it changes.
+public protocol AuthSession: AnyObject, Observable {
+    var user: User? { get }
+    var workspace: Workspace? { get }
+    var subscription: SubscriptionStatus? { get }
+    var aiProvider: AiProvider { get }
+
+    var documents: DocumentsRepository { get }
+    var localAiConfig: LocalAiConfigController { get }
+    var authAPI: AuthAPI { get }
+    var billingAPI: BillingAPI { get }
+    var workspacesAPI: WorkspacesAPI { get }
+
+    func chooseOfflineSpace()
+    func chooseOnlineSpace()
+    func advanceOfflineSetup()
+    func retreatOfflineSetup()
+    func switchSpace()
+    func loggedIn(_ user: User) async
+    func checkSubscription() async throws -> SubscriptionStatus
+    func needsEmailConfirmation(email: String)
+    func cancelEmailConfirmation()
+    func select(workspace: Workspace)
+    func workspaceSynced()
+    func updateUser(_ user: User)
+    func logout() async
+}

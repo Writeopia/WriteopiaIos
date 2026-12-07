@@ -3,7 +3,6 @@ import SwiftUI
 import WrAuthCore
 import WrDesign
 import WrNetwork
-import WrSession
 import WrTheme
 
 @Observable
@@ -15,10 +14,10 @@ final class EmailConfirmationViewModel {
     private(set) var infoMessage: String?
     private(set) var resendCooldown = 0
 
-    private let session: AppSession
+    private let session: any AuthSession
     private var cooldownTask: Task<Void, Never>?
 
-    init(email: String, session: AppSession) {
+    init(email: String, session: any AuthSession) {
         self.email = email
         self.session = session
     }
@@ -79,7 +78,7 @@ final class EmailConfirmationViewModel {
 public struct EmailConfirmationView: View {
     @State private var viewModel: EmailConfirmationViewModel
 
-    public init(email: String, session: AppSession) {
+    public init(email: String, session: any AuthSession) {
         _viewModel = State(initialValue: EmailConfirmationViewModel(email: email, session: session))
     }
 

@@ -3,7 +3,6 @@ import SwiftUI
 import WrDesign
 import WrModels
 import WrNetwork
-import WrSession
 import WrTheme
 
 @Observable
@@ -14,9 +13,9 @@ final class ChooseWorkspaceViewModel {
     private(set) var isCreating = false
     private(set) var createError: String?
 
-    private let session: AppSession
+    private let session: any AuthSession
 
-    init(session: AppSession) {
+    init(session: any AuthSession) {
         self.session = session
     }
 
@@ -82,7 +81,7 @@ public struct ChooseWorkspaceView: View {
     @State private var newWorkspaceName = ""
     @State private var confirmsSignOut = false
 
-    public init(session: AppSession) {
+    public init(session: any AuthSession) {
         _viewModel = State(initialValue: ChooseWorkspaceViewModel(session: session))
     }
 
