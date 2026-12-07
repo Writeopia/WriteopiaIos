@@ -1,9 +1,10 @@
 import Observation
 import SwiftUI
-import WrData
+import WrAuthCore
 import WrDesign
 import WrNetwork
 import WrSession
+import WrTheme
 
 /// Sign-up verifies the email first. The account details are only asked for, and the account
 /// only created, once the email is verified.

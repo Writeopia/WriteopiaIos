@@ -1,9 +1,10 @@
 import Observation
 import SwiftUI
-import WrData
+import WrAuthCore
 import WrDesign
 import WrNetwork
 import WrSession
+import WrTheme
 
 @Observable
 final class EmailConfirmationViewModel {

@@ -2,6 +2,7 @@ import SwiftUI
 import WrDesign
 import WrModels
 import WrSession
+import WrTheme
 
 enum SettingsRoute: String, Hashable, CaseIterable {
     case general
@@ -43,14 +44,18 @@ enum SettingsRoute: String, Hashable, CaseIterable {
     }
 }
 
-public struct SettingsRootView: View {
+public struct SettingsRootView<AiTopSection: View>: View {
     @Environment(AppSession.self) private var session
     @State private var macRoute: SettingsRoute = .general
     private let onOpenDocument: ((WrDocument) -> Void)?
+    private let aiTopSection: AiTopSection
 
     /// `onOpenDocument` shows a document the settings created (the easter egg of the version).
-    public init(onOpenDocument: ((WrDocument) -> Void)? = nil) {
+    /// `aiTopSection` comes first in the AI settings: the app puts the switch of another feature
+    /// there (Claude Code on the Mac), so the settings don't depend on that feature.
+    public init(onOpenDocument: ((WrDocument) -> Void)? = nil, @ViewBuilder aiTopSection: () -> AiTopSection) {
         self.onOpenDocument = onOpenDocument
+        self.aiTopSection = aiTopSection()
     }
 
     public var body: some View {
@@ -107,7 +112,7 @@ public struct SettingsRootView: View {
         case .general: GeneralSettingsView(onOpenDocument: onOpenDocument)
         case .workspace: WorkspaceSettingsView(session: session)
         case .teams: TeamsSettingsView(session: session)
-        case .ai: AiSettingsView(session: session)
+        case .ai: AiSettingsView(session: session, topSection: aiTopSection)
         case .account: AccountSettingsView(session: session)
         }
     }
@@ -172,6 +177,12 @@ private struct AccountHeader: View {
                 .joined(separator: " · ")
         }
         return String(localized: "Your notes stay on this device")
+    }
+}
+
+public extension SettingsRootView where AiTopSection == EmptyView {
+    init(onOpenDocument: ((WrDocument) -> Void)? = nil) {
+        self.init(onOpenDocument: onOpenDocument) { EmptyView() }
     }
 }
 

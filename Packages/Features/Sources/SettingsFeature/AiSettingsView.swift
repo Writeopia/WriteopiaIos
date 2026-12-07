@@ -1,12 +1,13 @@
-import ClaudeCodeFeature
 import Observation
-import SetupFeature
+import WrSetupUI
 import SwiftUI
-import WrData
+import WrAI
 import WrDesign
+import WrLocalAI
 import WrModels
 import WrNetwork
 import WrSession
+import WrTheme
 
 @Observable
 final class AiSettingsViewModel {
@@ -35,20 +36,22 @@ final class AiSettingsViewModel {
     }
 }
 
-struct AiSettingsView: View {
+struct AiSettingsView<TopSection: View>: View {
     @State private var viewModel: AiSettingsViewModel
     @State private var appleIntelligence = AppleIntelligenceAi.status
     @Environment(\.scenePhase) private var scenePhase
+    private let topSection: TopSection
 
-    init(session: AppSession) {
+    init(session: AppSession, topSection: TopSection) {
         _viewModel = State(initialValue: AiSettingsViewModel(session: session))
+        self.topSection = topSection
     }
 
     var body: some View {
         @Bindable var session = viewModel.session
         WrForm {
-            // First: Claude Code, only on the Mac, which runs its server; nothing on iOS.
-            ClaudeCodeSettingsSection()
+            // First: what the app puts here (Claude Code, only on the Mac, which runs its server).
+            topSection
 
             appleIntelligenceSection
 

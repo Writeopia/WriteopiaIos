@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 @testable import AuthFeature
-import WrData
+import WrAuthCore
 import WrSession
 import WrStorage
 

@@ -1,8 +1,9 @@
 import Foundation
 import Observation
-import WrData
+import WrGenAI
 import WrModels
 import WrNetwork
+import WrPersistenceCore
 
 /// What the header pictures page needs of the backend: `HeaderImagesAPI`, or a fake in tests.
 protocol HeaderImagesManaging {

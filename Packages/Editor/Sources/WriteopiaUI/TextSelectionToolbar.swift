@@ -1,6 +1,7 @@
 import SwiftUI
 import Writeopia
 import WrDesign
+import WrTheme
 
 /// Formatting of the selected text, floating above it, like `TextToolbox` of the Compose
 /// desktop app: bold, italic, underline, link and the three highlights.

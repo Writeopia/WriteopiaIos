@@ -4,6 +4,7 @@ import WrDesign
 import WrModels
 import WrNetwork
 import WrSession
+import WrTheme
 
 @Observable
 final class ChooseWorkspaceViewModel {

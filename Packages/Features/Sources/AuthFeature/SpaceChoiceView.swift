@@ -1,6 +1,7 @@
 import SwiftUI
 import WrDesign
 import WrSession
+import WrTheme
 
 /// "Choose your space": the private (offline) space or the open (connected) space, on the v4
 /// design. The two cards sit side by side when the window is wide and stack when it's narrow;

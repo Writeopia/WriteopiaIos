@@ -1,5 +1,6 @@
 import SwiftUI
 import WrDesign
+import WrTheme
 
 /// The commands offered while a "/" command is typed, floating under the cursor, like
 /// `SlashCommandPopup` of the Compose SDK. A tap runs a command; on the Mac the arrows move the

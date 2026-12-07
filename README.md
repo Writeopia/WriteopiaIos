@@ -10,34 +10,50 @@ Requirements: Xcode 26+ (Swift 6.2 toolchain). Deployment targets iOS 17 and mac
 WriteopiaIos/
 ├── iosAppNat.xcodeproj
 ├── iosAppNat/            App target (iOS + macOS): entry point, RootView (phase router),
-│                         MainTabView (iOS), MacMainView (macOS), macOS entitlements and Info.plist
+│                         AppContainer (builds what each feature needs), MainTabView (iOS),
+│                         MacMainView (macOS), macOS entitlements and Info.plist
 ├── iosAppNatUITests/     XCUITest smoke tests (no backend needed)
 └── Packages/
-    ├── Core/             Local package with the core modules
-    │   ├── WrModels      Domain models (User, Workspace, Folder, WrDocument, StoryStep, AI…)
-    │   ├── WrStorage     Keychain token store, UserDefaults preferences
-    │   ├── WrNetwork     APIClient (bearer auth, one-shot token refresh with rotation), errors
-    │   ├── WrData        AuthAPI, WorkspacesAPI, AiAPI, DocumentsRepository
-    │   │                 (remote for the open space, JSON files for the private space)
-    │   ├── WrSession     AppSession: app phase, space, user, workspace, theme and shared services
-    │   └── WrDesign      Colors, buttons, text fields, state overlays
-    ├── Editor/           Local package with the text editor, split like the Kotlin SDK
+    ├── Core/             Local package with the core modules (see MODULARIZATION_PLAN.md)
+    │   ├── WrModels           Domain models (User, Workspace, Folder, WrDocument, StoryStep, AI…)
+    │   ├── WrUtils            Pure helpers over the models (Markdown → document)
+    │   ├── WrStorage          Keychain token store, UserDefaults preferences
+    │   ├── WrNetwork          APIClient (bearer auth, one-shot token refresh with rotation), errors
+    │   ├── WrPersistenceCore  DocumentsRepository and the store protocols
+    │   ├── WrTutorials        The tutorial notes of a new private space, easter eggs
+    │   ├── WrPersistence      SQLite database: the private space and the cache of the open space
+    │   ├── WrAuthCore         AuthAPI, WorkspacesAPI
+    │   ├── WrBilling          Subscription and prices
+    │   ├── WrDocuments        Remote repository, sync with the backend and with a folder of files,
+    │   │                      media upload, publishing
+    │   ├── WrPresentations    Web presentations: generating, editing, the local cards
+    │   ├── WrAI               AiStreaming, the commands and providers, background AI tasks
+    │   ├── WrGenAI            The backend's AI: commands, writing agent, equations, header images
+    │   ├── WrLocalAI          Apple Intelligence, Ollama / llmman and its configuration
+    │   ├── WrSession          AppSession: app phase, space, user, workspace, theme and shared services
+    │   ├── WrDesign           Colors, buttons, text fields, state overlays
+    │   ├── WrNavigation       Routes, the documents router, the tab places
+    │   └── WrSetupUI          Shared by the first-run setup and Settings: AI provider, local AI
+    │                          (Ollama / llmman) configuration, Apple Intelligence status, folder
+    ├── Editor/           Local package with the text editor SDK, split like the Kotlin SDK
     │   ├── Writeopia     Editing logic: StoryState, Action, ContentManager (line break,
     │   │                 erase, delete, move), FocusHandler, SpansHandler, WriteopiaManager
-    │   ├── WriteopiaUI   WriteopiaStateManager (observable state), StepsModifier (SPACE /
-    │   │                 ON_DRAG_SPACE between steps), drawers per step type, WriteopiaEditor
-    │   ├── Drawing       Free drawing: DrawingData/Stroke models (same JSON as Android),
-    │   │                 canvas, drawing editor and the preview shown in documents
-    │   └── NoteEditor    NoteEditorViewModel (counterpart of NoteEditorKmpViewModel) and screen
+    │   └── WriteopiaUI   WriteopiaStateManager (observable state), StepsModifier (SPACE /
+    │                     ON_DRAG_SPACE between steps), drawers per step type, WriteopiaEditor
     └── Features/         Local package with the feature modules
+        ├── EditorFeature     NoteEditorViewModel (counterpart of NoteEditorKmpViewModel) and screen
+        ├── WritingAgentFeature  Suggestions of the writing agent while writing, in the editor
+        ├── DrawingFeature    Free drawing: DrawingData/Stroke models (same JSON as Android),
+        │                     canvas, drawing editor and the preview shown in documents
         ├── AuthFeature       Space choice, login, register, email confirmation,
         │                     password recovery (email → code → new password), workspace choice
         ├── DocumentsFeature  Folder/document grid (drag items onto a folder to move them, slide
         │                     cards to select them: copy, favorite, AI summary, delete),
-        │                     new folder/document; documents open in the NoteEditor
+        │                     new folder/document; documents open in the EditorFeature
+        ├── DocumentsGraphFeature  The graph of the documents around their folders or tags
+        ├── PresentationsFeature   Making a web presentation of a document, editing its slides
+        ├── GlobalShellFeature     Side menu of the wide layouts, folder tree of the iPad sidebar
         ├── SearchFeature     Debounced search (backend or local files)
-        ├── SetupFeature      Shared by the setup and Settings: Apple Intelligence status, the
-        │                     local AI (Ollama / llmman) configuration and the private space folder
         └── SettingsFeature   General (color theme, folder on Mac), Teams, AI (provider, local AI,
                               cloud usage), Account
 ```
@@ -93,7 +109,7 @@ Documents open in an editable editor. Supported step types: `TITLE`, `TEXT`, `CO
 
 ## Writing agent
 
-In an online workspace the editor has the writing agent of the Kotlin apps (`Packages/Editor/Sources/NoteEditor/WritingAgent`). Each time the number of sentences of the line with the cursor changes, the backend (`/api/ai/writing-suggestions`, Jev through TypeSafe) is asked which actions the writer wants, and the confident ones show in a box at the bottom right: code block (one code block step per line), bullet list, checklist, linked document, image, drawing, section heading, callout, TL;DR and conclusion. Opening a document asks once about the whole document. Spreadsheets aren't drawn by this editor, so that suggestion is never shown. Two offers are decided on the device: a document with text but no title is offered a title, and a document in the root folder is offered **Move to a folder**, which opens a dialog where the backend (`/api/ai/folder-suggestions`) ranks the first ten root folders and the user picks one, or lets the AI name and create a new folder. The text the actions write comes from the AI in use (Apple Intelligence, the cloud or Ollama); the image is drawn by the cloud (`/api/ai/image`), with a loading block where it will go, or the image picker opens when the cloud can't answer. The box folds into an "AI suggestions" badge with a count, to focus on the text, and its X hides the suggestions until the next sentence.
+In an online workspace the editor has the writing agent of the Kotlin apps (`Packages/Features/Sources/WritingAgentFeature`). Each time the number of sentences of the line with the cursor changes, the backend (`/api/ai/writing-suggestions`, Jev through TypeSafe) is asked which actions the writer wants, and the confident ones show in a box at the bottom right: code block (one code block step per line), bullet list, checklist, linked document, image, drawing, section heading, callout, TL;DR and conclusion. Opening a document asks once about the whole document. Spreadsheets aren't drawn by this editor, so that suggestion is never shown. Two offers are decided on the device: a document with text but no title is offered a title, and a document in the root folder is offered **Move to a folder**, which opens a dialog where the backend (`/api/ai/folder-suggestions`) ranks the first ten root folders and the user picks one, or lets the AI name and create a new folder. The text the actions write comes from the AI in use (Apple Intelligence, the cloud or Ollama); the image is drawn by the cloud (`/api/ai/image`), with a loading block where it will go, or the image picker opens when the cloud can't answer. The box folds into an "AI suggestions" badge with a count, to focus on the text, and its X hides the suggestions until the next sentence.
 
 ## Persistence and sync
 

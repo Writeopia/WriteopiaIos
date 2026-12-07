@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import WrDesign
 import WrModels
+import WrTheme
 #if canImport(UIKit)
 import UIKit
 #elseif canImport(AppKit)

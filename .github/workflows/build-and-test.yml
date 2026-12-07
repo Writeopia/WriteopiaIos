@@ -29,6 +29,10 @@ jobs:
         with:
           xcode-version: latest-stable
 
+      # The rules between modules (MODULARIZATION_PLAN.md §4): fails before any build.
+      - name: Check module dependencies
+        run: python3 .github/scripts/check_module_deps.py
+
       - name: Make the folder of the result bundles
         run: mkdir -p "$RUNNER_TEMP/xcresults"
 

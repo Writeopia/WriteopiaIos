@@ -1,12 +1,11 @@
-import DocumentsFeature
-import NoteEditor
 import Observation
 import SwiftUI
-import WrData
 import WrDesign
 import WrModels
+import WrNavigation
 import WrNetwork
-import WrSession
+import WrPersistenceCore
+import WrTheme
 
 @Observable
 final class SearchViewModel {
@@ -85,67 +84,46 @@ public extension EnvironmentValues {
     @Entry var searchFocusRequest = 0
 }
 
-public struct SearchRootView: View {
-    @Environment(AppSession.self) private var session
+/// What the search needs from the app, like the `*Injector` classes of the Compose app.
+public struct SearchDependencies<DocumentScreen: View> {
+    /// Where the search looks: the documents of the open workspace.
+    public let documents: DocumentsRepository
+    /// The screen of a document the search found, which the app builds (the editor).
+    public let documentScreen: (DocumentDestination) -> DocumentScreen
 
-    public init() {}
-
-    public var body: some View {
-        SearchView(
-            repository: session.documents,
-            aiClient: session.aiClient,
-            publishing: session.publishing,
-            imageUploader: session.imageUploader,
-            isPremium: session.user?.isPremium ?? false,
-            webPresentations: session.webPresentations,
-            writingAgent: session.writingAgent,
-            headerImages: session.headerImages,
-            equations: session.equations,
-            loadActivity: session.contentLoad
-        )
-            .id("\(session.workspace?.id ?? "")-\(session.documentsVersion)")
+    public init(
+        documents: DocumentsRepository,
+        @ViewBuilder documentScreen: @escaping (DocumentDestination) -> DocumentScreen
+    ) {
+        self.documents = documents
+        self.documentScreen = documentScreen
     }
 }
 
-struct SearchView: View {
+/// The search tab. The app gives it a new identity when the workspace changes, so it starts
+/// again with the new documents.
+public struct SearchRootView<DocumentScreen: View>: View {
+    private let dependencies: SearchDependencies<DocumentScreen>
+
+    public init(dependencies: SearchDependencies<DocumentScreen>) {
+        self.dependencies = dependencies
+    }
+
+    public var body: some View {
+        SearchView(dependencies: dependencies)
+    }
+}
+
+struct SearchView<DocumentScreen: View>: View {
     @State private var viewModel: SearchViewModel
     @State private var path: [DocumentsRoute] = []
-    private let repository: DocumentsRepository
-    private let aiClient: AiStreaming?
-    private let publishing: DocumentPublishing?
-    private let imageUploader: ImageUploading?
-    private let isPremium: Bool
-    private let webPresentations: WebPresentationPublishing?
-    private let writingAgent: WritingAgentAPI?
-    private let headerImages: HeaderImagesAPI?
-    private let equations: EquationAPI?
-    private let loadActivity: ContentLoadActivity?
+    private let dependencies: SearchDependencies<DocumentScreen>
     @Environment(\.searchFocusRequest) private var searchFocusRequest
     @FocusState private var isSearchFocused: Bool
 
-    init(
-        repository: DocumentsRepository,
-        aiClient: AiStreaming?,
-        publishing: DocumentPublishing?,
-        imageUploader: ImageUploading?,
-        isPremium: Bool,
-        webPresentations: WebPresentationPublishing? = nil,
-        writingAgent: WritingAgentAPI? = nil,
-        headerImages: HeaderImagesAPI? = nil,
-        equations: EquationAPI? = nil,
-        loadActivity: ContentLoadActivity? = nil
-    ) {
-        self.repository = repository
-        self.aiClient = aiClient
-        self.publishing = publishing
-        self.imageUploader = imageUploader
-        self.isPremium = isPremium
-        self.webPresentations = webPresentations
-        self.writingAgent = writingAgent
-        self.headerImages = headerImages
-        self.equations = equations
-        self.loadActivity = loadActivity
-        _viewModel = State(initialValue: SearchViewModel(repository: repository))
+    init(dependencies: SearchDependencies<DocumentScreen>) {
+        self.dependencies = dependencies
+        _viewModel = State(initialValue: SearchViewModel(repository: dependencies.documents))
     }
 
     var body: some View {
@@ -171,24 +149,11 @@ struct SearchView: View {
             .navigationDestination(for: DocumentsRoute.self) { route in
                 switch route {
                 case .document(let id, let title, let searchQuery):
-                    NoteEditorView(
-                        documentId: id,
-                        title: title,
-                        repository: repository,
-                        aiClient: aiClient,
-                        publishing: publishing,
-                        imageUploader: imageUploader,
-                        isPremium: isPremium,
-                        webPresentations: webPresentations,
-                        writingAgent: writingAgent,
-                        imageGenerator: writingAgent,
-                        headerImages: headerImages,
-                        equations: equations,
-                        loadActivity: loadActivity,
-                        searchQuery: searchQuery
-                    ) { link in
-                        path.append(.document(id: link.id, title: link.title ?? "Untitled"))
-                    }
+                    dependencies.documentScreen(
+                        DocumentDestination(id: id, title: title, searchQuery: searchQuery) { route in
+                            path.append(route)
+                        }
+                    )
                 case .folder(let folder):
                     Text(folder.displayTitle)
                 case .favorites:

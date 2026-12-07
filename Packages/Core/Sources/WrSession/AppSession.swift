@@ -1,8 +1,16 @@
 import Foundation
 import Observation
-import WrData
+import WrAI
+import WrAuthCore
+import WrBilling
+import WrDocuments
+import WrGenAI
+import WrLocalAI
 import WrModels
 import WrNetwork
+import WrPersistence
+import WrPersistenceCore
+import WrPresentations
 import WrStorage
 
 /// Single source of truth for where the user is in the app (space choice, auth, main app) and
@@ -84,6 +92,7 @@ public final class AppSession {
 
     public let client: APIClient
     public let authAPI: AuthAPI
+    public let billingAPI: BillingAPI
     public let workspacesAPI: WorkspacesAPI
     public let aiAPI: AiAPI
     public let appleIntelligence: AppleIntelligenceAi
@@ -123,6 +132,7 @@ public final class AppSession {
         let client = APIClient(transport: transport, tokenStore: tokenStore)
         self.client = client
         authAPI = AuthAPI(client: client, tokenStore: tokenStore)
+        billingAPI = BillingAPI(client: client)
         workspacesAPI = WorkspacesAPI(client: client)
         aiAPI = AiAPI(client: client)
         appleIntelligence = AppleIntelligenceAi()
@@ -440,7 +450,7 @@ public final class AppSession {
     @discardableResult
     public func checkSubscription() async throws -> SubscriptionStatus {
         let generation = sessionGeneration
-        let status = try await authAPI.subscription()
+        let status = try await billingAPI.subscription()
         // Signed out or signed in again while waiting: nothing to decide anymore.
         guard isCurrent(generation) else { return status }
 

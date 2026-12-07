@@ -2,6 +2,7 @@ import AuthFeature
 import SwiftUI
 import WrDesign
 import WrSession
+import WrTheme
 
 /// Routes between the space choice, the auth flow and the main app based on the session phase.
 struct RootView: View {

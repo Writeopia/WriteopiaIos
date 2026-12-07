@@ -7,7 +7,7 @@ This document evaluates making the macOS version of Writeopia a native (Swift) a
 For a text editor, most of the gain is in text input and system integration:
 
 - **The native text system (`NSTextView`).** System spell check and grammar, autocorrect, dictation, input methods (Japanese, Chinese…), Look Up, the Services menu, native undo and text selection, and Writing Tools. The Compose Desktop text field is weakest in exactly these areas.
-- **Apple Intelligence.** The FoundationModels framework is Swift-only. From the JVM desktop app it would need a JNI/Swift bridge; a native Mac app calls it directly and reuses the iOS code (`WrData/AppleIntelligenceAi.swift`).
+- **Apple Intelligence.** The FoundationModels framework is Swift-only. From the JVM desktop app it would need a JNI/Swift bridge; a native Mac app calls it directly and reuses the iOS code (`WrLocalAI/AppleIntelligenceAi.swift`, formerly in `WrData`).
 - **Mac conventions.** A real menu bar, standard shortcuts, multiple windows and window tabs, native full screen, toolbar and sidebar, drag and drop with Finder.
 - **System integration.** Spotlight indexing of documents, Quick Look for `.wrdoc.json`, the Share menu, Handoff with the iOS app, iCloud Drive for the private space.
 - **Footprint.** No bundled JVM: smaller download, faster startup, less memory. Easier fit for the Mac App Store sandbox.

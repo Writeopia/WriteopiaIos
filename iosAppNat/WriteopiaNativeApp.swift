@@ -5,6 +5,7 @@ import DocumentsFeature
 import SwiftUI
 import WrDesign
 import WrSession
+import WrTheme
 
 @main
 struct WriteopiaNativeApp: App {

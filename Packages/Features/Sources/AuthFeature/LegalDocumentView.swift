@@ -1,6 +1,7 @@
 import SwiftUI
-import WrData
+import WrAuthCore
 import WrDesign
+import WrTheme
 
 /// The legal document a sheet shows. Both texts are served by the same endpoint.
 struct LegalDocumentRoute: Identifiable, Equatable {

@@ -1,8 +1,9 @@
 import Observation
 import SwiftUI
-import WrData
+import WrAuthCore
 import WrDesign
 import WrNetwork
+import WrTheme
 
 @Observable
 final class ForgotPasswordViewModel {

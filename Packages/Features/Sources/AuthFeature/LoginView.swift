@@ -1,11 +1,12 @@
 import AuthenticationServices
 import Observation
 import SwiftUI
-import WrData
+import WrAuthCore
 import WrDesign
 import WrModels
 import WrNetwork
 import WrSession
+import WrTheme
 
 @Observable
 final class LoginViewModel {

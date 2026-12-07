@@ -2,6 +2,7 @@ import SwiftUI
 import WrDesign
 import WrModels
 import WrSession
+import WrTheme
 
 /// The tag catalogue of the workspace: every tag with its explanation, to edit or delete, and a
 /// button for a new one. Deleting asks first. Like `SettingsTagsScreen` of the Compose app.

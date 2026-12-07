@@ -1,6 +1,7 @@
 import SwiftUI
 import WrDesign
 import WrModels
+import WrTheme
 
 /// Where the folder shown is: the workspace, the folders it's inside and the folder itself.
 /// Tapping one of them goes back to it.

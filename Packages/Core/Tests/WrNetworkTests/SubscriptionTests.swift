@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import WrData
+import WrBilling
 import WrModels
 @testable import WrNetwork
 import WrStorage
@@ -13,7 +13,7 @@ import WrStorage
             (200, #"{"premium":false,"tier":"FREE","trialDays":7}"#)
         }])
         let tokens = InMemoryTokenStore(accessToken: "abc")
-        let api = AuthAPI(client: APIClient(transport: transport, tokenStore: tokens, baseURL: baseURL), tokenStore: tokens)
+        let api = BillingAPI(client: APIClient(transport: transport, tokenStore: tokens, baseURL: baseURL))
 
         let status = try await api.subscription()
 
@@ -37,7 +37,7 @@ import WrStorage
             (200, #"{"defaultCurrency":"USD","suggestedCurrency":"BRL","prices":[{"currency":"BRL","monthlyAmountCents":2490,"formatted":"R$ 24,90"},{"currency":"USD","monthlyAmountCents":500,"formatted":"US$ 5,00"}]}"#)
         }])
         let tokens = InMemoryTokenStore(accessToken: "abc")
-        let api = AuthAPI(client: APIClient(transport: transport, tokenStore: tokens, baseURL: baseURL), tokenStore: tokens)
+        let api = BillingAPI(client: APIClient(transport: transport, tokenStore: tokens, baseURL: baseURL))
 
         let prices = try await api.billingPrices(languages: ["pt-BR", "en-US"])
 

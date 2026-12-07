@@ -1,9 +1,10 @@
 import Foundation
 import Testing
 @testable import AuthFeature
-import WrData
+import WrAuthCore
 import WrModels
 import WrNetwork
+import WrPresentations
 import WrSession
 import WrStorage
 

@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import WrData
+import WrLocalAI
 import WrNetwork
 import WrSession
 import WrStorage

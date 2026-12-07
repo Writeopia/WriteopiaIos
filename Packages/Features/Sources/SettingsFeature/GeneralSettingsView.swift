@@ -1,9 +1,10 @@
-import SetupFeature
+import WrSetupUI
 import SwiftUI
-import WrData
 import WrDesign
 import WrModels
 import WrSession
+import WrTheme
+import WrTutorials
 
 struct GeneralSettingsView: View {
     @Environment(AppSession.self) private var session

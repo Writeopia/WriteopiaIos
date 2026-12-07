@@ -1,10 +1,12 @@
 #if os(iOS)
 import DocumentsFeature
+import GlobalShellFeature
 import SearchFeature
 import SettingsFeature
 import SwiftUI
 import WrDesign
 import WrModels
+import WrNavigation
 import WrSession
 
 struct MainTabView: View {
@@ -41,7 +43,7 @@ private struct MainLayout: View {
         TabView(selection: $selection) {
             // The search role puts the tab alone at the trailing end of the tab bar, as an icon.
             Tab("Search", systemImage: "magnifyingglass", value: .search, role: .search) {
-                SearchRootView()
+                AppContainer(session: session).searchScreen()
                     .toolbar(tabBarVisibility, for: .tabBar)
             }
 
@@ -55,7 +57,7 @@ private struct MainLayout: View {
             .defaultVisibility(.hidden, for: .tabBar)
 
             Tab("Settings", systemImage: "gearshape", value: .settings) {
-                SettingsRootView { document in
+                AppContainer(session: session).settingsScreen { document in
                     // The tree flow keeps the router as it is, so the document opens over the root.
                     isOpeningFromTree = true
                     router.reset()

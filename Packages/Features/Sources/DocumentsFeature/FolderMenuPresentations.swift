@@ -1,8 +1,9 @@
 import SwiftUI
-import NoteEditor
-import WrData
+import EditorFeature
 import WrDesign
 import WrModels
+import WrPersistenceCore
+import WrTheme
 
 /// Sheets opened from the folder options button.
 enum FolderSheet: String, Identifiable {

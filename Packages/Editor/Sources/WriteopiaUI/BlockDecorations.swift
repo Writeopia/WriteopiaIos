@@ -1,5 +1,6 @@
 import SwiftUI
 import WrDesign
+import WrTheme
 
 /// How a kind of block looks: its fill, its edge, the accent line of a card and the room around
 /// its text. The steps of a block and the spaces between them share it, so a block of several

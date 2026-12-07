@@ -1,7 +1,8 @@
-import SetupFeature
+import WrSetupUI
 import SwiftUI
 import WrDesign
 import WrSession
+import WrTheme
 
 /// First setup step of the private space, on the v4 design: which AI answers in the editor,
 /// Apple Intelligence or a local model, like `LocalAiSetupScreen` of the desktop app.

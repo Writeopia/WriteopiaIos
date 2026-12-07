@@ -1,13 +1,21 @@
-import NoteEditor
+import DocumentsGraphFeature
+import EditorFeature
+import PresentationsFeature
+import WrAI
 import WriteopiaUI
 import Writeopia
 import Observation
 import SwiftUI
-import WrData
+import WrDocuments
 import WrDesign
 import WrModels
+import WrNavigation
 import WrNetwork
+import WrPersistenceCore
+import WrPresentations
 import WrSession
+import WrTheme
+import WrUtils
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -672,19 +680,6 @@ final class FolderContentsViewModel {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? fallback : trimmed
     }
-}
-
-public enum DocumentsRoute: Hashable {
-    case folder(Folder)
-    /// A document; with `searchQuery`, the words it was found by, which the editor opens
-    /// highlighted (the global search found it by its content).
-    case document(id: String, title: String, searchQuery: String? = nil)
-    /// Every favorite of the workspace, like "Favorites" of the Compose side menu.
-    case favorites
-    /// The documents of the workspace carrying the tag, shown like a folder.
-    case tag(DocumentTag)
-    /// The force graph of the workspace, grouped by folders or by tags.
-    case graph
 }
 
 /// Documents tab: the folders and documents of the current workspace.
@@ -1373,7 +1368,7 @@ struct FolderContentsView: View {
     }
 }
 
-enum FolderItem: Identifiable {
+package enum FolderItem: Identifiable {
     case folder(Folder)
     case document(WrDocument)
     /// A presentation Claude Code published: selected, moved and favorited like a document,
@@ -1381,7 +1376,7 @@ enum FolderItem: Identifiable {
     case presentation(WebPresentation)
 
     /// What a new tab opens on to show this item; nil for a presentation, opened in the browser.
-    var tabPlace: TabPlace? {
+    package var tabPlace: TabPlace? {
         switch self {
         case .folder(let folder): .folder(id: folder.id)
         case .document(let document): .document(id: document.id, title: document.displayTitle)
@@ -1389,7 +1384,7 @@ enum FolderItem: Identifiable {
         }
     }
 
-    var id: String {
+    package var id: String {
         switch self {
         case .folder(let folder): folder.id
         case .document(let document): document.id
@@ -1881,7 +1876,7 @@ extension View {
     /// edit it, like the edition dialog of a folder card in the Compose desktop app. On iOS a long
     /// press starts a drag instead.
     @ViewBuilder
-    func itemContextMenu(
+    package func itemContextMenu(
         _ item: FolderItem,
         openInNewTab: (() -> Void)?,
         onEdit: ((Folder) -> Void)? = nil
@@ -1914,7 +1909,7 @@ extension View {
 
     /// Cmd+click opens in a new tab, like a browser, instead of the plain click's navigation.
     @ViewBuilder
-    func openInNewTabOnCommandClick(_ openInNewTab: (() -> Void)?) -> some View {
+    package func openInNewTabOnCommandClick(_ openInNewTab: (() -> Void)?) -> some View {
         #if os(macOS)
         if let openInNewTab {
             highPriorityGesture(TapGesture().modifiers(.command).onEnded { openInNewTab() })

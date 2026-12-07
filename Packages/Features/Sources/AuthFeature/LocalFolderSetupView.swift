@@ -1,7 +1,8 @@
-import SetupFeature
+import WrSetupUI
 import SwiftUI
 import WrDesign
 import WrSession
+import WrTheme
 
 /// Second setup step of the private space, on the v4 design: the folder in the computer where
 /// the workspace is kept, like `LocalFolderSetupScreen` of the desktop app.

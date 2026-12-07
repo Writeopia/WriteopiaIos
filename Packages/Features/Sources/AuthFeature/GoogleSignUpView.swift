@@ -1,9 +1,10 @@
 import Observation
 import SwiftUI
-import WrData
+import WrAuthCore
 import WrDesign
 import WrNetwork
 import WrSession
+import WrTheme
 
 /// The first sign-in of a Google account: the username of the new account (Google's suggestion
 /// to start with) and the agreement to the Terms and the Privacy Policy.

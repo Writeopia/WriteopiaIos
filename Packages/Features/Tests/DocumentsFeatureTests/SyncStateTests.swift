@@ -1,9 +1,10 @@
 import Foundation
 import Testing
 @testable import DocumentsFeature
-import WrData
+import WrDocuments
 import WrModels
 import WrNetwork
+import WrPersistenceCore
 
 /// A repository of the open space: its documents sync with the backend.
 private final class FakeSyncedRepository: DocumentsRepository, DocumentSyncing {

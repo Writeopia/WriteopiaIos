@@ -2,10 +2,13 @@
 import AppKit
 import Combine
 import DocumentsFeature
+import GlobalShellFeature
 import SwiftUI
 import WrDesign
 import WrModels
+import WrNavigation
 import WrSession
+import WrTheme
 
 /// One tab of a window: its own navigation, kept while other tabs are shown. Only the active
 /// tab is drawn; its router, editors count and screen live here so they survive the switch.

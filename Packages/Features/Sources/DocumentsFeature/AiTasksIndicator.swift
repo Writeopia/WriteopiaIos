@@ -1,6 +1,7 @@
 import SwiftUI
-import WrData
+import WrAI
 import WrDesign
+import WrTheme
 
 /// The AI work running in the background, in the toolbar of the documents menu: a spinner with
 /// the count while there are tasks, and the list of them in a popover (each with its state, its

@@ -1,10 +1,11 @@
 import Observation
 import SwiftUI
 import UniformTypeIdentifiers
-import WrData
+import WrDocuments
 import WrDesign
 import WrModels
 import WrSession
+import WrTheme
 
 /// Saves the workspace to its folder and syncs it, reporting what happened for the page.
 @Observable

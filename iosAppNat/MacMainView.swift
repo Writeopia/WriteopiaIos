@@ -2,12 +2,14 @@
 import AppKit
 import ClaudeCodeFeature
 import DocumentsFeature
+import GlobalShellFeature
 import SearchFeature
 import SettingsFeature
 import SwiftUI
 import WrDesign
 import WriteopiaUI
 import WrModels
+import WrNavigation
 import WrSession
 
 /// One tab of the Mac window: the side menu of the landscape layout as the sidebar, and the
@@ -34,9 +36,9 @@ struct MacMainView: View {
                 case .documents:
                     DocumentsRootView(router: router)
                 case .search:
-                    SearchRootView()
+                    AppContainer(session: session).searchScreen()
                 case .settings:
-                    SettingsRootView { document in
+                    AppContainer(session: session).settingsScreen { document in
                         router.reset()
                         tab.selection = .documents
                         router.open(document: document)

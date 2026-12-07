@@ -1,9 +1,11 @@
 import Observation
 import SwiftUI
+import WrBilling
 import WrDesign
 import WrModels
 import WrNetwork
 import WrSession
+import WrTheme
 
 @Observable
 final class PaywallViewModel {
@@ -43,7 +45,7 @@ final class PaywallViewModel {
 
     private func loadPrices() async {
         guard prices == nil else { return }
-        prices = try? await session.authAPI.billingPrices(languages: languages)
+        prices = try? await session.billingAPI.billingPrices(languages: languages)
     }
 
     /// "I've subscribed – check again". Premium: the session goes on past the paywall.

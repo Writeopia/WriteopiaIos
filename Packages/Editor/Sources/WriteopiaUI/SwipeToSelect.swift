@@ -2,6 +2,7 @@ import SwiftUI
 import Writeopia
 import WrDesign
 import WrModels
+import WrTheme
 
 /// Slide a step sideways to select it; slide again to unselect. Several steps can be selected.
 struct SwipeToSelect: ViewModifier {

@@ -1,8 +1,9 @@
 import Observation
 import SwiftUI
-import WrData
+import WrDocuments
 import WrDesign
 import WrSession
+import WrTheme
 
 /// Brings the workspace just chosen to this device, whole, before the documents are shown.
 /// The sync is a task of its own, not of the view: the person may go on to the documents
