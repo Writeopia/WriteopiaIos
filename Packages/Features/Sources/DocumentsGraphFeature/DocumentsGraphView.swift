@@ -5,7 +5,7 @@ import SwiftUI
 import WrDesign
 import WrForceGraph
 import WrModels
-import WrSession
+import WrPersistenceCore
 import WrTheme
 
 /// The card at the bottom left of the graph: what the clicked node is and a button that goes to it.
@@ -15,12 +15,21 @@ enum GraphItemDetails: Equatable {
     case tag(DocumentTag, documentCount: Int)
 }
 
+/// What the graph needs from the app: where the documents and the tags come from.
+package struct DocumentsGraphDependencies {
+    package let documents: DocumentsRepository
+
+    package init(documents: DocumentsRepository) {
+        self.documents = documents
+    }
+}
+
 /// The documents of the workspace as a force graph, grouped by folder or by tag, like the
 /// Compose app: drag a node, pan on empty space, pinch to zoom, tap a node for its card.
 package struct DocumentsGraphView: View {
-    @Environment(AppSession.self) private var session
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.toolbarTabs) private var toolbarTabs
+    let dependencies: DocumentsGraphDependencies
     let onOpenDocument: (WrDocument) -> Void
     let onOpenFolder: (Folder) -> Void
     let onOpenTag: (DocumentTag) -> Void
@@ -39,10 +48,12 @@ package struct DocumentsGraphView: View {
     @State private var frame = 0
 
     package init(
+        dependencies: DocumentsGraphDependencies,
         onOpenDocument: @escaping (WrDocument) -> Void,
         onOpenFolder: @escaping (Folder) -> Void,
         onOpenTag: @escaping (DocumentTag) -> Void
     ) {
+        self.dependencies = dependencies
         self.onOpenDocument = onOpenDocument
         self.onOpenFolder = onOpenFolder
         self.onOpenTag = onOpenTag
@@ -126,8 +137,8 @@ package struct DocumentsGraphView: View {
     // MARK: - Data
 
     private func load() async {
-        contents = (try? await session.documents.allContents()) ?? FolderContents()
-        tags = (try? await session.documents.tags()) ?? []
+        contents = (try? await dependencies.documents.allContents()) ?? FolderContents()
+        tags = (try? await dependencies.documents.tags()) ?? []
         rebuild()
     }
 

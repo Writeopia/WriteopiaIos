@@ -733,6 +733,7 @@ private struct DocumentsNavigation: View {
                         folderView(id: FolderContentsViewModel.tagFolderId(tag.id), tag: tag, title: tag.name, rootTitle: rootTitle)
                     case .graph:
                         DocumentsGraphView(
+                            dependencies: DocumentsGraphDependencies(documents: session.documents),
                             onOpenDocument: { document in router.open(document: document) },
                             onOpenFolder: { folder in Task { await router.open(folder: folder, repository: session.documents) } },
                             onOpenTag: { tag in router.open(tag: tag) }

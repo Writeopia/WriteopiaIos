@@ -97,7 +97,6 @@ let package = Package(
                 .product(name: "WrForceGraph", package: "Core"),
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrPersistenceCore", package: "Core"),
-                .product(name: "WrSession", package: "Core"),
                 .product(name: "WrDesign", package: "Core"),
                 .product(name: "WrTheme", package: "Core"),
             ],
