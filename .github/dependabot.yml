@@ -1,8 +1,6 @@
 version: 2
 updates:
-  # The actions of the workflows. The Swift packages (Core, Editor, Features) only depend on each
-  # other by path, so there is nothing else to keep up to date; add a "swift" entry for each
-  # package folder the day one of them takes a remote dependency.
+  # The actions of the workflows.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -17,4 +15,22 @@ updates:
           - "*"
     commit-message:
       prefix: "ci(deps):"
+      include: "scope"
+
+  # The Swift packages. Today they only depend on each other by path, so this finds nothing; it is
+  # here so that a remote dependency is kept up to date from the day one of them takes it.
+  # Dependabot reads Package.swift manifests only: a package added to the Xcode project itself
+  # (File > Add Package Dependencies) is not seen.
+  - package-ecosystem: "swift"
+    directories:
+      - "/Packages/Core"
+      - "/Packages/Editor"
+      - "/Packages/Features"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "03:00"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build(deps):"
       include: "scope"
