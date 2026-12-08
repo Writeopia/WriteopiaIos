@@ -21,6 +21,7 @@
 		A1000000000000000000100B /* DocumentsGraphFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000200B /* DocumentsGraphFeature */; };
 		A1000000000000000000100C /* WrDocuments in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000200C /* WrDocuments */; };
 		A1000000000000000000100D /* WrGenAI in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000200D /* WrGenAI */; };
+		A1000000000000000000100E /* WideScreenFlow in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000200E /* WideScreenFlow */; };
 		A10000000000000000001009 /* GlobalShellFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002009 /* GlobalShellFeature */; };
 /* End PBXBuildFile section */
 
@@ -85,6 +86,7 @@
 				A1000000000000000000100B /* DocumentsGraphFeature in Frameworks */,
 				A1000000000000000000100C /* WrDocuments in Frameworks */,
 				A1000000000000000000100D /* WrGenAI in Frameworks */,
+				A1000000000000000000100E /* WideScreenFlow in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -159,6 +161,7 @@
 				A1000000000000000000200B /* DocumentsGraphFeature */,
 				A1000000000000000000200C /* WrDocuments */,
 				A1000000000000000000200D /* WrGenAI */,
+				A1000000000000000000200E /* WideScreenFlow */,
 			);
 			productName = iosAppNat;
 			productReference = 762AEF3B306878D000CD91D1 /* Writeopia.app */;
@@ -226,6 +229,7 @@
 			packageReferences = (
 				A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */,
 				A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */,
+				A10000000000000000F10A5E /* XCLocalSwiftPackageReference "Packages/Flows" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 762AEF3C306878D000CD91D1 /* Products */;
@@ -583,6 +587,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/Features;
 		};
+		A10000000000000000F10A5E /* XCLocalSwiftPackageReference "Packages/Flows" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Flows;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -660,6 +668,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
 			productName = WrGenAI;
+		};
+		A1000000000000000000200E /* WideScreenFlow */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000F10A5E /* XCLocalSwiftPackageReference "Packages/Flows" */;
+			productName = WideScreenFlow;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

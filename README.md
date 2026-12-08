@@ -40,22 +40,24 @@ WriteopiaIos/
     │   │                 erase, delete, move), FocusHandler, SpansHandler, WriteopiaManager
     │   └── WriteopiaUI   WriteopiaStateManager (observable state), StepsModifier (SPACE /
     │                     ON_DRAG_SPACE between steps), drawers per step type, WriteopiaEditor
-    └── Features/         Local package with the feature modules
-        ├── EditorFeature     NoteEditorViewModel (counterpart of NoteEditorKmpViewModel) and screen
-        ├── WritingAgentFeature  Suggestions of the writing agent while writing, in the editor
-        ├── DrawingFeature    Free drawing: DrawingData/Stroke models (same JSON as Android),
-        │                     canvas, drawing editor and the preview shown in documents
-        ├── AuthFeature       Space choice, login, register, email confirmation,
-        │                     password recovery (email → code → new password), workspace choice
-        ├── DocumentsFeature  Folder/document grid (drag items onto a folder to move them, slide
-        │                     cards to select them: copy, favorite, AI summary, delete),
-        │                     new folder/document; documents open in the EditorFeature
-        ├── DocumentsGraphFeature  The graph of the documents around their folders or tags
-        ├── PresentationsFeature   Making a web presentation of a document, editing its slides
-        ├── GlobalShellFeature     Side menu of the wide layouts, folder tree of the iPad sidebar
-        ├── SearchFeature     Debounced search (backend or local files)
-        └── SettingsFeature   General (color theme, folder on Mac), Teams, AI (provider, local AI,
-                              cloud usage), Account
+    ├── Features/         Local package with the feature modules
+    │   ├── EditorFeature     NoteEditorViewModel (counterpart of NoteEditorKmpViewModel) and screen
+    │   ├── WritingAgentFeature  Suggestions of the writing agent while writing, in the editor
+    │   ├── DrawingFeature    Free drawing: DrawingData/Stroke models (same JSON as Android),
+    │   │                     canvas, drawing editor and the preview shown in documents
+    │   ├── AuthFeature       Space choice, login, register, email confirmation,
+    │   │                     password recovery (email → code → new password), workspace choice
+    │   ├── DocumentsFeature  Folder/document grid (drag items onto a folder to move them, slide
+    │   │                     cards to select them: copy, favorite, AI summary, delete),
+    │   │                     new folder/document; documents open in the EditorFeature
+    │   ├── DocumentsGraphFeature  The graph of the documents around their folders or tags
+    │   ├── PresentationsFeature   Making a web presentation of a document, editing its slides
+    │   ├── GlobalShellFeature     Side menu of the wide layouts, folder tree of the iPad sidebar
+    │   ├── SearchFeature     Debounced search (backend or local files)
+    │   └── SettingsFeature   General (color theme, folder on Mac), Teams, AI (provider, local AI,
+    │                         cloud usage), Account
+    └── Flows/            Local package with the layouts of the app, which put the screens together
+        └── WideScreenFlow    The Mac window: its tabs, saved per workspace, and the tab commands
 ```
 
 ## Flow
@@ -143,6 +145,9 @@ cd Packages/Core && swift test
 cd Packages/Editor && xcodebuild test -scheme Editor-Package -destination 'platform=iOS Simulator,name=iPhone 17'
 
 cd Packages/Features && xcodebuild test -scheme Features-Package -destination 'platform=iOS Simulator,name=iPhone 17'
+
+# Flows (the Mac tabs; runs on macOS)
+cd Packages/Flows && swift test
 
 # UI smoke tests (they expect a fresh private space: uninstall the app from the simulator first)
 xcodebuild test -project iosAppNat.xcodeproj -scheme iosAppNat -destination 'platform=iOS Simulator,name=iPhone 17'

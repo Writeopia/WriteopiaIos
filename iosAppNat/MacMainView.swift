@@ -5,6 +5,7 @@ import DocumentsFeature
 import GlobalShellFeature
 import SearchFeature
 import SettingsFeature
+import WideScreenFlow
 import SwiftUI
 import WrDesign
 import WriteopiaUI
@@ -82,7 +83,7 @@ struct MacMainView: View {
 
     /// The place the tab was opened or restored on, once.
     private func applyPlace() async {
-        await tab.applyPendingPlace(session: session)
+        await tab.applyPendingPlace(documents: session.documents)
         if tab.byClaude {
             tab.byClaude = false
             takeFront()

@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import WideScreenFlow
 #endif
 import DocumentsFeature
 import SwiftUI

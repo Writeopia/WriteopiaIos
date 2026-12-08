@@ -66,6 +66,16 @@ jobs:
           -derivedDataPath "$DERIVED_DATA"
           CODE_SIGNING_ALLOWED=NO
 
+      - name: Flows package tests
+        working-directory: Packages/Flows
+        run: >-
+          xcodebuild test
+          -scheme Flows-Package
+          -destination "platform=macOS"
+          -resultBundlePath "$RUNNER_TEMP/xcresults/Flows-Package-macos.xcresult"
+          -derivedDataPath "$DERIVED_DATA"
+          CODE_SIGNING_ALLOWED=NO
+
       - name: Build Mac app
         run: >-
           xcodebuild build

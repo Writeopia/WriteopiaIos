@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Checks the module rules of MODULARIZATION_PLAN.md (§4) on the local Swift packages.
 
-- Core never depends on Editor or Features, and the Editor SDK never depends on Features.
+- Core never depends on Editor, Features or Flows; the Editor SDK never depends on Features or
+  Flows; features never depend on Flows (only the app does).
 - A feature depends on Core and the SDK, plus only the feature-to-feature edges listed in
   ALLOWED_FEATURE_EDGES.
 - Only test targets depend on a `*TestSupport` target.
@@ -17,7 +18,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PACKAGES = ["Core", "Editor", "Features"]
+PACKAGES = ["Core", "Editor", "Features", "Flows"]
 
 # Feature → features it may use, as in the Compose app (editor → drawing, writing agent; the
 # documents list → the editor; the side menu → the documents list).
@@ -67,8 +68,10 @@ def main():
                 continue  # A system or third-party module.
             if package == "Core" and dep_package != "Core":
                 problems.append(f"{name} (Core) depends on {dep} ({dep_package})")
-            if package == "Editor" and dep_package == "Features":
-                problems.append(f"{name} (Editor SDK) depends on {dep} (Features)")
+            if package == "Editor" and dep_package in ("Features", "Flows"):
+                problems.append(f"{name} (Editor SDK) depends on {dep} ({dep_package})")
+            if package == "Features" and dep_package == "Flows":
+                problems.append(f"{name} (Features) depends on {dep} (Flows)")
             if dep.endswith("TestSupport") and not is_test:
                 problems.append(f"{name} isn't a test target but depends on {dep}")
             if package == "Features" and not is_test and dep_package == "Features":
