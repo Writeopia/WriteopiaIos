@@ -15,9 +15,11 @@ final class AiSettingsViewModel {
     private(set) var errorMessage: String?
 
     let session: any SettingsSession
+    let dependencies: SettingsDependencies
 
-    init(session: any SettingsSession) {
+    init(session: any SettingsSession, dependencies: SettingsDependencies) {
         self.session = session
+        self.dependencies = dependencies
     }
 
     func loadUsage() async {
@@ -27,7 +29,7 @@ final class AiSettingsViewModel {
         defer { isLoading = false }
 
         do {
-            usage = try await session.aiAPI.usage()
+            usage = try await dependencies.aiAPI.usage()
             errorMessage = nil
         } catch {
             errorMessage = error.userMessage
@@ -41,8 +43,8 @@ struct AiSettingsView<TopSection: View>: View {
     @Environment(\.scenePhase) private var scenePhase
     private let topSection: TopSection
 
-    init(session: any SettingsSession, topSection: TopSection) {
-        _viewModel = State(initialValue: AiSettingsViewModel(session: session))
+    init(session: any SettingsSession, dependencies: SettingsDependencies, topSection: TopSection) {
+        _viewModel = State(initialValue: AiSettingsViewModel(session: session, dependencies: dependencies))
         self.topSection = topSection
     }
 

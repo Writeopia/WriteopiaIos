@@ -12,9 +12,11 @@ final class TeamsViewModel {
     private(set) var errorMessage: String?
 
     let session: any SettingsSession
+    let dependencies: SettingsDependencies
 
-    init(session: any SettingsSession) {
+    init(session: any SettingsSession, dependencies: SettingsDependencies) {
         self.session = session
+        self.dependencies = dependencies
     }
 
     func load() async {
@@ -24,7 +26,7 @@ final class TeamsViewModel {
         defer { isLoading = false }
 
         do {
-            workspaces = try await session.workspacesAPI.userWorkspaces()
+            workspaces = try await dependencies.workspacesAPI.userWorkspaces()
                 .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             errorMessage = nil
         } catch {
@@ -36,8 +38,8 @@ final class TeamsViewModel {
 struct TeamsSettingsView: View {
     @State private var viewModel: TeamsViewModel
 
-    init(session: any SettingsSession) {
-        _viewModel = State(initialValue: TeamsViewModel(session: session))
+    init(session: any SettingsSession, dependencies: SettingsDependencies) {
+        _viewModel = State(initialValue: TeamsViewModel(session: session, dependencies: dependencies))
     }
 
     var body: some View {
@@ -45,7 +47,7 @@ struct TeamsSettingsView: View {
             if viewModel.session.isOnline {
                 List(viewModel.workspaces) { workspace in
                     NavigationLink {
-                        TeamDetailView(workspace: workspace, session: viewModel.session)
+                        TeamDetailView(workspace: workspace, session: viewModel.session, dependencies: viewModel.dependencies)
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -102,10 +104,12 @@ final class TeamDetailViewModel {
     private(set) var isAdding = false
 
     private let session: any SettingsSession
+    private let dependencies: SettingsDependencies
 
-    init(workspace: Workspace, session: any SettingsSession) {
+    init(workspace: Workspace, session: any SettingsSession, dependencies: SettingsDependencies) {
         self.workspace = workspace
         self.session = session
+        self.dependencies = dependencies
     }
 
     var currentUserId: String? { session.user?.id }
@@ -121,7 +125,7 @@ final class TeamDetailViewModel {
         defer { isLoading = false }
 
         do {
-            members = try await session.workspacesAPI.users(workspaceId: workspace.id)
+            members = try await dependencies.workspacesAPI.users(workspaceId: workspace.id)
                 .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             errorMessage = nil
         } catch {
@@ -136,7 +140,7 @@ final class TeamDetailViewModel {
         defer { isAdding = false }
 
         do {
-            try await session.workspacesAPI.addUser(email: newMemberEmail, workspaceId: workspace.id, role: newMemberRole)
+            try await dependencies.workspacesAPI.addUser(email: newMemberEmail, workspaceId: workspace.id, role: newMemberRole)
             newMemberEmail = ""
             newMemberRole = .user
             await load()
@@ -147,13 +151,13 @@ final class TeamDetailViewModel {
 
     func changeRole(of member: WorkspaceUser, to role: WorkspaceRole) async {
         await perform {
-            try await self.session.workspacesAPI.changeRole(workspaceId: self.workspace.id, userId: member.id, role: role)
+            try await self.dependencies.workspacesAPI.changeRole(workspaceId: self.workspace.id, userId: member.id, role: role)
         }
     }
 
     func remove(_ member: WorkspaceUser) async {
         await perform {
-            try await self.session.workspacesAPI.removeUser(workspaceId: self.workspace.id, userId: member.id)
+            try await self.dependencies.workspacesAPI.removeUser(workspaceId: self.workspace.id, userId: member.id)
         }
     }
 
@@ -162,7 +166,7 @@ final class TeamDetailViewModel {
         guard !trimmed.isEmpty, trimmed != workspace.name else { return }
 
         do {
-            try await session.workspacesAPI.rename(workspaceId: workspace.id, newName: trimmed)
+            try await dependencies.workspacesAPI.rename(workspaceId: workspace.id, newName: trimmed)
             workspace = Workspace(
                 id: workspace.id,
                 userId: workspace.userId,
@@ -193,8 +197,8 @@ struct TeamDetailView: View {
     @State private var showRename = false
     @State private var newName = ""
 
-    init(workspace: Workspace, session: any SettingsSession) {
-        _viewModel = State(initialValue: TeamDetailViewModel(workspace: workspace, session: session))
+    init(workspace: Workspace, session: any SettingsSession, dependencies: SettingsDependencies) {
+        _viewModel = State(initialValue: TeamDetailViewModel(workspace: workspace, session: session, dependencies: dependencies))
     }
 
     var body: some View {

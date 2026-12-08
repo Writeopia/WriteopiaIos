@@ -18,10 +18,12 @@ final class LoginViewModel {
     var googleSignUp: GoogleSignUpViewModel?
 
     private let session: any AuthSession
+    private let dependencies: AuthDependencies
     private let googleTokens: GoogleTokenExchanger
 
-    init(session: any AuthSession, googleTokens: GoogleTokenExchanger = GoogleTokenExchanger()) {
+    init(session: any AuthSession, dependencies: AuthDependencies, googleTokens: GoogleTokenExchanger = GoogleTokenExchanger()) {
         self.session = session
+        self.dependencies = dependencies
         self.googleTokens = googleTokens
     }
 
@@ -39,11 +41,11 @@ final class LoginViewModel {
         defer { isLoading = false }
 
         do {
-            switch try await session.authAPI.login(email: email, password: password) {
+            switch try await dependencies.authAPI.login(email: email, password: password) {
             case .loggedIn(let user):
                 await session.loggedIn(user)
             case .emailNotConfirmed(let user):
-                try? await session.authAPI.resendConfirmation(email: user.email)
+                try? await dependencies.authAPI.resendConfirmation(email: user.email)
                 session.needsEmailConfirmation(email: user.email)
             }
         } catch let error as AuthError {
@@ -77,11 +79,11 @@ final class LoginViewModel {
             let code = try authorization.code(from: callback)
             let idToken = try await googleTokens.idToken(code: code, authorization: authorization)
 
-            switch try await session.authAPI.loginWithGoogle(idToken: idToken) {
+            switch try await dependencies.authAPI.loginWithGoogle(idToken: idToken) {
             case .loggedIn(let user):
                 await session.loggedIn(user)
             case .signUpRequired(let signUp):
-                googleSignUp = GoogleSignUpViewModel(signUp: signUp, session: session)
+                googleSignUp = GoogleSignUpViewModel(signUp: signUp, session: session, dependencies: dependencies)
             }
         } catch GoogleSignInError.cancelled {
             // The user closed Google's page.
@@ -104,6 +106,7 @@ struct LoginView: View {
     /// The Google sign-in running, so the waiting screen can stop or restart it.
     @State private var googleTask: Task<Void, Never>?
     private let session: any AuthSession
+    private let dependencies: AuthDependencies
     private let navigate: (LoginDestination) -> Void
 
     private enum Field {
@@ -111,10 +114,11 @@ struct LoginView: View {
         case password
     }
 
-    init(session: any AuthSession, navigate: @escaping (LoginDestination) -> Void) {
+    init(session: any AuthSession, dependencies: AuthDependencies, navigate: @escaping (LoginDestination) -> Void) {
         self.session = session
+        self.dependencies = dependencies
         self.navigate = navigate
-        _viewModel = State(initialValue: LoginViewModel(session: session))
+        _viewModel = State(initialValue: LoginViewModel(session: session, dependencies: dependencies))
     }
 
     var body: some View {

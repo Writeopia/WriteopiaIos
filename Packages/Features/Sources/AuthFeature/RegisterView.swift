@@ -40,10 +40,12 @@ final class RegisterViewModel {
     var legalDocument: LegalDocumentRoute?
 
     private let session: any AuthSession
+    private let dependencies: AuthDependencies
     private var cooldownTask: Task<Void, Never>?
 
-    init(session: any AuthSession) {
+    init(session: any AuthSession, dependencies: AuthDependencies) {
         self.session = session
+        self.dependencies = dependencies
     }
 
     var passwordValidation: PasswordValidation { PasswordValidator.validate(password) }
@@ -72,7 +74,7 @@ final class RegisterViewModel {
         if Task.isCancelled { return }
 
         do {
-            let available = try await session.authAPI.isUsernameAvailable(candidate)
+            let available = try await dependencies.authAPI.isUsernameAvailable(candidate)
             if Task.isCancelled || candidate != username { return }
             usernameAvailability = available ? .available : .taken
         } catch {
@@ -104,7 +106,7 @@ final class RegisterViewModel {
     }
 
     func loadLegalDocument(_ type: String) async throws -> LegalDocument {
-        try await session.authAPI.legalDocument(type)
+        try await dependencies.authAPI.legalDocument(type)
     }
 
     /// Step 1: emails a verification code.
@@ -112,7 +114,7 @@ final class RegisterViewModel {
         guard canSendCode else { return false }
 
         return await run {
-            try await self.session.authAPI.sendRegisterCode(email: self.normalizedEmail)
+            try await self.dependencies.authAPI.sendRegisterCode(email: self.normalizedEmail)
             self.startCooldown()
         }
     }
@@ -127,7 +129,7 @@ final class RegisterViewModel {
         guard canVerifyCode else { return false }
 
         return await run {
-            try await self.session.authAPI.verifyRegisterCode(email: self.normalizedEmail, code: self.code)
+            try await self.dependencies.authAPI.verifyRegisterCode(email: self.normalizedEmail, code: self.code)
         }
     }
 
@@ -138,12 +140,12 @@ final class RegisterViewModel {
         _ = await run {
             // The version of the texts the user agreed to is the one served right now: the
             // backend refuses an older one.
-            let legal = try await self.session.authAPI.legalDocument(LegalDocumentRoute.terms.type)
+            let legal = try await self.dependencies.authAPI.legalDocument(LegalDocumentRoute.terms.type)
 
             // The box could not be cleared by the user while this ran, but check it anyway.
             guard self.termsAccepted else { return }
 
-            let result = try await self.session.authAPI.register(
+            let result = try await self.dependencies.authAPI.register(
                 name: self.name.trimmingCharacters(in: .whitespaces),
                 email: self.normalizedEmail,
                 username: self.username,

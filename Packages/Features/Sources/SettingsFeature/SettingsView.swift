@@ -118,9 +118,9 @@ public struct SettingsRootView<AiTopSection: View>: View {
         switch route {
         case .general: GeneralSettingsView(session: session, onOpenDocument: onOpenDocument)
         case .workspace: WorkspaceSettingsView(session: session, headerImages: dependencies.headerImages)
-        case .teams: TeamsSettingsView(session: session)
-        case .ai: AiSettingsView(session: session, topSection: aiTopSection)
-        case .account: AccountSettingsView(session: session)
+        case .teams: TeamsSettingsView(session: session, dependencies: dependencies)
+        case .ai: AiSettingsView(session: session, dependencies: dependencies, topSection: aiTopSection)
+        case .account: AccountSettingsView(session: session, dependencies: dependencies)
         }
     }
 

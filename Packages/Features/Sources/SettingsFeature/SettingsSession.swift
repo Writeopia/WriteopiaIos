@@ -9,7 +9,7 @@ import WrModels
 import WrPersistenceCore
 
 /// The session as the settings see it: who is signed in, the open space and workspace, what the
-/// settings change in them, and the services of the open space. `any SettingsSession` conforms in the app,
+/// settings change in them, and the state of the open space. `any SettingsSession` conforms in the app,
 /// so the settings don't depend on `WrSession`. A protocol, not a struct of values like the other
 /// features get, because the settings change these and show the changes as they happen.
 public protocol SettingsSession: AnyObject, Observable {
@@ -27,9 +27,6 @@ public protocol SettingsSession: AnyObject, Observable {
 
     var documents: DocumentsRepository { get }
     var localAiConfig: LocalAiConfigController { get }
-    var authAPI: AuthAPI { get }
-    var workspacesAPI: WorkspacesAPI { get }
-    var aiAPI: AiAPI { get }
     var workspaceFolderSync: WorkspaceFolderSync? { get }
 
     func signIn()
@@ -44,12 +41,19 @@ public protocol SettingsSession: AnyObject, Observable {
     func deleteAccount() async throws
 }
 
-/// The services the settings use that aren't the session's own state, built by the app.
+/// The backend services the settings call, built by the app.
 public struct SettingsDependencies {
+    public let authAPI: AuthAPI
+    public let workspacesAPI: WorkspacesAPI
+    /// The usage of the cloud AI.
+    public let aiAPI: AiAPI
     /// The header pictures of the workspace; nil outside an online workspace.
     public let headerImages: HeaderImagesAPI?
 
-    public init(headerImages: HeaderImagesAPI?) {
+    public init(authAPI: AuthAPI, workspacesAPI: WorkspacesAPI, aiAPI: AiAPI, headerImages: HeaderImagesAPI?) {
+        self.authAPI = authAPI
+        self.workspacesAPI = workspacesAPI
+        self.aiAPI = aiAPI
         self.headerImages = headerImages
     }
 }

@@ -17,11 +17,13 @@ final class PaywallViewModel {
     private(set) var prices: BillingPrices?
 
     private let session: any AuthSession
+    private let dependencies: AuthDependencies
     /// Sent to the server, which picks the currency from them.
     private let languages: [String]
 
-    init(session: any AuthSession, languages: [String] = Locale.preferredLanguages) {
+    init(session: any AuthSession, dependencies: AuthDependencies, languages: [String] = Locale.preferredLanguages) {
         self.session = session
+        self.dependencies = dependencies
         self.languages = languages
     }
 
@@ -44,7 +46,7 @@ final class PaywallViewModel {
 
     private func loadPrices() async {
         guard prices == nil else { return }
-        prices = try? await session.billingAPI.billingPrices(languages: languages)
+        prices = try? await dependencies.billingAPI.billingPrices(languages: languages)
     }
 
     /// "I've subscribed – check again". Premium: the session goes on past the paywall.
@@ -75,8 +77,8 @@ final class PaywallViewModel {
 public struct PaywallView: View {
     @State private var viewModel: PaywallViewModel
 
-    public init(session: any AuthSession) {
-        _viewModel = State(initialValue: PaywallViewModel(session: session))
+    public init(session: any AuthSession, dependencies: AuthDependencies) {
+        _viewModel = State(initialValue: PaywallViewModel(session: session, dependencies: dependencies))
     }
 
     public var body: some View {

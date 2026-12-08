@@ -14,9 +14,11 @@ final class ChooseWorkspaceViewModel {
     private(set) var createError: String?
 
     private let session: any AuthSession
+    private let dependencies: AuthDependencies
 
-    init(session: any AuthSession) {
+    init(session: any AuthSession, dependencies: AuthDependencies) {
         self.session = session
+        self.dependencies = dependencies
     }
 
     var selectedWorkspaceId: String? { session.workspace?.id }
@@ -28,11 +30,11 @@ final class ChooseWorkspaceViewModel {
         defer { isLoading = false }
 
         do {
-            workspaces = try await session.workspacesAPI.userWorkspaces()
+            workspaces = try await dependencies.workspacesAPI.userWorkspaces()
                 .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
             errorMessage = nil
 
-            if session.user == nil, let user = try? await session.authAPI.currentUser() {
+            if session.user == nil, let user = try? await dependencies.authAPI.currentUser() {
                 session.updateUser(user)
             }
         } catch {
@@ -57,7 +59,7 @@ final class ChooseWorkspaceViewModel {
         defer { isCreating = false }
 
         do {
-            try await session.workspacesAPI.createWorkspace(name: trimmed)
+            try await dependencies.workspacesAPI.createWorkspace(name: trimmed)
             await load()
             return true
         } catch {
@@ -81,8 +83,8 @@ public struct ChooseWorkspaceView: View {
     @State private var newWorkspaceName = ""
     @State private var confirmsSignOut = false
 
-    public init(session: any AuthSession) {
-        _viewModel = State(initialValue: ChooseWorkspaceViewModel(session: session))
+    public init(session: any AuthSession, dependencies: AuthDependencies) {
+        _viewModel = State(initialValue: ChooseWorkspaceViewModel(session: session, dependencies: dependencies))
     }
 
     public var body: some View {

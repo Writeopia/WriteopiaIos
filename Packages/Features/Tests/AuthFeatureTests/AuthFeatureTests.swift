@@ -31,6 +31,13 @@ final class StubTransport: HTTPTransport {
 /// The tests drive the flow with a real session, as the app does (it declares the same).
 extension AppSession: AuthSession {}
 
+extension AuthDependencies {
+    /// The backend services of `session`, as the app passes them.
+    init(_ session: AppSession) {
+        self.init(authAPI: session.authAPI, billingAPI: session.billingAPI, workspacesAPI: session.workspacesAPI)
+    }
+}
+
 /// The backend of the tests, fixed so a `WRITEOPIA_BASE_URL` set in the shell doesn't change the paths.
 let testBaseURL = URL(string: "https://writeopia.io")!
 
@@ -146,7 +153,7 @@ private func makeSession(
         session.chooseOnlineSpace()
         #expect(session.phase == .signedOut)
 
-        let viewModel = LoginViewModel(session: session)
+        let viewModel = LoginViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.email = "ana@writeopia.io"
         viewModel.password = "secret"
         await viewModel.logIn()
@@ -196,7 +203,7 @@ private func makeSession(
         let (session, _) = makeSession(["/api/auth/login": (401, "Invalid credentials")])
         session.chooseOnlineSpace()
 
-        let viewModel = LoginViewModel(session: session)
+        let viewModel = LoginViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.email = "ana@writeopia.io"
         viewModel.password = "wrong"
         await viewModel.logIn()
@@ -214,7 +221,7 @@ private func makeSession(
         ])
         session.chooseOnlineSpace()
 
-        let login = LoginViewModel(session: session)
+        let login = LoginViewModel(session: session, dependencies: AuthDependencies(session))
         login.email = "ana@writeopia.io"
         login.password = "secret"
         await login.logIn()
@@ -222,7 +229,7 @@ private func makeSession(
         #expect(session.phase == .emailConfirmation(email: "ana@writeopia.io"))
         #expect(transport.paths.contains("/api/auth/email/resend"))
 
-        let confirmation = EmailConfirmationViewModel(email: "ana@writeopia.io", session: session)
+        let confirmation = EmailConfirmationViewModel(email: "ana@writeopia.io", session: session, dependencies: AuthDependencies(session))
         confirmation.code = "123456"
         await confirmation.confirm()
 
@@ -241,7 +248,7 @@ private func makeSession(
         ], tokens: tokens)
         session.chooseOnlineSpace()
 
-        let viewModel = RegisterViewModel(session: session)
+        let viewModel = RegisterViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.email = " Ana@Writeopia.io "
         #expect(await viewModel.sendCode())
         #expect(viewModel.resendCooldown > 0)
@@ -270,7 +277,7 @@ private func makeSession(
             "/api/auth/username/available": (200, #"{"available":true}"#),
         ])
 
-        let viewModel = RegisterViewModel(session: session)
+        let viewModel = RegisterViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.name = "Ana"
         viewModel.username = "ana"
         viewModel.workspaceName = "Ana's team"
@@ -290,7 +297,7 @@ private func makeSession(
             "/api/auth/username/available": (200, #"{"available":false}"#),
         ])
 
-        let viewModel = RegisterViewModel(session: session)
+        let viewModel = RegisterViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.name = "Ana"
         viewModel.username = "ana"
         viewModel.workspaceName = "Ana's team"
@@ -310,7 +317,7 @@ private func makeSession(
             "/api/auth/username/available": (200, #"{"available":true}"#),
         ])
 
-        let viewModel = RegisterViewModel(session: session)
+        let viewModel = RegisterViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.name = "Ana"
         viewModel.username = "ana"
         viewModel.workspaceName = "Ana's team"
@@ -325,7 +332,7 @@ private func makeSession(
 
     @Test func invalidUsernameIsNotChecked() async {
         let (session, transport) = makeSession()
-        let viewModel = RegisterViewModel(session: session)
+        let viewModel = RegisterViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.username = "ab"
 
         await viewModel.checkUsernameAvailability()
@@ -340,7 +347,7 @@ private func makeSession(
         ])
         session.chooseOnlineSpace()
 
-        let viewModel = RegisterViewModel(session: session)
+        let viewModel = RegisterViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.email = "ana@writeopia.io"
         viewModel.code = "000000"
 
@@ -351,7 +358,7 @@ private func makeSession(
 
     @Test func invalidEmailCannotAskForRegisterCode() async {
         let (session, transport) = makeSession()
-        let viewModel = RegisterViewModel(session: session)
+        let viewModel = RegisterViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.email = "ana@writeopia"
 
         #expect(!viewModel.canSendCode)
@@ -404,7 +411,7 @@ private func makeSession(
             tokens: InMemoryTokenStore(accessToken: "a", refreshToken: "r")
         )
 
-        let viewModel = ChooseWorkspaceViewModel(session: session)
+        let viewModel = ChooseWorkspaceViewModel(session: session, dependencies: AuthDependencies(session))
         await viewModel.load()
         #expect(viewModel.workspaces.map(\.name) == ["Alpha", "Zeta"])
         #expect(session.user?.name == "Ana")
@@ -432,7 +439,7 @@ private func makeSession(
         // No workspace yet: the paywall asks the backend, the stored tier isn't trusted.
         session.signIn()
         #expect(session.phase == .paywall)
-        await PaywallViewModel(session: session).start()
+        await PaywallViewModel(session: session, dependencies: AuthDependencies(session)).start()
         #expect(session.phase == .chooseWorkspace)
 
         session.select(workspace: Workspace(id: "w1", userId: "u1", name: "Team", role: "ADMIN"))

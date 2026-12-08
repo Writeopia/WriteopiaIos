@@ -15,13 +15,13 @@ struct RootView: View {
             case .spaceChoice:
                 SpaceChoiceView(session: session)
             case .signedOut:
-                AuthFlowView(session: session)
+                AuthFlowView(session: session, dependencies: AppContainer(session: session).auth())
             case .emailConfirmation(let email):
-                EmailConfirmationView(email: email, session: session)
+                EmailConfirmationView(email: email, session: session, dependencies: AppContainer(session: session).auth())
             case .chooseWorkspace:
-                ChooseWorkspaceView(session: session)
+                ChooseWorkspaceView(session: session, dependencies: AppContainer(session: session).auth())
             case .paywall:
-                PaywallView(session: session)
+                PaywallView(session: session, dependencies: AppContainer(session: session).auth())
             case .syncingWorkspace:
                 WorkspaceSyncView(session: session)
             case .offlineSetup(.localAi):

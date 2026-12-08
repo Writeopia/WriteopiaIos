@@ -65,7 +65,12 @@ struct AppContainer {
     func settingsScreen(onOpenDocument: @escaping (WrDocument) -> Void) -> some View {
         SettingsRootView(
             session: session,
-            dependencies: SettingsDependencies(headerImages: headerImages),
+            dependencies: SettingsDependencies(
+                authAPI: session.authAPI,
+                workspacesAPI: session.workspacesAPI,
+                aiAPI: session.aiAPI,
+                headerImages: headerImages
+            ),
             onOpenDocument: onOpenDocument
         ) { ClaudeCodeSettingsSection() }
     }
@@ -171,6 +176,15 @@ extension AppContainer {
     var presentationCards: WebPresentationsRepository? {
         guard let synced = session.documents as? SyncedDocumentsRepository, let workspaceId = session.workspace?.id else { return nil }
         return WebPresentationsRepository(store: synced.local, api: webPresentations, workspaceId: workspaceId)
+    }
+}
+
+// MARK: - Sign-in
+
+extension AppContainer {
+    /// The backend services of the sign-in flow.
+    func auth() -> AuthDependencies {
+        AuthDependencies(authAPI: session.authAPI, billingAPI: session.billingAPI, workspacesAPI: session.workspacesAPI)
     }
 }
 

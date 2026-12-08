@@ -8,7 +8,7 @@ import WrModels
 import WrPersistenceCore
 
 /// The session as the sign-in flow sees it: the steps it moves the app through (space, sign-in,
-/// email confirmation, workspace, paywall, the private space's setup) and the services they use.
+/// email confirmation, workspace, paywall, the private space's setup) and the state they use.
 /// `any AuthSession` conforms in the app, so this feature doesn't depend on `WrSession`. A protocol,
 /// not a struct of values, because the flow changes the session and follows it as it changes.
 public protocol AuthSession: AnyObject, Observable {
@@ -21,9 +21,6 @@ public protocol AuthSession: AnyObject, Observable {
 
     var documents: DocumentsRepository { get }
     var localAiConfig: LocalAiConfigController { get }
-    var authAPI: AuthAPI { get }
-    var billingAPI: BillingAPI { get }
-    var workspacesAPI: WorkspacesAPI { get }
 
     func chooseOfflineSpace()
     func chooseOnlineSpace()
@@ -39,4 +36,17 @@ public protocol AuthSession: AnyObject, Observable {
     func workspaceSynced()
     func updateUser(_ user: User)
     func logout() async
+}
+
+/// The backend services the sign-in flow calls, built by the app.
+public struct AuthDependencies {
+    public let authAPI: AuthAPI
+    public let billingAPI: BillingAPI
+    public let workspacesAPI: WorkspacesAPI
+
+    public init(authAPI: AuthAPI, billingAPI: BillingAPI, workspacesAPI: WorkspacesAPI) {
+        self.authAPI = authAPI
+        self.billingAPI = billingAPI
+        self.workspacesAPI = workspacesAPI
+    }
 }

@@ -114,7 +114,7 @@ private func callback(_ query: String) -> URL {
             "/api/auth/login/google": (200, googleLoginJson),
             "/api/auth/subscription": (200, freeJson),
         ])
-        let viewModel = LoginViewModel(session: session, googleTokens: GoogleTokenExchanger(transport: transport))
+        let viewModel = LoginViewModel(session: session, dependencies: AuthDependencies(session), googleTokens: GoogleTokenExchanger(transport: transport))
 
         await signIn(viewModel)
 
@@ -130,7 +130,7 @@ private func callback(_ query: String) -> URL {
             "/token": (200, tokenJson),
             "/api/auth/login/google": (422, signUpJson),
         ])
-        let viewModel = LoginViewModel(session: session, googleTokens: GoogleTokenExchanger(transport: transport))
+        let viewModel = LoginViewModel(session: session, dependencies: AuthDependencies(session), googleTokens: GoogleTokenExchanger(transport: transport))
 
         await signIn(viewModel)
 
@@ -142,7 +142,7 @@ private func callback(_ query: String) -> URL {
 
     @Test func closingGooglesPageShowsNothing() async {
         let (session, transport) = makeSession([:])
-        let viewModel = LoginViewModel(session: session, googleTokens: GoogleTokenExchanger(transport: transport))
+        let viewModel = LoginViewModel(session: session, dependencies: AuthDependencies(session), googleTokens: GoogleTokenExchanger(transport: transport))
 
         await signIn(viewModel, query: "error=access_denied&state=state-1")
 
@@ -155,7 +155,7 @@ private func callback(_ query: String) -> URL {
             "/token": (200, tokenJson),
             "/api/auth/login/google": (403, "Account is being deleted"),
         ])
-        let viewModel = LoginViewModel(session: session, googleTokens: GoogleTokenExchanger(transport: transport))
+        let viewModel = LoginViewModel(session: session, dependencies: AuthDependencies(session), googleTokens: GoogleTokenExchanger(transport: transport))
 
         await signIn(viewModel)
 
@@ -167,7 +167,7 @@ private func callback(_ query: String) -> URL {
             "/token": (200, tokenJson),
             "/api/auth/login/google": (401, "Invalid Google token"),
         ])
-        let viewModel = LoginViewModel(session: session, googleTokens: GoogleTokenExchanger(transport: transport))
+        let viewModel = LoginViewModel(session: session, dependencies: AuthDependencies(session), googleTokens: GoogleTokenExchanger(transport: transport))
 
         await signIn(viewModel)
 
@@ -185,7 +185,7 @@ private func callback(_ query: String) -> URL {
             "/api/auth/login/google": (200, googleLoginJson),
             "/api/auth/subscription": (200, premiumJson),
         ])
-        let viewModel = GoogleSignUpViewModel(signUp: signUp, session: session)
+        let viewModel = GoogleSignUpViewModel(signUp: signUp, session: session, dependencies: AuthDependencies(session))
         #expect(!viewModel.canCreate)
 
         viewModel.username = " ana_b "
@@ -204,7 +204,7 @@ private func callback(_ query: String) -> URL {
             "/api/auth/legal/terms": (200, legalJson),
             "/api/auth/login/google": (409, "Username taken"),
         ])
-        let viewModel = GoogleSignUpViewModel(signUp: signUp, session: session)
+        let viewModel = GoogleSignUpViewModel(signUp: signUp, session: session, dependencies: AuthDependencies(session))
         viewModel.termsAccepted = true
 
         #expect(await viewModel.create() == false)
