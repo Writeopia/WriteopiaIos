@@ -45,6 +45,7 @@ enum SettingsRoute: String, Hashable, CaseIterable {
 
 public struct SettingsRootView<AiTopSection: View>: View {
     private let session: any SettingsSession
+    private let dependencies: SettingsDependencies
     @State private var macRoute: SettingsRoute = .general
     private let onOpenDocument: ((WrDocument) -> Void)?
     private let aiTopSection: AiTopSection
@@ -54,10 +55,12 @@ public struct SettingsRootView<AiTopSection: View>: View {
     /// there (Claude Code on the Mac), so the settings don't depend on that feature.
     public init(
         session: any SettingsSession,
+        dependencies: SettingsDependencies,
         onOpenDocument: ((WrDocument) -> Void)? = nil,
         @ViewBuilder aiTopSection: () -> AiTopSection
     ) {
         self.session = session
+        self.dependencies = dependencies
         self.onOpenDocument = onOpenDocument
         self.aiTopSection = aiTopSection()
     }
@@ -114,7 +117,7 @@ public struct SettingsRootView<AiTopSection: View>: View {
     private func section(_ route: SettingsRoute) -> some View {
         switch route {
         case .general: GeneralSettingsView(session: session, onOpenDocument: onOpenDocument)
-        case .workspace: WorkspaceSettingsView(session: session)
+        case .workspace: WorkspaceSettingsView(session: session, headerImages: dependencies.headerImages)
         case .teams: TeamsSettingsView(session: session)
         case .ai: AiSettingsView(session: session, topSection: aiTopSection)
         case .account: AccountSettingsView(session: session)
@@ -185,8 +188,8 @@ private struct AccountHeader: View {
 }
 
 public extension SettingsRootView where AiTopSection == EmptyView {
-    init(session: any SettingsSession, onOpenDocument: ((WrDocument) -> Void)? = nil) {
-        self.init(session: session, onOpenDocument: onOpenDocument) { EmptyView() }
+    init(session: any SettingsSession, dependencies: SettingsDependencies, onOpenDocument: ((WrDocument) -> Void)? = nil) {
+        self.init(session: session, dependencies: dependencies, onOpenDocument: onOpenDocument) { EmptyView() }
     }
 }
 

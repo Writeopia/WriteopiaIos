@@ -7,6 +7,8 @@ import GlobalShellFeature
 import SearchFeature
 import SettingsFeature
 import SwiftUI
+import WrDocuments
+import WrGenAI
 import WrModels
 import WrNavigation
 import WrPresentations
@@ -43,8 +45,8 @@ struct AppContainer {
             workspaceName: session.workspace?.name,
             documents: session.documents,
             contentLoad: session.contentLoad
-        ) { [session] in
-            session.presentationCards?.presentations() ?? []
+        ) { [self] in
+            presentationCards?.presentations() ?? []
         }
     }
 
@@ -53,7 +55,7 @@ struct AppContainer {
     /// What Claude Code writes through; nil while the app shows no workspace.
     func claudeCode() -> ClaudeCodeDependencies? {
         guard case .ready = session.phase else { return nil }
-        return ClaudeCodeDependencies(documents: session.documents, webPresentations: session.webPresentations)
+        return ClaudeCodeDependencies(documents: session.documents, webPresentations: webPresentations)
     }
 
     // MARK: - Settings
@@ -61,7 +63,11 @@ struct AppContainer {
     /// The settings, with the Claude Code switch at the top of the AI settings (it shows on the
     /// Mac only). `onOpenDocument` shows a document the settings created.
     func settingsScreen(onOpenDocument: @escaping (WrDocument) -> Void) -> some View {
-        SettingsRootView(session: session, onOpenDocument: onOpenDocument) { ClaudeCodeSettingsSection() }
+        SettingsRootView(
+            session: session,
+            dependencies: SettingsDependencies(headerImages: headerImages),
+            onOpenDocument: onOpenDocument
+        ) { ClaudeCodeSettingsSection() }
     }
 
     // MARK: - Documents
@@ -74,8 +80,8 @@ struct AppContainer {
             preferences: session.preferences,
             documents: session.documents,
             aiClient: session.aiClient,
-            presentationCards: session.presentationCards,
-            presentationEditor: session.webPresentations as? WebPresentationEditing,
+            presentationCards: presentationCards,
+            presentationEditor: webPresentations as? WebPresentationEditing,
             aiTasks: session.aiTasks,
             documentScreen: { destination, rootTitle in documentScreen(destination, rootTitle: rootTitle) },
             graphScreen: { router in graphScreen(router: router) }
@@ -105,20 +111,66 @@ struct AppContainer {
             title: destination.title,
             repository: session.documents,
             aiClient: session.aiClient,
-            publishing: session.publishing,
-            imageUploader: session.imageUploader,
+            publishing: publishing,
+            imageUploader: imageUploader,
             isPremium: session.user?.isPremium ?? false,
-            webPresentations: session.webPresentations,
-            writingAgent: session.writingAgent,
-            imageGenerator: session.writingAgent,
-            headerImages: session.headerImages,
-            equations: session.equations,
+            webPresentations: webPresentations,
+            writingAgent: writingAgent,
+            imageGenerator: writingAgent,
+            headerImages: headerImages,
+            equations: equations,
             loadActivity: session.contentLoad,
             searchQuery: destination.searchQuery,
             rootTitle: rootTitle ?? String(localized: "Documents")
         ) { link in
             destination.push(.document(id: link.id, title: link.title ?? "Untitled"))
         }
+    }
+}
+
+// MARK: - Cloud services
+
+/// The services of the cloud, built on each read like the rest of the container, so they always
+/// belong to the workspace open now. Nil outside an online workspace: only the backend answers
+/// them.
+extension AppContainer {
+    /// Image uploads; nil outside the open space, where images stay on the device.
+    var imageUploader: ImageUploading? {
+        session.isOnline ? MediaAPI(client: session.client) : nil
+    }
+
+    /// The writing agent of the editor: suggestions while writing, folders for a root document
+    /// and pictures drawn by the cloud.
+    var writingAgent: WritingAgentAPI? {
+        session.onlineWorkspaceId.map { _ in WritingAgentAPI(client: session.client) }
+    }
+
+    /// Reading a drawn equation and rendering LaTeX.
+    var equations: EquationAPI? {
+        session.onlineWorkspaceId.map { _ in EquationAPI(client: session.client) }
+    }
+
+    /// The header pictures of the workspace, drawn and kept by the cloud.
+    var headerImages: HeaderImagesAPI? {
+        session.onlineWorkspaceId.map { HeaderImagesAPI(client: session.client, workspaceId: $0) }
+    }
+
+    /// Publishing the documents of the workspace.
+    var publishing: DocumentPublishing? {
+        session.onlineWorkspaceId.map { PublishingAPI(client: session.client, workspaceId: $0) }
+    }
+
+    /// The presentations written as web pages and published; the backend keeps the pages.
+    var webPresentations: WebPresentationPublishing? {
+        session.onlineWorkspaceId.map { WebPresentationsAPI(client: session.client, workspaceId: $0) }
+    }
+
+    /// The cards of the published presentations in the documents menu: a copy in the
+    /// workspace's own cache, synced with the backend, so they show offline. Nil unless the
+    /// documents are the synced ones of a workspace of the open space.
+    var presentationCards: WebPresentationsRepository? {
+        guard let synced = session.documents as? SyncedDocumentsRepository, let workspaceId = session.workspace?.id else { return nil }
+        return WebPresentationsRepository(store: synced.local, api: webPresentations, workspaceId: workspaceId)
     }
 }
 

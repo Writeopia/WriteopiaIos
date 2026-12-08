@@ -4,7 +4,6 @@ import Testing
 import WrAuthCore
 import WrModels
 import WrNetwork
-import WrPresentations
 import WrSession
 import WrStorage
 
@@ -482,20 +481,21 @@ private func makeSession(
         #expect(session.aiClient == nil)
     }
 
-    @Test func presentationsNeedAnOnlineWorkspaceWhateverTheAi() {
-        // The cloud AI writes and publishes them, so an online workspace makes them with any AI picked.
+    @Test func cloudServicesNeedAnOnlineWorkspaceWhateverTheAi() {
+        // The app builds the services of the cloud (presentations among them) for the online
+        // workspace, so an online workspace has them with any AI picked.
         let cloud = session(online: true, appleIntelligence: true)
         cloud.aiProvider = .cloud
-        #expect(cloud.webPresentations is WebPresentationGenerating)
+        #expect(cloud.onlineWorkspaceId != nil)
 
         let ollama = session(online: true, appleIntelligence: true)
         ollama.aiProvider = .ollama
         ollama.localAiModel = "gemma"
-        #expect(ollama.webPresentations is WebPresentationGenerating)
+        #expect(ollama.onlineWorkspaceId != nil)
 
         // Not in the private space, where nothing is published.
         let offline = session(online: false, appleIntelligence: true)
-        #expect(offline.webPresentations == nil)
+        #expect(offline.onlineWorkspaceId == nil)
     }
 
     @Test func appleIntelligenceIsTheDefaultInBothSpaces() {

@@ -10,7 +10,6 @@ import WrModels
 import WrNetwork
 import WrPersistence
 import WrPersistenceCore
-import WrPresentations
 import WrStorage
 
 /// Single source of truth for where the user is in the app (space choice, auth, main app) and
@@ -207,57 +206,16 @@ public final class AppSession {
             ollama: ollamaAi,
             appleIntelligenceReady: isAppleIntelligenceAvailable(),
             // The cloud AI needs a session and a workspace of the open space.
-            cloudReady: isOnline && workspace.map { $0.id != Workspace.localId } == true
+            cloudReady: onlineWorkspaceId != nil
         ).resolve(aiProvider)
     }
 
-    /// Image uploads; nil outside the open space, where images stay on the device.
-    public var imageUploader: ImageUploading? {
-        isOnline ? MediaAPI(client: client) : nil
-    }
-
-    /// The writing agent of the editor (suggestions while writing, folders for a root document,
-    /// pictures drawn by the cloud); nil outside an online workspace, since only the backend
-    /// answers it.
-    public var writingAgent: WritingAgentAPI? {
+    /// The workspace of the open space while signed in; nil offline, in the private space or
+    /// without a workspace. The app builds the services of the cloud (writing agent, equations,
+    /// header images, publishing, presentations) for it, with `client`.
+    public var onlineWorkspaceId: String? {
         guard isOnline, let workspace, workspace.id != Workspace.localId else { return nil }
-        return WritingAgentAPI(client: client)
-    }
-
-    /// The equations of the cloud (reading a drawing, rendering LaTeX); nil outside an online
-    /// workspace, since only the backend reads and renders them.
-    public var equations: EquationAPI? {
-        guard isOnline, let workspace, workspace.id != Workspace.localId else { return nil }
-        return EquationAPI(client: client)
-    }
-
-    /// The header pictures of the current workspace, drawn by the cloud; nil outside an online
-    /// workspace, since only the backend draws and keeps them.
-    public var headerImages: HeaderImagesAPI? {
-        guard isOnline, let workspace, workspace.id != Workspace.localId else { return nil }
-        return HeaderImagesAPI(client: client, workspaceId: workspace.id)
-    }
-
-    /// Publishing for documents of the current workspace; nil outside the open space.
-    public var publishing: DocumentPublishing? {
-        guard isOnline, let workspace, workspace.id != Workspace.localId else { return nil }
-        return PublishingAPI(client: client, workspaceId: workspace.id)
-    }
-
-    /// The presentations Claude Code writes as web pages and publishes; nil outside an online
-    /// workspace, since the backend keeps the pages.
-    public var webPresentations: WebPresentationPublishing? {
-        guard isOnline, let workspace, workspace.id != Workspace.localId else { return nil }
-        return WebPresentationsAPI(client: client, workspaceId: workspace.id)
-    }
-
-    /// The cards of the published presentations in the documents menu: a local copy, synced with
-    /// the backend, so they show offline. Nil outside an online workspace.
-    public var presentationCards: WebPresentationsRepository? {
-        guard spaceType == .online, let workspace, workspace.id != Workspace.localId else { return nil }
-        // Kept in the workspace's own cache, like its documents, never in the private space.
-        guard let store = (documents as? SyncedDocumentsRepository)?.local else { return nil }
-        return WebPresentationsRepository(store: store, api: webPresentations, workspaceId: workspace.id)
+        return workspace.id
     }
 
     // MARK: - Space

@@ -30,7 +30,6 @@ public protocol SettingsSession: AnyObject, Observable {
     var authAPI: AuthAPI { get }
     var workspacesAPI: WorkspacesAPI { get }
     var aiAPI: AiAPI { get }
-    var headerImages: HeaderImagesAPI? { get }
     var workspaceFolderSync: WorkspaceFolderSync? { get }
 
     func signIn()
@@ -43,4 +42,14 @@ public protocol SettingsSession: AnyObject, Observable {
     func eraseAndResyncWorkspace() async throws
     func logout() async
     func deleteAccount() async throws
+}
+
+/// The services the settings use that aren't the session's own state, built by the app.
+public struct SettingsDependencies {
+    /// The header pictures of the workspace; nil outside an online workspace.
+    public let headerImages: HeaderImagesAPI?
+
+    public init(headerImages: HeaderImagesAPI?) {
+        self.headerImages = headerImages
+    }
 }

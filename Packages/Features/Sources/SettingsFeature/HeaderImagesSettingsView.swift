@@ -1,5 +1,6 @@
 import SwiftUI
 import WrDesign
+import WrGenAI
 import WrModels
 import WriteopiaUI
 
@@ -10,9 +11,9 @@ struct HeaderImagesSettingsView: View {
     @State private var toDelete: HeaderImage?
     private let session: any SettingsSession
 
-    init(session: any SettingsSession) {
+    init(session: any SettingsSession, headerImages: HeaderImagesAPI?) {
         self.session = session
-        _model = State(initialValue: HeaderImagesSettingsModel(source: session.headerImages))
+        _model = State(initialValue: HeaderImagesSettingsModel(source: headerImages))
     }
 
     var body: some View {

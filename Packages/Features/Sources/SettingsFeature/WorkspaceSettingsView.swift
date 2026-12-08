@@ -3,6 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import WrDocuments
 import WrDesign
+import WrGenAI
 import WrModels
 import WrTheme
 
@@ -71,12 +72,14 @@ final class WorkspaceFolderViewModel {
 /// folder of the Compose desktop app.
 struct WorkspaceSettingsView: View {
     private let session: any SettingsSession
+    private let headerImages: HeaderImagesAPI?
     @State private var viewModel: WorkspaceFolderViewModel
     @State private var showsPicker = false
     @State private var folderError: String?
 
-    init(session: any SettingsSession) {
+    init(session: any SettingsSession, headerImages: HeaderImagesAPI?) {
         self.session = session
+        self.headerImages = headerImages
         _viewModel = State(initialValue: WorkspaceFolderViewModel(session: session))
     }
 
@@ -89,7 +92,7 @@ struct WorkspaceSettingsView: View {
 
             Section {
                 NavigationLink {
-                    HeaderImagesSettingsView(session: session)
+                    HeaderImagesSettingsView(session: session, headerImages: headerImages)
                 } label: {
                     SettingsLabel("Header images", systemImage: "photo.on.rectangle", color: .pink)
                 }

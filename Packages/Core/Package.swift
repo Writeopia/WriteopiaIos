@@ -97,13 +97,14 @@ let package = Package(
 
         // MARK: App state, UI and navigation
 
-        // The phase of the app, the space, the user and the workspace. Still builds and hands out
-        // the services of the open space; they move to the app's `AppContainer` (plan step 7).
+        // The phase of the app, the space, the user and the workspace, with the state tied to
+        // them: the documents of the space and the AI that answers. The app's `AppContainer`
+        // builds the services of the cloud for `onlineWorkspaceId`.
         .target(
             name: "WrSession",
             dependencies: [
                 "WrModels", "WrNetwork", "WrStorage", "WrPersistenceCore", "WrPersistence",
-                "WrAuthCore", "WrBilling", "WrDocuments", "WrPresentations", "WrAI", "WrGenAI", "WrLocalAI",
+                "WrAuthCore", "WrBilling", "WrDocuments", "WrAI", "WrGenAI", "WrLocalAI",
             ],
             swiftSettings: mainActorByDefault
         ),
