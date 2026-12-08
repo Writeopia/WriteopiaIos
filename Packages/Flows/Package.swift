@@ -15,14 +15,19 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../Core"),
+        .package(path: "../Editor"),
         .package(path: "../Features"),
     ],
     targets: [
-        // The window of the Mac: the tabs, each with its own navigation, saved per workspace.
+        // The window of the Mac: the tabs, each with its own navigation, saved per workspace, the
+        // side menu and the screens the app gives, and Claude Code working in the tab in front.
         .target(
             name: "WideScreenFlow",
             dependencies: [
+                .product(name: "WriteopiaUI", package: "Editor"),
+                .product(name: "ClaudeCodeFeature", package: "Features"),
                 .product(name: "GlobalShellFeature", package: "Features"),
+                .product(name: "SearchFeature", package: "Features"),
                 .product(name: "WrDesign", package: "Core"),
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrNavigation", package: "Core"),

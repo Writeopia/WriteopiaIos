@@ -1,5 +1,8 @@
 import AuthFeature
 import SwiftUI
+#if os(macOS)
+import WideScreenFlow
+#endif
 import WrDesign
 import WrSession
 import WrTheme
@@ -30,7 +33,7 @@ struct RootView: View {
                 LocalFolderSetupView(session: session)
             case .ready:
                 #if os(macOS)
-                MacTabsView()
+                MacTabsView { AppContainer(session: session).wideScreen() }
                 #else
                 MainTabView()
                 #endif

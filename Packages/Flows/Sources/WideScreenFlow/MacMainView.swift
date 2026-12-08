@@ -1,38 +1,35 @@
 #if os(macOS)
 import AppKit
 import ClaudeCodeFeature
-import DocumentsFeature
 import GlobalShellFeature
 import SearchFeature
-import SettingsFeature
-import WideScreenFlow
 import SwiftUI
 import WrDesign
 import WriteopiaUI
 import WrModels
 import WrNavigation
-import WrSession
 
 /// One tab of the Mac window: the side menu of the landscape layout as the sidebar, and the
 /// documents, search or settings in the detail column, like the desktop app in Compose. The
 /// window draws only the active tab (`MacTabsView`); its state lives in `MacTab`.
-struct MacMainView: View {
+struct MacMainView<DocumentsScreen: View, SearchScreen: View, SettingsScreen: View>: View {
     let tab: MacTab
     let tabs: MacTabs
     /// The window of the tabs, once the view is in it.
     let window: NSWindow?
-    @Environment(AppSession.self) private var session
+    let dependencies: () -> WideScreenDependencies<DocumentsScreen, SearchScreen, SettingsScreen>
     @Environment(\.appearsActive) private var appearsActive
 
     private var router: DocumentsRouter { tab.router }
 
     var body: some View {
         @Bindable var tab = tab
+        let screens = dependencies()
         NavigationSplitView {
             SideGlobalMenu(
                 selection: $tab.selection,
                 router: router,
-                dependencies: AppContainer(session: session).globalShell(),
+                dependencies: screens.shell,
                 fixedWidth: false
             )
                 .navigationSplitViewColumnWidth(min: 220, ideal: 234, max: 320)
@@ -40,11 +37,11 @@ struct MacMainView: View {
             Group {
                 switch tab.selection {
                 case .documents:
-                    AppContainer(session: session).documentsScreen(router: router)
+                    screens.documentsScreen(router)
                 case .search:
-                    AppContainer(session: session).searchScreen()
+                    screens.searchScreen()
                 case .settings:
-                    AppContainer(session: session).settingsScreen { document in
+                    screens.settingsScreen { document in
                         router.reset()
                         tab.selection = .documents
                         router.open(document: document)
@@ -83,7 +80,7 @@ struct MacMainView: View {
 
     /// The place the tab was opened or restored on, once.
     private func applyPlace() async {
-        await tab.applyPendingPlace(documents: session.documents)
+        await tab.applyPendingPlace(documents: dependencies().documents)
         if tab.byClaude {
             tab.byClaude = false
             takeFront()
@@ -107,13 +104,11 @@ struct MacMainView: View {
         LiveEditors.shared.bringToFront(owner: tab.openEditors)
     }
 
-    /// Claude Code writes through the session, and shows the documents it writes into, so the
+    /// Claude Code writes through the open workspace, and shows the documents it writes into, so the
     /// person watches the text being typed. It works in a tab of its own, unless it writes into
     /// the document this tab shows; a document open in another tab is shown there.
     private func connectClaudeCode() {
-        ClaudeCodeServer.shared.configure(appVersion: Self.appVersion) { [weak session] in
-            session.flatMap { AppContainer(session: $0).claudeCode() }
-        }
+        ClaudeCodeServer.shared.configure(appVersion: Self.appVersion, workspace: dependencies().claudeCode)
         ClaudeCode.openDocument = { id, title in
             router.treeChanged()
             if tab.selection == .documents, router.shownDocumentId == id { return }

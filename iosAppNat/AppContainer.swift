@@ -7,6 +7,9 @@ import GlobalShellFeature
 import SearchFeature
 import SettingsFeature
 import SwiftUI
+#if os(macOS)
+import WideScreenFlow
+#endif
 import WrDocuments
 import WrGenAI
 import WrModels
@@ -57,6 +60,24 @@ struct AppContainer {
         guard case .ready = session.phase else { return nil }
         return ClaudeCodeDependencies(documents: session.documents, webPresentations: webPresentations)
     }
+
+    // MARK: - Mac window
+
+    #if os(macOS)
+    /// The Mac window: its tabs, the side menu and the screens. Claude Code holds the session
+    /// weakly and reads it each time it writes.
+    func wideScreen() -> WideScreenDependencies<some View, some View, some View> {
+        WideScreenDependencies(
+            workspaceId: session.workspace?.id,
+            documents: session.documents,
+            shell: globalShell(),
+            claudeCode: { [weak session] in session.flatMap { AppContainer(session: $0).claudeCode() } },
+            documentsScreen: { router in documentsScreen(router: router) },
+            searchScreen: { searchScreen() },
+            settingsScreen: { onOpenDocument in settingsScreen(onOpenDocument: onOpenDocument) }
+        )
+    }
+    #endif
 
     // MARK: - Settings
 

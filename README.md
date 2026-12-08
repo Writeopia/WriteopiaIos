@@ -10,8 +10,8 @@ Requirements: Xcode 26+ (Swift 6.2 toolchain). Deployment targets iOS 17 and mac
 WriteopiaIos/
 ├── iosAppNat.xcodeproj
 ├── iosAppNat/            App target (iOS + macOS): entry point, RootView (phase router),
-│                         AppContainer (builds what each feature needs), MainTabView (iOS),
-│                         MacMainView (macOS), macOS entitlements and Info.plist
+│                         AppContainer (builds what each feature and flow needs), MainTabView
+│                         (iOS), macOS entitlements and Info.plist
 ├── iosAppNatUITests/     XCUITest smoke tests (no backend needed)
 └── Packages/
     ├── Core/             Local package with the core modules (see MODULARIZATION_PLAN.md)
@@ -57,7 +57,8 @@ WriteopiaIos/
     │   └── SettingsFeature   General (color theme, folder on Mac), Teams, AI (provider, local AI,
     │                         cloud usage), Account
     └── Flows/            Local package with the layouts of the app, which put the screens together
-        └── WideScreenFlow    The Mac window: its tabs, saved per workspace, and the tab commands
+        └── WideScreenFlow    The Mac window (MacTabsView, MacMainView): its tabs, saved per
+                              workspace, the side menu, the screens the app gives, Claude Code
 ```
 
 ## Flow

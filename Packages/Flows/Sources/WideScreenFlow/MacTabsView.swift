@@ -2,29 +2,32 @@
 import AppKit
 import Combine
 import SwiftUI
-import WideScreenFlow
-import WrModels
-import WrSession
+import WrPersistenceCore
 
 /// The window of the documents once the app is ready: the tab strip over the active tab. The
 /// space choice, sign-in and setup screens come before it, so they show no tabs.
-struct MacTabsView: View {
+public struct MacTabsView<DocumentsScreen: View, SearchScreen: View, SettingsScreen: View>: View {
     @State private var tabs = MacTabs()
     @State private var restored = false
     @State private var window: NSWindow?
-    @Environment(AppSession.self) private var session
+    /// Read in the body, so the window follows the session as it changes (another workspace).
+    private let dependencies: () -> WideScreenDependencies<DocumentsScreen, SearchScreen, SettingsScreen>
     /// The tabs of this window, kept by the system to restore them at the next launch.
     @SceneStorage("tabs") private var savedTabs = ""
     /// What a window saved when it was a single tab.
     @SceneStorage("tab.place") private var legacyPlace = ""
 
-    var body: some View {
+    public init(dependencies: @escaping () -> WideScreenDependencies<DocumentsScreen, SearchScreen, SettingsScreen>) {
+        self.dependencies = dependencies
+    }
+
+    public var body: some View {
         // Color.clear: an empty container never appears, and appearing is what restores.
         ZStack {
             Color.clear
             if restored {
                 let tab = tabs.active
-                MacMainView(tab: tab, tabs: tabs, window: window)
+                MacMainView(tab: tab, tabs: tabs, window: window, dependencies: dependencies)
                     .id(tab.id)
             }
         }
@@ -36,7 +39,7 @@ struct MacTabsView: View {
         .onReceive(titles) { title in
             tabs.active.windowTitleChanged(title)
         }
-        .onChange(of: tabs.stored(workspaceId: session.workspace?.id)) { _, stored in
+        .onChange(of: tabs.stored(workspaceId: dependencies().workspaceId)) { _, stored in
             if let json = stored?.json { savedTabs = json }
         }
         .onChange(of: window) { _, window in
@@ -56,14 +59,15 @@ struct MacTabsView: View {
     private func restore() {
         guard !restored else { return }
         let stored = StoredTabs(json: savedTabs) ?? StoredTabs(legacyJson: legacyPlace)
-        if let stored { tabs.restore(stored, workspaceId: session.workspace?.id) }
+        if let stored { tabs.restore(stored, workspaceId: dependencies().workspaceId) }
         legacyPlace = ""
         restored = true
         // Every tab goes to its place now, not when first shown, so the strip names them and
         // Claude Code finds their documents.
+        let documents = dependencies().documents
         Task {
             for tab in tabs.tabs {
-                await tab.applyPendingPlace(documents: session.documents)
+                await tab.applyPendingPlace(documents: documents)
                 tabs.register(tab, window: window)
             }
         }
