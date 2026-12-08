@@ -201,21 +201,14 @@ public final class AppSession {
     /// The AI that answers right now, with the provider it belongs to: the one picked, or the
     /// one it falls back to.
     public var resolvedAi: (provider: AiProvider, client: AiStreaming)? {
-        let appleIntelligenceReady = isAppleIntelligenceAvailable()
-        // The cloud AI needs a session and a workspace of the open space.
-        let cloudReady = isOnline && workspace.map { $0.id != Workspace.localId } == true
-        switch aiProvider {
-        case .appleIntelligence:
-            if appleIntelligenceReady { return (.appleIntelligence, appleIntelligence) }
-            return cloudReady ? (.cloud, aiAPI) : nil
-        case .cloud:
-            if cloudReady { return (.cloud, aiAPI) }
-            return appleIntelligenceReady ? (.appleIntelligence, appleIntelligence) : nil
-        case .ollama:
-            if let ollamaAi { return (.ollama, ollamaAi) }
-            if appleIntelligenceReady { return (.appleIntelligence, appleIntelligence) }
-            return cloudReady ? (.cloud, aiAPI) : nil
-        }
+        AiResolver(
+            appleIntelligence: appleIntelligence,
+            cloud: aiAPI,
+            ollama: ollamaAi,
+            appleIntelligenceReady: isAppleIntelligenceAvailable(),
+            // The cloud AI needs a session and a workspace of the open space.
+            cloudReady: isOnline && workspace.map { $0.id != Workspace.localId } == true
+        ).resolve(aiProvider)
     }
 
     /// Image uploads; nil outside the open space, where images stay on the device.
