@@ -9,9 +9,11 @@ let mainActorByDefault: [SwiftSetting] = [.defaultIsolation(MainActor.self)]
 let package = Package(
     name: "Flows",
     defaultLocalization: "en",
-    platforms: [.iOS(.v17), .macOS(.v26)],
+    // iOS 18 like the app: the tabs of `CompactFlow` (`Tab`, the sidebar) need it.
+    platforms: [.iOS(.v18), .macOS(.v26)],
     products: [
         .library(name: "WideScreenFlow", targets: ["WideScreenFlow"]),
+        .library(name: "CompactFlow", targets: ["CompactFlow"]),
     ],
     dependencies: [
         .package(path: "../Core"),
@@ -33,6 +35,19 @@ let package = Package(
                 .product(name: "WrNavigation", package: "Core"),
                 .product(name: "WrPersistenceCore", package: "Core"),
                 .product(name: "WrTheme", package: "Core"),
+            ],
+            swiftSettings: mainActorByDefault
+        ),
+        // The iPhone and the iPad: the tabs, which the iPad opens into a sidebar with the folder
+        // tree, and the screens the app gives.
+        .target(
+            name: "CompactFlow",
+            dependencies: [
+                .product(name: "GlobalShellFeature", package: "Features"),
+                .product(name: "SearchFeature", package: "Features"),
+                .product(name: "WrDesign", package: "Core"),
+                .product(name: "WrModels", package: "Core"),
+                .product(name: "WrNavigation", package: "Core"),
             ],
             swiftSettings: mainActorByDefault
         ),

@@ -1,17 +1,22 @@
 #if os(iOS)
-import DocumentsFeature
 import GlobalShellFeature
 import SearchFeature
-import SettingsFeature
 import SwiftUI
 import WrDesign
 import WrModels
 import WrNavigation
-import WrSession
 
-struct MainTabView: View {
-    var body: some View {
-        MainLayout()
+/// The app on the iPhone and the iPad: the tabs, or the sidebar with the folder tree.
+public struct MainTabView<DocumentsScreen: View, SearchScreen: View, SettingsScreen: View>: View {
+    /// Read in the body, so the tabs follow the session as it changes (another workspace).
+    private let dependencies: () -> CompactDependencies<DocumentsScreen, SearchScreen, SettingsScreen>
+
+    public init(dependencies: @escaping () -> CompactDependencies<DocumentsScreen, SearchScreen, SettingsScreen>) {
+        self.dependencies = dependencies
+    }
+
+    public var body: some View {
+        MainLayout(dependencies: dependencies)
             .readsWideLayout()
     }
 }
@@ -27,8 +32,8 @@ private enum MainTab: Hashable {
 /// The tabs as the system draws them: a tab bar on the iPhone; on the iPad a tab bar at the top
 /// that opens into a sidebar, like the TV app. The sidebar has the destinations of the side menu
 /// of the Compose app, then the folder tree of the workspace.
-private struct MainLayout: View {
-    @Environment(AppSession.self) private var session
+private struct MainLayout<DocumentsScreen: View, SearchScreen: View, SettingsScreen: View>: View {
+    let dependencies: () -> CompactDependencies<DocumentsScreen, SearchScreen, SettingsScreen>
     @Environment(\.isWideLayout) private var isWideLayout
     @State private var selection: MainTab = .folders
     @State private var router = DocumentsRouter()
@@ -40,24 +45,25 @@ private struct MainLayout: View {
     @State private var searchFocusRequests = 0
 
     var body: some View {
+        let screens = dependencies()
         TabView(selection: $selection) {
             // The search role puts the tab alone at the trailing end of the tab bar, as an icon.
             Tab("Search", systemImage: "magnifyingglass", value: .search, role: .search) {
-                AppContainer(session: session).searchScreen()
+                screens.searchScreen()
                     .toolbar(tabBarVisibility, for: .tabBar)
             }
 
             Tab("Folders", systemImage: "folder", value: .folders) {
-                documents
+                documents(screens)
             }
 
             Tab("Favorites", systemImage: "star", value: .favorites) {
-                documents
+                documents(screens)
             }
             .defaultVisibility(.hidden, for: .tabBar)
 
             Tab("Settings", systemImage: "gearshape", value: .settings) {
-                AppContainer(session: session).settingsScreen { document in
+                screens.settingsScreen { document in
                     // The tree flow keeps the router as it is, so the document opens over the root.
                     isOpeningFromTree = true
                     router.reset()
@@ -72,14 +78,13 @@ private struct MainLayout: View {
         // the environment of the tab view (seen when the iPad rotates), so they get what they
         // need from here instead of looking it up.
         .tabViewSidebarHeader {
-            Text(session.workspace?.name ?? String(localized: "Documents"))
+            Text(screens.workspaceName ?? String(localized: "Documents"))
                 .font(.headline)
                 .lineLimit(1)
-                .environment(session)
         }
         .tabViewSidebarFooter {
             // The tree expands in place, which the rows of a tab section can't do.
-            SidebarFolders(router: router, dependencies: AppContainer(session: session).globalShell()) {
+            SidebarFolders(router: router, dependencies: screens.shell) {
                 isOpeningFromTree = selection != .folders
                 selection = .folders
             }
@@ -109,8 +114,8 @@ private struct MainLayout: View {
 
     /// The documents of the workspace. The folders and the favorites are the same navigation;
     /// the tab picked decides where it goes.
-    private var documents: some View {
-        AppContainer(session: session).documentsScreen(router: router)
+    private func documents(_ screens: CompactDependencies<DocumentsScreen, SearchScreen, SettingsScreen>) -> some View {
+        screens.documentsScreen(router)
             .toolbar(tabBarVisibility, for: .tabBar)
     }
 

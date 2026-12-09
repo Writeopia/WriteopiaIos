@@ -9,6 +9,8 @@ import SettingsFeature
 import SwiftUI
 #if os(macOS)
 import WideScreenFlow
+#else
+import CompactFlow
 #endif
 import WrDocuments
 import WrGenAI
@@ -61,7 +63,7 @@ struct AppContainer {
         return ClaudeCodeDependencies(documents: session.documents, webPresentations: webPresentations)
     }
 
-    // MARK: - Mac window
+    // MARK: - Flows
 
     #if os(macOS)
     /// The Mac window: its tabs, the side menu and the screens. Claude Code holds the session
@@ -72,6 +74,17 @@ struct AppContainer {
             documents: session.documents,
             shell: globalShell(),
             claudeCode: { [weak session] in session.flatMap { AppContainer(session: $0).claudeCode() } },
+            documentsScreen: { router in documentsScreen(router: router) },
+            searchScreen: { searchScreen() },
+            settingsScreen: { onOpenDocument in settingsScreen(onOpenDocument: onOpenDocument) }
+        )
+    }
+    #else
+    /// The tabs of the iPhone and the iPad, the iPad's sidebar and the screens.
+    func compact() -> CompactDependencies<some View, some View, some View> {
+        CompactDependencies(
+            workspaceName: session.workspace?.name,
+            shell: globalShell(),
             documentsScreen: { router in documentsScreen(router: router) },
             searchScreen: { searchScreen() },
             settingsScreen: { onOpenDocument in settingsScreen(onOpenDocument: onOpenDocument) }

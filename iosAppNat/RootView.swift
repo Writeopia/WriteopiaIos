@@ -2,6 +2,8 @@ import AuthFeature
 import SwiftUI
 #if os(macOS)
 import WideScreenFlow
+#else
+import CompactFlow
 #endif
 import WrDesign
 import WrSession
@@ -35,7 +37,7 @@ struct RootView: View {
                 #if os(macOS)
                 MacTabsView { AppContainer(session: session).wideScreen() }
                 #else
-                MainTabView()
+                MainTabView { AppContainer(session: session).compact() }
                 #endif
             }
         }
