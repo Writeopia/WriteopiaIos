@@ -128,7 +128,10 @@ public final class SyncedDocumentsRepository: DocumentsRepository, DocumentSynci
     /// fails, the other answers alone; the error surfaces only when both fail.
     public func searchAll(query: String) async throws -> SearchResults {
         async let remoteSearch = Self.outcome { [remote] in try await remote.searchAll(query: query) }
-        async let localSearch = Self.outcome { [local] in try await local.searchAll(query: query) }
+        // On the main actor: the local repository's `searchAll` is the default of its
+        // `DocumentsRepository` conformance, which is main-actor isolated, and `async let`
+        // runs its work off the main actor.
+        async let localSearch = Self.outcome { @MainActor [local] in try await local.searchAll(query: query) }
         let (fromBackend, onDevice) = await (remoteSearch, localSearch)
 
         switch (onDevice, fromBackend) {
