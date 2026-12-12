@@ -157,7 +157,9 @@ public final class DocumentStepSync {
                 lastSyncTimestamp: currentSync,
                 requestTimestamp: requestTimestamp,
                 changes: batch.map { SyncAPI.StepChange(storyStep: $0, position: $0.position) },
-                deletions: []
+                deletions: [],
+                // When the backend doesn't have the document yet, it makes it from this.
+                document: document
             )
             // What the backend had that this device didn't; once, the first answer has it all.
             if index == 0 { try applyServerUpdates(response, to: document) }

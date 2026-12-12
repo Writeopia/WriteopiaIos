@@ -332,6 +332,42 @@ final class FakeBackend: HTTPTransport {
         #expect(try await repository.fetchAndMerge(documentId: "d") == nil)
     }
 
+    @Test func pushedStepsCarryTheDocumentSoTheBackendMakesItInItsFolder() async throws {
+        let backend = FakeBackend()
+        let repository = makeRepository(backend)
+        let document = WrDocument(
+            id: "d", title: "Notes", workspaceId: "w", content: [step("a", "hi", at: 0, updated: 5)],
+            isFavorite: true, parentId: "writeopiaFolder"
+        )
+        try repository.local.store(document)
+
+        _ = try await repository.pushSteps(document: document, changes: document.content, deletions: [], lastSyncTimestamp: 0)
+
+        let sent = try #require(backend.stepSyncBodies.first?["document"] as? [String: Any])
+        #expect(sent["id"] as? String == "d")
+        #expect(sent["parentId"] as? String == "writeopiaFolder")
+        #expect(sent["title"] as? String == "Notes")
+        #expect(sent["workspaceId"] as? String == "w")
+        // Metadata only: the steps are the request's changes, and the favorite is per user.
+        #expect((sent["content"] as? [Any])?.isEmpty == true)
+        #expect(sent["isFavorite"] as? Bool == false)
+    }
+
+    @Test func syncedStepsCarryTheDocumentToo() async throws {
+        let backend = FakeBackend()
+        let repository = makeRepository(backend)
+        try repository.local.store(WrDocument(
+            id: "d", title: "Notes", workspaceId: "w", content: [step("a", "hi", at: 0, updated: 5)],
+            lastUpdatedAt: 5, parentId: "writeopiaFolder"
+        ))
+
+        try await repository.syncFolder("writeopiaFolder")
+
+        let sent = try #require(backend.stepSyncBodies.first?["document"] as? [String: Any])
+        #expect(sent["parentId"] as? String == "writeopiaFolder")
+        #expect((sent["content"] as? [Any])?.isEmpty == true)
+    }
+
     @Test func pushingStepsSendsChangesAndMarksTheDocument() async throws {
         let backend = FakeBackend()
         let repository = makeRepository(backend)

@@ -192,12 +192,20 @@ public final class SyncAPI {
     }
 
     /// Sends the steps changed and deleted while editing, like `StoryStepSyncApi`.
+    ///
+    /// `document` is the document the steps belong to, sent as its metadata only (no content, no
+    /// favorite, which is per user). The steps may reach the backend before the document does
+    /// (they are sent as they are typed): the backend then makes it from this, in its folder,
+    /// instead of at the top level. It never changes a document the backend already has; the
+    /// metadata goes through `sendDocuments`, with its own timestamps. Mirrors
+    /// `StoryStepSyncRequest.document` of the Compose apps.
     public func syncSteps(
         documentId: String,
         lastSyncTimestamp: Int64,
         requestTimestamp: Int64,
         changes: [StepChange],
-        deletions: [String]
+        deletions: [String],
+        document: WrDocument? = nil
     ) async throws -> StepSyncResponse {
         struct Body: Encodable {
             let documentId: String
@@ -206,6 +214,14 @@ public final class SyncAPI {
             let requestTimestamp: Int64
             let changes: [StepChange]
             let deletions: [String]
+            let document: WrDocument?
+        }
+        let metadata = document.map { document -> WrDocument in
+            var document = document
+            document.content = []
+            document.workspaceId = workspaceId
+            document.isFavorite = false
+            return document
         }
         return try await client.send(
             .post,
@@ -216,7 +232,8 @@ public final class SyncAPI {
                 lastSyncTimestamp: lastSyncTimestamp,
                 requestTimestamp: requestTimestamp,
                 changes: changes,
-                deletions: deletions
+                deletions: deletions,
+                document: metadata
             )
         )
     }
