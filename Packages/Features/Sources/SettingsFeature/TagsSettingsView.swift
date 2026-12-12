@@ -1,7 +1,7 @@
 import SwiftUI
 import WrDesign
 import WrModels
-import WrSession
+import WrTheme
 
 /// The tag catalogue of the workspace: every tag with its explanation, to edit or delete, and a
 /// button for a new one. Deleting asks first. Like `SettingsTagsScreen` of the Compose app.
@@ -23,7 +23,7 @@ struct TagsSettingsView: View {
     @State private var form: Form?
     @State private var toDelete: DocumentTag?
 
-    init(session: AppSession) {
+    init(session: any SettingsSession) {
         _model = State(initialValue: TagsSettingsModel(
             repository: session.documents,
             workspaceId: session.workspace?.id ?? Workspace.localId

@@ -1,9 +1,9 @@
 import Foundation
 import Testing
 @testable import DocumentsFeature
-import WrData
 import WrModels
 import WrNetwork
+import WrPersistenceCore
 import WrStorage
 
 @Suite struct FolderMenuTests {

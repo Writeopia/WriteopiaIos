@@ -1,6 +1,8 @@
 import Foundation
 import Testing
-import WrData
+import WrAI
+import WrDocuments
+import WrGenAI
 @testable import WrNetwork
 import WrStorage
 

@@ -1,8 +1,15 @@
 import Foundation
 import Observation
-import WrData
+import WrAI
+import WrAuthCore
+import WrBilling
+import WrDocuments
+import WrGenAI
+import WrLocalAI
 import WrModels
 import WrNetwork
+import WrPersistence
+import WrPersistenceCore
 import WrStorage
 
 /// Single source of truth for where the user is in the app (space choice, auth, main app) and
@@ -84,6 +91,7 @@ public final class AppSession {
 
     public let client: APIClient
     public let authAPI: AuthAPI
+    public let billingAPI: BillingAPI
     public let workspacesAPI: WorkspacesAPI
     public let aiAPI: AiAPI
     public let appleIntelligence: AppleIntelligenceAi
@@ -100,7 +108,10 @@ public final class AppSession {
     /// answer about the subscription of the previous account is dropped.
     @ObservationIgnored private var sessionGeneration = 0
 
+    /// `baseURL` is where the backend is; tests pass their own, so a `WRITEOPIA_BASE_URL` set in
+    /// the shell doesn't change the paths they expect.
     public init(
+        baseURL: URL = APIConfig.baseURL,
         tokenStore: TokenStore = KeychainTokenStore(),
         preferences: Preferences = Preferences(),
         transport: HTTPTransport = URLSession.shared,
@@ -120,9 +131,10 @@ public final class AppSession {
             privateSpaceFolder = folder
         }
 
-        let client = APIClient(transport: transport, tokenStore: tokenStore)
+        let client = APIClient(transport: transport, tokenStore: tokenStore, baseURL: baseURL)
         self.client = client
         authAPI = AuthAPI(client: client, tokenStore: tokenStore)
+        billingAPI = BillingAPI(client: client)
         workspacesAPI = WorkspacesAPI(client: client)
         aiAPI = AiAPI(client: client)
         appleIntelligence = AppleIntelligenceAi()
@@ -188,70 +200,22 @@ public final class AppSession {
     /// The AI that answers right now, with the provider it belongs to: the one picked, or the
     /// one it falls back to.
     public var resolvedAi: (provider: AiProvider, client: AiStreaming)? {
-        let appleIntelligenceReady = isAppleIntelligenceAvailable()
-        // The cloud AI needs a session and a workspace of the open space.
-        let cloudReady = isOnline && workspace.map { $0.id != Workspace.localId } == true
-        switch aiProvider {
-        case .appleIntelligence:
-            if appleIntelligenceReady { return (.appleIntelligence, appleIntelligence) }
-            return cloudReady ? (.cloud, aiAPI) : nil
-        case .cloud:
-            if cloudReady { return (.cloud, aiAPI) }
-            return appleIntelligenceReady ? (.appleIntelligence, appleIntelligence) : nil
-        case .ollama:
-            if let ollamaAi { return (.ollama, ollamaAi) }
-            if appleIntelligenceReady { return (.appleIntelligence, appleIntelligence) }
-            return cloudReady ? (.cloud, aiAPI) : nil
-        }
+        AiResolver(
+            appleIntelligence: appleIntelligence,
+            cloud: aiAPI,
+            ollama: ollamaAi,
+            appleIntelligenceReady: isAppleIntelligenceAvailable(),
+            // The cloud AI needs a session and a workspace of the open space.
+            cloudReady: onlineWorkspaceId != nil
+        ).resolve(aiProvider)
     }
 
-    /// Image uploads; nil outside the open space, where images stay on the device.
-    public var imageUploader: ImageUploading? {
-        isOnline ? MediaAPI(client: client) : nil
-    }
-
-    /// The writing agent of the editor (suggestions while writing, folders for a root document,
-    /// pictures drawn by the cloud); nil outside an online workspace, since only the backend
-    /// answers it.
-    public var writingAgent: WritingAgentAPI? {
+    /// The workspace of the open space while signed in; nil offline, in the private space or
+    /// without a workspace. The app builds the services of the cloud (writing agent, equations,
+    /// header images, publishing, presentations) for it, with `client`.
+    public var onlineWorkspaceId: String? {
         guard isOnline, let workspace, workspace.id != Workspace.localId else { return nil }
-        return WritingAgentAPI(client: client)
-    }
-
-    /// The equations of the cloud (reading a drawing, rendering LaTeX); nil outside an online
-    /// workspace, since only the backend reads and renders them.
-    public var equations: EquationAPI? {
-        guard isOnline, let workspace, workspace.id != Workspace.localId else { return nil }
-        return EquationAPI(client: client)
-    }
-
-    /// The header pictures of the current workspace, drawn by the cloud; nil outside an online
-    /// workspace, since only the backend draws and keeps them.
-    public var headerImages: HeaderImagesAPI? {
-        guard isOnline, let workspace, workspace.id != Workspace.localId else { return nil }
-        return HeaderImagesAPI(client: client, workspaceId: workspace.id)
-    }
-
-    /// Publishing for documents of the current workspace; nil outside the open space.
-    public var publishing: DocumentPublishing? {
-        guard isOnline, let workspace, workspace.id != Workspace.localId else { return nil }
-        return PublishingAPI(client: client, workspaceId: workspace.id)
-    }
-
-    /// The presentations Claude Code writes as web pages and publishes; nil outside an online
-    /// workspace, since the backend keeps the pages.
-    public var webPresentations: WebPresentationPublishing? {
-        guard isOnline, let workspace, workspace.id != Workspace.localId else { return nil }
-        return WebPresentationsAPI(client: client, workspaceId: workspace.id)
-    }
-
-    /// The cards of the published presentations in the documents menu: a local copy, synced with
-    /// the backend, so they show offline. Nil outside an online workspace.
-    public var presentationCards: WebPresentationsRepository? {
-        guard spaceType == .online, let workspace, workspace.id != Workspace.localId else { return nil }
-        // Kept in the workspace's own cache, like its documents, never in the private space.
-        guard let store = (documents as? SyncedDocumentsRepository)?.local else { return nil }
-        return WebPresentationsRepository(store: store, api: webPresentations, workspaceId: workspace.id)
+        return workspace.id
     }
 
     // MARK: - Space
@@ -440,7 +404,7 @@ public final class AppSession {
     @discardableResult
     public func checkSubscription() async throws -> SubscriptionStatus {
         let generation = sessionGeneration
-        let status = try await authAPI.subscription()
+        let status = try await billingAPI.subscription()
         // Signed out or signed in again while waiting: nothing to decide anymore.
         guard isCurrent(generation) else { return status }
 

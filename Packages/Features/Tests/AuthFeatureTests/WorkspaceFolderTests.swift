@@ -1,8 +1,8 @@
 import Foundation
 import Testing
-import WrData
 import WrModels
 import WrNetwork
+import WrPersistence
 import WrSession
 import WrStorage
 
@@ -12,6 +12,7 @@ import WrStorage
 
     private func makeSession() -> AppSession {
         AppSession(
+            baseURL: testBaseURL,
             tokenStore: InMemoryTokenStore(),
             preferences: Preferences(defaults: defaults),
             localDocuments: LocalDocumentsRepository(

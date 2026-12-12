@@ -1,4 +1,5 @@
 import SwiftUI
+import WrTheme
 
 /// Full width call to action used across the auth screens.
 public struct WrPrimaryButton: View {

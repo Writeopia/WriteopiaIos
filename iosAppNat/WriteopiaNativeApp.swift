@@ -1,10 +1,12 @@
 #if os(macOS)
 import AppKit
+import WideScreenFlow
 #endif
 import DocumentsFeature
 import SwiftUI
 import WrDesign
 import WrSession
+import WrTheme
 
 @main
 struct WriteopiaNativeApp: App {

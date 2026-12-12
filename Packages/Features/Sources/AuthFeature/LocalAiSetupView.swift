@@ -1,14 +1,16 @@
-import SetupFeature
+import WrSetupUI
 import SwiftUI
 import WrDesign
-import WrSession
+import WrTheme
 
 /// First setup step of the private space, on the v4 design: which AI answers in the editor,
 /// Apple Intelligence or a local model, like `LocalAiSetupScreen` of the desktop app.
 public struct LocalAiSetupView: View {
-    @Environment(AppSession.self) private var session
+    private let session: any AuthSession
 
-    public init() {}
+    public init(session: any AuthSession) {
+        self.session = session
+    }
 
     public var body: some View {
         // The iPhone's way back is in a navigation bar (see `AdaptiveOnboardingScreen`).
@@ -22,13 +24,16 @@ public struct LocalAiSetupView: View {
     private var screen: some View {
         AdaptiveOnboardingScreen(
             width: WrTheme.Size.dialogMd,
-            back: ("Choose space", session.retreatOfflineSetup),
+            back: ("Choose space", { session.retreatOfflineSetup() }),
             footerSpacing: WrTheme.Space.s300
         ) {
             VStack(alignment: .leading, spacing: WrTheme.Space.s300) {
                 WrTitleBlock(eyebrow: Self.eyebrow, title: "Set up AI", subtitle: Self.subtitle)
 
-                AiSetupContent()
+                AiSetupContent(
+                    config: session.localAiConfig,
+                    aiProvider: Binding(get: { session.aiProvider }, set: { session.aiProvider = $0 })
+                )
             }
         } footer: {
             WrPrimaryButton(Self.continueTitle, action: proceed)

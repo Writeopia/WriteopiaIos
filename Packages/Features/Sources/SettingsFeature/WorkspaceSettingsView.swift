@@ -1,10 +1,11 @@
 import Observation
 import SwiftUI
 import UniformTypeIdentifiers
-import WrData
+import WrDocuments
 import WrDesign
+import WrGenAI
 import WrModels
-import WrSession
+import WrTheme
 
 /// Saves the workspace to its folder and syncs it, reporting what happened for the page.
 @Observable
@@ -20,9 +21,9 @@ final class WorkspaceFolderViewModel {
     private(set) var statusMessage: String?
     private(set) var errorMessage: String?
 
-    let session: AppSession
+    let session: any SettingsSession
 
-    init(session: AppSession) {
+    init(session: any SettingsSession) {
         self.session = session
     }
 
@@ -70,12 +71,15 @@ final class WorkspaceFolderViewModel {
 /// files, with a button to save the workspace there and one to sync with it, like the local
 /// folder of the Compose desktop app.
 struct WorkspaceSettingsView: View {
-    @Environment(AppSession.self) private var session
+    private let session: any SettingsSession
+    private let headerImages: HeaderImagesAPI?
     @State private var viewModel: WorkspaceFolderViewModel
     @State private var showsPicker = false
     @State private var folderError: String?
 
-    init(session: AppSession) {
+    init(session: any SettingsSession, headerImages: HeaderImagesAPI?) {
+        self.session = session
+        self.headerImages = headerImages
         _viewModel = State(initialValue: WorkspaceFolderViewModel(session: session))
     }
 
@@ -88,7 +92,7 @@ struct WorkspaceSettingsView: View {
 
             Section {
                 NavigationLink {
-                    HeaderImagesSettingsView(session: session)
+                    HeaderImagesSettingsView(session: session, headerImages: headerImages)
                 } label: {
                     SettingsLabel("Header images", systemImage: "photo.on.rectangle", color: .pink)
                 }

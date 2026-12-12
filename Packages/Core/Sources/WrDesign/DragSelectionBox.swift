@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import WrTheme
 
 /// Dragging on the empty space of a list draws a box and selects everything it touches, like
 /// `DragSelectionBox` of the Compose desktop app. Items report their frames with

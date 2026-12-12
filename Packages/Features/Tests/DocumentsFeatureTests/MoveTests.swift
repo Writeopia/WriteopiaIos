@@ -1,9 +1,10 @@
 import Foundation
 import Testing
 @testable import DocumentsFeature
-import WrData
+import WrAI
 import WrModels
 import WrNetwork
+import WrPersistenceCore
 
 final class FakeDocumentsRepository: DocumentsRepository {
     var contents = FolderContents()

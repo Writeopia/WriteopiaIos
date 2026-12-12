@@ -2,6 +2,7 @@ import SwiftUI
 import Writeopia
 import WrDesign
 import WrModels
+import WrTheme
 
 /// Draws one `DrawStory`, picking the drawer of its type like the drawers map of the SDK.
 /// Drawers the app provides for step types the editor doesn't know, like the drawers map the

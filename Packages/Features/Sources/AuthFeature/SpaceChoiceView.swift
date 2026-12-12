@@ -1,6 +1,6 @@
 import SwiftUI
 import WrDesign
-import WrSession
+import WrTheme
 
 /// "Choose your space": the private (offline) space or the open (connected) space, on the v4
 /// design. The two cards sit side by side when the window is wide and stack when it's narrow;
@@ -9,10 +9,14 @@ import WrSession
 /// Pointing at a card highlights it and dims the other. Pointing at the private space also
 /// turns the whole screen dark, "nothing ever leaves the room"; the open space keeps it light.
 public struct SpaceChoiceView: View {
-    public init() {}
+    private let session: any AuthSession
+
+    public init(session: any AuthSession) {
+        self.session = session
+    }
 
     public var body: some View {
-        SpaceChoiceLayout()
+        SpaceChoiceLayout(session: session)
             .readsWideLayout()
     }
 }
@@ -107,7 +111,7 @@ private struct LanternLight: View {
 }
 
 private struct SpaceChoiceLayout: View {
-    @Environment(AppSession.self) private var session
+    let session: any AuthSession
     @Environment(\.isWideLayout) private var isWideLayout
     @Environment(\.colorScheme) private var systemScheme
     @State private var hovered: HoveredSpace = .none
@@ -327,7 +331,7 @@ private struct SpaceChoiceLayout: View {
             spreadsHeight: spreadsHeight,
             actionIdentifier: "space.private",
             onHover: { hover(.privateSpace, $0) },
-            action: session.chooseOfflineSpace
+            action: { session.chooseOfflineSpace() }
         )
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).midX }) { cardCenters[.privateSpace] = $0 }
 
@@ -348,7 +352,7 @@ private struct SpaceChoiceLayout: View {
             spreadsHeight: spreadsHeight,
             actionIdentifier: "space.open",
             onHover: { hover(.openSpace, $0) },
-            action: session.chooseOnlineSpace
+            action: { session.chooseOnlineSpace() }
         )
         .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).midX }) { cardCenters[.openSpace] = $0 }
     }

@@ -1,9 +1,9 @@
 import Observation
 import SwiftUI
-import WrData
+import WrAuthCore
 import WrDesign
 import WrNetwork
-import WrSession
+import WrTheme
 
 /// The first sign-in of a Google account: the username of the new account (Google's suggestion
 /// to start with) and the agreement to the Terms and the Privacy Policy.
@@ -17,11 +17,13 @@ final class GoogleSignUpViewModel: Identifiable {
     private(set) var errorMessage: String?
     private(set) var usernameTaken = false
 
-    private let session: AppSession
+    private let session: any AuthSession
+    private let dependencies: AuthDependencies
 
-    init(signUp: GoogleSignUp, session: AppSession) {
+    init(signUp: GoogleSignUp, session: any AuthSession, dependencies: AuthDependencies) {
         self.signUp = signUp
         self.session = session
+        self.dependencies = dependencies
         username = signUp.suggestedUsername
     }
 
@@ -46,7 +48,7 @@ final class GoogleSignUpViewModel: Identifiable {
     }
 
     func loadLegalDocument(_ type: String) async throws -> LegalDocument {
-        try await session.authAPI.legalDocument(type)
+        try await dependencies.authAPI.legalDocument(type)
     }
 
     /// Creates the account with the chosen username and the Terms as served now. True once signed in.
@@ -60,9 +62,9 @@ final class GoogleSignUpViewModel: Identifiable {
         do {
             // The version of the texts the user agreed to is the one served right now: the
             // backend refuses an older one.
-            let legal = try await session.authAPI.legalDocument(LegalDocumentRoute.terms.type)
+            let legal = try await dependencies.authAPI.legalDocument(LegalDocumentRoute.terms.type)
 
-            let result = try await session.authAPI.loginWithGoogle(
+            let result = try await dependencies.authAPI.loginWithGoogle(
                 idToken: signUp.idToken,
                 username: trimmedUsername,
                 acceptedLegalVersion: legal.version

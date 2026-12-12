@@ -1,6 +1,7 @@
 import SwiftUI
 import WrDesign
 import WrModels
+import WrTheme
 
 /// Edits the name and the icon of a folder, like `EditFileDialog` and the icon picker of the
 /// Compose app. Without a folder it creates one, with the same name and icon choices.

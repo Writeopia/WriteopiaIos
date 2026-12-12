@@ -1,9 +1,9 @@
 import Foundation
 import Testing
 @testable import SettingsFeature
-import WrData
 import WrModels
 import WrNetwork
+import WrPersistence
 
 /// The pictures of the backend in memory.
 private final class FakeHeaderImages: HeaderImagesManaging {

@@ -4,12 +4,17 @@ import WrModels
 
 /// The icon of a document in a list, opening the icon picker when clicked, like the icon of a
 /// document in the side menu of the Compose app.
-struct DocumentIconButton: View {
+package struct DocumentIconButton: View {
     let icon: IconInfo?
     let onPick: (IconInfo?) -> Void
     @State private var showsPicker = false
 
-    var body: some View {
+    package init(icon: IconInfo?, onPick: @escaping (IconInfo?) -> Void) {
+        self.icon = icon
+        self.onPick = onPick
+    }
+
+    package var body: some View {
         Button {
             showsPicker = true
         } label: {
@@ -30,13 +35,19 @@ struct DocumentIconButton: View {
 /// The icon of a folder, opening the icon and color picker when clicked, like the icon of a
 /// folder card and of the side menu tree of the Compose app. The folder keeps its name; the
 /// edition sheet changes both.
-struct FolderIconButton: View {
+package struct FolderIconButton: View {
     let icon: IconInfo?
     var isDropTarget = false
     let onPick: (IconInfo?) -> Void
     @State private var showsPicker = false
 
-    var body: some View {
+    package init(icon: IconInfo?, isDropTarget: Bool = false, onPick: @escaping (IconInfo?) -> Void) {
+        self.icon = icon
+        self.isDropTarget = isDropTarget
+        self.onPick = onPick
+    }
+
+    package var body: some View {
         Button {
             showsPicker = true
         } label: {

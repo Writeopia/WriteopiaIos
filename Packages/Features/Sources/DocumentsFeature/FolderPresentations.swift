@@ -4,8 +4,8 @@ import WrModels
 /// Which published presentations a folder shows, like `presentationsByFolder` of the Compose
 /// `NotesUseCase`: the ones in the folder, and at the top level also the ones whose folder is
 /// gone, so they can't get lost.
-enum FolderPresentations {
-    static func of(
+package enum FolderPresentations {
+    package static func of(
         folderId: String,
         in all: [WebPresentation],
         folderExists: (String) async -> Bool

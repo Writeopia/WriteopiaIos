@@ -1,5 +1,6 @@
 import SwiftUI
 import WrDesign
+import WrTheme
 
 /// Menu shown while documents are selected, like `NotesSelectionMenu` of the Compose app:
 /// copy, favorite, AI summary, delete and close.

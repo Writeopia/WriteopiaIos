@@ -1,5 +1,6 @@
 import SwiftUI
 import WrModels
+import WrTheme
 
 /// The icon of a folder or a document, like `IconsPicker` of the Compose app: the colors on
 /// top, then the icons. A choice applies right away, so the sidebar, the cards and the editor

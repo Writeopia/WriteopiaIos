@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 @testable import AuthFeature
-import WrData
+import WrAuthCore
 import WrModels
 import WrNetwork
 import WrSession
@@ -28,6 +28,19 @@ final class StubTransport: HTTPTransport {
     }
 }
 
+/// The tests drive the flow with a real session, as the app does (it declares the same).
+extension AppSession: AuthSession {}
+
+extension AuthDependencies {
+    /// The backend services of `session`, as the app passes them.
+    init(_ session: AppSession) {
+        self.init(authAPI: session.authAPI, billingAPI: session.billingAPI, workspacesAPI: session.workspacesAPI)
+    }
+}
+
+/// The backend of the tests, fixed so a `WRITEOPIA_BASE_URL` set in the shell doesn't change the paths.
+let testBaseURL = URL(string: "https://writeopia.io")!
+
 private let legalJson = #"{"type":"terms","version":"v1","effectiveDate":"2026-11-12","title":"Terms of Service","sections":[{"heading":"1. Agreement","body":"Hello"}]}"#
 
 private let userJson = #"{"id":"u1","email":"ana@writeopia.io","name":"Ana"}"#
@@ -43,7 +56,7 @@ private func makeSession(
 ) -> (AppSession, StubTransport) {
     let transport = StubTransport(routes)
     let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
-    let session = AppSession(tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
+    let session = AppSession(baseURL: testBaseURL, tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
     return (session, transport)
 }
 
@@ -82,6 +95,7 @@ private func makeSession(
     @Test func offlineSetupStepsRunBeforeTheApp() {
         let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
         let session = AppSession(
+            baseURL: testBaseURL,
             tokenStore: InMemoryTokenStore(),
             preferences: Preferences(defaults: defaults),
             transport: StubTransport([:]),
@@ -108,6 +122,7 @@ private func makeSession(
     @Test func offlineSetupCanGoBackToTheSpaceChoice() {
         let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
         let session = AppSession(
+            baseURL: testBaseURL,
             tokenStore: InMemoryTokenStore(),
             preferences: Preferences(defaults: defaults),
             transport: StubTransport([:]),
@@ -138,7 +153,7 @@ private func makeSession(
         session.chooseOnlineSpace()
         #expect(session.phase == .signedOut)
 
-        let viewModel = LoginViewModel(session: session)
+        let viewModel = LoginViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.email = "ana@writeopia.io"
         viewModel.password = "secret"
         await viewModel.logIn()
@@ -162,14 +177,14 @@ private func makeSession(
     @Test func theNextLaunchGoesStraightToTheDocuments() {
         let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
         let tokens = InMemoryTokenStore(accessToken: "a", refreshToken: "r")
-        let first = AppSession(tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: StubTransport([:]))
+        let first = AppSession(baseURL: testBaseURL, tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: StubTransport([:]))
         first.updateUser(premiumUser)
         first.chooseOnlineSpace()
         first.select(workspace: Workspace(id: "w1", userId: "u1", name: "Team", role: "ADMIN"))
         #expect(first.phase == .syncingWorkspace)
 
         let transport = StubTransport([:])
-        let next = AppSession(tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
+        let next = AppSession(baseURL: testBaseURL, tokenStore: tokens, preferences: Preferences(defaults: defaults), transport: transport)
         #expect(next.phase == .ready)
         // Premium users open offline: the backend isn't asked.
         #expect(transport.paths.isEmpty)
@@ -188,7 +203,7 @@ private func makeSession(
         let (session, _) = makeSession(["/api/auth/login": (401, "Invalid credentials")])
         session.chooseOnlineSpace()
 
-        let viewModel = LoginViewModel(session: session)
+        let viewModel = LoginViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.email = "ana@writeopia.io"
         viewModel.password = "wrong"
         await viewModel.logIn()
@@ -206,7 +221,7 @@ private func makeSession(
         ])
         session.chooseOnlineSpace()
 
-        let login = LoginViewModel(session: session)
+        let login = LoginViewModel(session: session, dependencies: AuthDependencies(session))
         login.email = "ana@writeopia.io"
         login.password = "secret"
         await login.logIn()
@@ -214,7 +229,7 @@ private func makeSession(
         #expect(session.phase == .emailConfirmation(email: "ana@writeopia.io"))
         #expect(transport.paths.contains("/api/auth/email/resend"))
 
-        let confirmation = EmailConfirmationViewModel(email: "ana@writeopia.io", session: session)
+        let confirmation = EmailConfirmationViewModel(email: "ana@writeopia.io", session: session, dependencies: AuthDependencies(session))
         confirmation.code = "123456"
         await confirmation.confirm()
 
@@ -233,7 +248,7 @@ private func makeSession(
         ], tokens: tokens)
         session.chooseOnlineSpace()
 
-        let viewModel = RegisterViewModel(session: session)
+        let viewModel = RegisterViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.email = " Ana@Writeopia.io "
         #expect(await viewModel.sendCode())
         #expect(viewModel.resendCooldown > 0)
@@ -262,7 +277,7 @@ private func makeSession(
             "/api/auth/username/available": (200, #"{"available":true}"#),
         ])
 
-        let viewModel = RegisterViewModel(session: session)
+        let viewModel = RegisterViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.name = "Ana"
         viewModel.username = "ana"
         viewModel.workspaceName = "Ana's team"
@@ -282,7 +297,7 @@ private func makeSession(
             "/api/auth/username/available": (200, #"{"available":false}"#),
         ])
 
-        let viewModel = RegisterViewModel(session: session)
+        let viewModel = RegisterViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.name = "Ana"
         viewModel.username = "ana"
         viewModel.workspaceName = "Ana's team"
@@ -302,7 +317,7 @@ private func makeSession(
             "/api/auth/username/available": (200, #"{"available":true}"#),
         ])
 
-        let viewModel = RegisterViewModel(session: session)
+        let viewModel = RegisterViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.name = "Ana"
         viewModel.username = "ana"
         viewModel.workspaceName = "Ana's team"
@@ -317,7 +332,7 @@ private func makeSession(
 
     @Test func invalidUsernameIsNotChecked() async {
         let (session, transport) = makeSession()
-        let viewModel = RegisterViewModel(session: session)
+        let viewModel = RegisterViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.username = "ab"
 
         await viewModel.checkUsernameAvailability()
@@ -332,7 +347,7 @@ private func makeSession(
         ])
         session.chooseOnlineSpace()
 
-        let viewModel = RegisterViewModel(session: session)
+        let viewModel = RegisterViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.email = "ana@writeopia.io"
         viewModel.code = "000000"
 
@@ -343,7 +358,7 @@ private func makeSession(
 
     @Test func invalidEmailCannotAskForRegisterCode() async {
         let (session, transport) = makeSession()
-        let viewModel = RegisterViewModel(session: session)
+        let viewModel = RegisterViewModel(session: session, dependencies: AuthDependencies(session))
         viewModel.email = "ana@writeopia"
 
         #expect(!viewModel.canSendCode)
@@ -396,7 +411,7 @@ private func makeSession(
             tokens: InMemoryTokenStore(accessToken: "a", refreshToken: "r")
         )
 
-        let viewModel = ChooseWorkspaceViewModel(session: session)
+        let viewModel = ChooseWorkspaceViewModel(session: session, dependencies: AuthDependencies(session))
         await viewModel.load()
         #expect(viewModel.workspaces.map(\.name) == ["Alpha", "Zeta"])
         #expect(session.user?.name == "Ana")
@@ -424,7 +439,7 @@ private func makeSession(
         // No workspace yet: the paywall asks the backend, the stored tier isn't trusted.
         session.signIn()
         #expect(session.phase == .paywall)
-        await PaywallViewModel(session: session).start()
+        await PaywallViewModel(session: session, dependencies: AuthDependencies(session)).start()
         #expect(session.phase == .chooseWorkspace)
 
         session.select(workspace: Workspace(id: "w1", userId: "u1", name: "Team", role: "ADMIN"))
@@ -444,6 +459,7 @@ private func makeSession(
 @Suite struct AiProviderTests {
     private func session(online: Bool, appleIntelligence: Bool, defaults: UserDefaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!) -> AppSession {
         let session = AppSession(
+            baseURL: testBaseURL,
             tokenStore: InMemoryTokenStore(accessToken: online ? "token" : nil),
             preferences: Preferences(defaults: defaults),
             transport: StubTransport([:]),
@@ -461,6 +477,7 @@ private func makeSession(
 
     @Test func cloudNeedsAWorkspaceOfTheOpenSpace() {
         let session = AppSession(
+            baseURL: testBaseURL,
             tokenStore: InMemoryTokenStore(accessToken: "token"),
             preferences: Preferences(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!),
             transport: StubTransport([:]),
@@ -471,20 +488,21 @@ private func makeSession(
         #expect(session.aiClient == nil)
     }
 
-    @Test func presentationsNeedAnOnlineWorkspaceWhateverTheAi() {
-        // The cloud AI writes and publishes them, so an online workspace makes them with any AI picked.
+    @Test func cloudServicesNeedAnOnlineWorkspaceWhateverTheAi() {
+        // The app builds the services of the cloud (presentations among them) for the online
+        // workspace, so an online workspace has them with any AI picked.
         let cloud = session(online: true, appleIntelligence: true)
         cloud.aiProvider = .cloud
-        #expect(cloud.webPresentations is WebPresentationGenerating)
+        #expect(cloud.onlineWorkspaceId != nil)
 
         let ollama = session(online: true, appleIntelligence: true)
         ollama.aiProvider = .ollama
         ollama.localAiModel = "gemma"
-        #expect(ollama.webPresentations is WebPresentationGenerating)
+        #expect(ollama.onlineWorkspaceId != nil)
 
         // Not in the private space, where nothing is published.
         let offline = session(online: false, appleIntelligence: true)
-        #expect(offline.webPresentations == nil)
+        #expect(offline.onlineWorkspaceId == nil)
     }
 
     @Test func appleIntelligenceIsTheDefaultInBothSpaces() {

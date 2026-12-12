@@ -1,5 +1,6 @@
 import SwiftUI
 import WrModels
+import WrTheme
 
 /// Icons a folder or a document can have. The names are the ones of `WrIcons.allIcons` of the
 /// Compose app, so an icon chosen on one app shows on the other; each is drawn with the closest

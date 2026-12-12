@@ -29,6 +29,10 @@ jobs:
         with:
           xcode-version: latest-stable
 
+      # The rules between modules (MODULARIZATION_PLAN.md §4): fails before any build.
+      - name: Check module dependencies
+        run: python3 .github/scripts/check_module_deps.py
+
       - name: Make the folder of the result bundles
         run: mkdir -p "$RUNNER_TEMP/xcresults"
 
@@ -59,6 +63,16 @@ jobs:
           -scheme Features-Package
           -destination "platform=macOS"
           -resultBundlePath "$RUNNER_TEMP/xcresults/Features-Package-macos.xcresult"
+          -derivedDataPath "$DERIVED_DATA"
+          CODE_SIGNING_ALLOWED=NO
+
+      - name: Flows package tests
+        working-directory: Packages/Flows
+        run: >-
+          xcodebuild test
+          -scheme Flows-Package
+          -destination "platform=macOS"
+          -resultBundlePath "$RUNNER_TEMP/xcresults/Flows-Package-macos.xcresult"
           -derivedDataPath "$DERIVED_DATA"
           CODE_SIGNING_ALLOWED=NO
 

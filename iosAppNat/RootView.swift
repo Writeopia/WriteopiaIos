@@ -1,7 +1,13 @@
 import AuthFeature
 import SwiftUI
+#if os(macOS)
+import WideScreenFlow
+#else
+import CompactFlow
+#endif
 import WrDesign
 import WrSession
+import WrTheme
 
 /// Routes between the space choice, the auth flow and the main app based on the session phase.
 struct RootView: View {
@@ -12,26 +18,26 @@ struct RootView: View {
         Group {
             switch session.phase {
             case .spaceChoice:
-                SpaceChoiceView()
+                SpaceChoiceView(session: session)
             case .signedOut:
-                AuthFlowView()
+                AuthFlowView(session: session, dependencies: AppContainer(session: session).auth())
             case .emailConfirmation(let email):
-                EmailConfirmationView(email: email, session: session)
+                EmailConfirmationView(email: email, session: session, dependencies: AppContainer(session: session).auth())
             case .chooseWorkspace:
-                ChooseWorkspaceView(session: session)
+                ChooseWorkspaceView(session: session, dependencies: AppContainer(session: session).auth())
             case .paywall:
-                PaywallView(session: session)
+                PaywallView(session: session, dependencies: AppContainer(session: session).auth())
             case .syncingWorkspace:
                 WorkspaceSyncView(session: session)
             case .offlineSetup(.localAi):
-                LocalAiSetupView()
+                LocalAiSetupView(session: session)
             case .offlineSetup(.localFolder):
-                LocalFolderSetupView()
+                LocalFolderSetupView(session: session)
             case .ready:
                 #if os(macOS)
-                MacTabsView()
+                MacTabsView { AppContainer(session: session).wideScreen() }
                 #else
-                MainTabView()
+                MainTabView { AppContainer(session: session).compact() }
                 #endif
             }
         }

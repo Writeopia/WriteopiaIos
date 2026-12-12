@@ -1,17 +1,19 @@
-import SetupFeature
+import WrSetupUI
 import SwiftUI
 import WrDesign
-import WrSession
+import WrTheme
 
 /// Second setup step of the private space, on the v4 design: the folder in the computer where
 /// the workspace is kept, like `LocalFolderSetupScreen` of the desktop app.
 public struct LocalFolderSetupView: View {
-    @Environment(AppSession.self) private var session
+    private let session: any AuthSession
 
-    public init() {}
+    public init(session: any AuthSession) {
+        self.session = session
+    }
 
     public var body: some View {
-        WrOnboardingScreen(width: WrTheme.Size.dialogMd, back: ("Back", session.retreatOfflineSetup)) {
+        WrOnboardingScreen(width: WrTheme.Size.dialogMd, back: ("Back", { session.retreatOfflineSetup() })) {
             VStack(alignment: .leading, spacing: WrTheme.Space.s300) {
                 WrTitleBlock(
                     eyebrow: "Private space · Step 2 of 2",
@@ -24,10 +26,10 @@ public struct LocalFolderSetupView: View {
                         .wrTextStyle(.labelSmall)
                         .foregroundStyle(WrTheme.Colors.textSecondary)
 
-                    PrivateSpaceFolderPicker()
+                    PrivateSpaceFolderPicker(folder: session.privateSpaceFolder) { try session.setPrivateSpaceFolder($0) }
                 }
 
-                WrPrimaryButton("Start writing", action: session.advanceOfflineSetup)
+                WrPrimaryButton("Start writing") { session.advanceOfflineSetup() }
                     .accessibilityIdentifier("setup.folder.continue")
             }
         }

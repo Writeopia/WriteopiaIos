@@ -1,7 +1,7 @@
 import SwiftUI
 import WrDesign
 import WrModels
-import WrSession
+import WrTheme
 
 enum SettingsRoute: String, Hashable, CaseIterable {
     case general
@@ -43,14 +43,26 @@ enum SettingsRoute: String, Hashable, CaseIterable {
     }
 }
 
-public struct SettingsRootView: View {
-    @Environment(AppSession.self) private var session
+public struct SettingsRootView<AiTopSection: View>: View {
+    private let session: any SettingsSession
+    private let dependencies: SettingsDependencies
     @State private var macRoute: SettingsRoute = .general
     private let onOpenDocument: ((WrDocument) -> Void)?
+    private let aiTopSection: AiTopSection
 
     /// `onOpenDocument` shows a document the settings created (the easter egg of the version).
-    public init(onOpenDocument: ((WrDocument) -> Void)? = nil) {
+    /// `aiTopSection` comes first in the AI settings: the app puts the switch of another feature
+    /// there (Claude Code on the Mac), so the settings don't depend on that feature.
+    public init(
+        session: any SettingsSession,
+        dependencies: SettingsDependencies,
+        onOpenDocument: ((WrDocument) -> Void)? = nil,
+        @ViewBuilder aiTopSection: () -> AiTopSection
+    ) {
+        self.session = session
+        self.dependencies = dependencies
         self.onOpenDocument = onOpenDocument
+        self.aiTopSection = aiTopSection()
     }
 
     public var body: some View {
@@ -66,7 +78,7 @@ public struct SettingsRootView: View {
     private var macBody: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                AccountHeader()
+                AccountHeader(session: session)
                     .padding(.horizontal, 16)
                     .padding(.top, 20)
                     .padding(.bottom, 12)
@@ -104,11 +116,11 @@ public struct SettingsRootView: View {
     @ViewBuilder
     private func section(_ route: SettingsRoute) -> some View {
         switch route {
-        case .general: GeneralSettingsView(onOpenDocument: onOpenDocument)
-        case .workspace: WorkspaceSettingsView(session: session)
-        case .teams: TeamsSettingsView(session: session)
-        case .ai: AiSettingsView(session: session)
-        case .account: AccountSettingsView(session: session)
+        case .general: GeneralSettingsView(session: session, onOpenDocument: onOpenDocument)
+        case .workspace: WorkspaceSettingsView(session: session, headerImages: dependencies.headerImages)
+        case .teams: TeamsSettingsView(session: session, dependencies: dependencies)
+        case .ai: AiSettingsView(session: session, dependencies: dependencies, topSection: aiTopSection)
+        case .account: AccountSettingsView(session: session, dependencies: dependencies)
         }
     }
 
@@ -116,7 +128,7 @@ public struct SettingsRootView: View {
         NavigationStack {
             List {
                 Section {
-                    AccountHeader()
+                    AccountHeader(session: session)
                 }
 
                 Section {
@@ -146,7 +158,7 @@ public struct SettingsRootView: View {
 }
 
 private struct AccountHeader: View {
-    @Environment(AppSession.self) private var session
+    let session: any SettingsSession
 
     var body: some View {
         HStack(spacing: 14) {
@@ -172,6 +184,12 @@ private struct AccountHeader: View {
                 .joined(separator: " · ")
         }
         return String(localized: "Your notes stay on this device")
+    }
+}
+
+public extension SettingsRootView where AiTopSection == EmptyView {
+    init(session: any SettingsSession, dependencies: SettingsDependencies, onOpenDocument: ((WrDocument) -> Void)? = nil) {
+        self.init(session: session, dependencies: dependencies, onOpenDocument: onOpenDocument) { EmptyView() }
     }
 }
 
@@ -201,9 +219,9 @@ struct SettingsLabel: View {
 
 /// Shown on screens that only make sense in the open space.
 struct OfflineNotice: View {
-    @Environment(AppSession.self) private var session
     let title: LocalizedStringKey
     let message: LocalizedStringKey
+    let signIn: () -> Void
 
     var body: some View {
         ContentUnavailableView {
@@ -211,7 +229,7 @@ struct OfflineNotice: View {
         } description: {
             Text(message)
         } actions: {
-            Button("Sign in", action: session.signIn)
+            Button("Sign in", action: signIn)
                 .buttonStyle(.borderedProminent)
                 .tint(WrColors.accent)
         }

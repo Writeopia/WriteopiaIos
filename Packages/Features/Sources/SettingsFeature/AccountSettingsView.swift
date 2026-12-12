@@ -3,7 +3,7 @@ import SwiftUI
 import WrDesign
 import WrModels
 import WrNetwork
-import WrSession
+import WrTheme
 
 @Observable
 final class AccountSettingsViewModel {
@@ -11,14 +11,16 @@ final class AccountSettingsViewModel {
     var errorMessage: String?
     var passwordChanged = false
 
-    let session: AppSession
+    let session: any SettingsSession
+    let dependencies: SettingsDependencies
 
-    init(session: AppSession) {
+    init(session: any SettingsSession, dependencies: SettingsDependencies) {
         self.session = session
+        self.dependencies = dependencies
     }
 
     func refreshUser() async {
-        guard session.isOnline, let user = try? await session.authAPI.currentUser() else { return }
+        guard session.isOnline, let user = try? await dependencies.authAPI.currentUser() else { return }
         session.updateUser(user)
     }
 
@@ -44,7 +46,7 @@ final class AccountSettingsViewModel {
         defer { isWorking = false }
 
         do {
-            try await session.authAPI.changePassword(newPassword: password)
+            try await dependencies.authAPI.changePassword(newPassword: password)
             passwordChanged = true
             return true
         } catch {
@@ -60,11 +62,11 @@ struct AccountSettingsView: View {
     @State private var showChangePassword = false
     @State private var showLogoutConfirmation = false
 
-    init(session: AppSession) {
-        _viewModel = State(initialValue: AccountSettingsViewModel(session: session))
+    init(session: any SettingsSession, dependencies: SettingsDependencies) {
+        _viewModel = State(initialValue: AccountSettingsViewModel(session: session, dependencies: dependencies))
     }
 
-    private var session: AppSession { viewModel.session }
+    private var session: any SettingsSession { viewModel.session }
 
     var body: some View {
         WrForm {

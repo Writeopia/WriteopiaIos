@@ -14,6 +14,16 @@
 		A10000000000000000001004 /* SearchFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002004 /* SearchFeature */; };
 		A10000000000000000001005 /* SettingsFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002005 /* SettingsFeature */; };
 		A10000000000000000001C1D /* ClaudeCodeFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002C1D /* ClaudeCodeFeature */; };
+		A10000000000000000001006 /* WrNavigation in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002006 /* WrNavigation */; };
+		A10000000000000000001007 /* EditorFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002007 /* EditorFeature */; };
+		A10000000000000000001008 /* WrTheme in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002008 /* WrTheme */; };
+		A1000000000000000000100A /* WrPresentations in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000200A /* WrPresentations */; };
+		A1000000000000000000100B /* DocumentsGraphFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000200B /* DocumentsGraphFeature */; };
+		A1000000000000000000100C /* WrDocuments in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000200C /* WrDocuments */; };
+		A1000000000000000000100D /* WrGenAI in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000200D /* WrGenAI */; };
+		A1000000000000000000100E /* WideScreenFlow in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000200E /* WideScreenFlow */; };
+		A1000000000000000000100F /* CompactFlow in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000200F /* CompactFlow */; };
+		A10000000000000000001009 /* GlobalShellFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002009 /* GlobalShellFeature */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -69,6 +79,16 @@
 				A10000000000000000001004 /* SearchFeature in Frameworks */,
 				A10000000000000000001005 /* SettingsFeature in Frameworks */,
 				A10000000000000000001C1D /* ClaudeCodeFeature in Frameworks */,
+				A10000000000000000001006 /* WrNavigation in Frameworks */,
+				A10000000000000000001007 /* EditorFeature in Frameworks */,
+				A10000000000000000001008 /* WrTheme in Frameworks */,
+				A10000000000000000001009 /* GlobalShellFeature in Frameworks */,
+				A1000000000000000000100A /* WrPresentations in Frameworks */,
+				A1000000000000000000100B /* DocumentsGraphFeature in Frameworks */,
+				A1000000000000000000100C /* WrDocuments in Frameworks */,
+				A1000000000000000000100D /* WrGenAI in Frameworks */,
+				A1000000000000000000100E /* WideScreenFlow in Frameworks */,
+				A1000000000000000000100F /* CompactFlow in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -135,6 +155,16 @@
 				A10000000000000000002004 /* SearchFeature */,
 				A10000000000000000002005 /* SettingsFeature */,
 				A10000000000000000002C1D /* ClaudeCodeFeature */,
+				A10000000000000000002006 /* WrNavigation */,
+				A10000000000000000002007 /* EditorFeature */,
+				A10000000000000000002008 /* WrTheme */,
+				A10000000000000000002009 /* GlobalShellFeature */,
+				A1000000000000000000200A /* WrPresentations */,
+				A1000000000000000000200B /* DocumentsGraphFeature */,
+				A1000000000000000000200C /* WrDocuments */,
+				A1000000000000000000200D /* WrGenAI */,
+				A1000000000000000000200E /* WideScreenFlow */,
+				A1000000000000000000200F /* CompactFlow */,
 			);
 			productName = iosAppNat;
 			productReference = 762AEF3B306878D000CD91D1 /* Writeopia.app */;
@@ -202,6 +232,7 @@
 			packageReferences = (
 				A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */,
 				A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */,
+				A10000000000000000F10A5E /* XCLocalSwiftPackageReference "Packages/Flows" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 762AEF3C306878D000CD91D1 /* Products */;
@@ -559,6 +590,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/Features;
 		};
+		A10000000000000000F10A5E /* XCLocalSwiftPackageReference "Packages/Flows" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Flows;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -596,6 +631,56 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
 			productName = ClaudeCodeFeature;
+		};
+		A10000000000000000002006 /* WrNavigation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
+			productName = WrNavigation;
+		};
+		A10000000000000000002007 /* EditorFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
+			productName = EditorFeature;
+		};
+		A10000000000000000002008 /* WrTheme */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
+			productName = WrTheme;
+		};
+		A10000000000000000002009 /* GlobalShellFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
+			productName = GlobalShellFeature;
+		};
+		A1000000000000000000200A /* WrPresentations */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
+			productName = WrPresentations;
+		};
+		A1000000000000000000200B /* DocumentsGraphFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
+			productName = DocumentsGraphFeature;
+		};
+		A1000000000000000000200C /* WrDocuments */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
+			productName = WrDocuments;
+		};
+		A1000000000000000000200D /* WrGenAI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
+			productName = WrGenAI;
+		};
+		A1000000000000000000200E /* WideScreenFlow */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000F10A5E /* XCLocalSwiftPackageReference "Packages/Flows" */;
+			productName = WideScreenFlow;
+		};
+		A1000000000000000000200F /* CompactFlow */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000F10A5E /* XCLocalSwiftPackageReference "Packages/Flows" */;
+			productName = CompactFlow;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

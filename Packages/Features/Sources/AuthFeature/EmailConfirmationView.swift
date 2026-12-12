@@ -1,9 +1,9 @@
 import Observation
 import SwiftUI
-import WrData
+import WrAuthCore
 import WrDesign
 import WrNetwork
-import WrSession
+import WrTheme
 
 @Observable
 final class EmailConfirmationViewModel {
@@ -14,12 +14,14 @@ final class EmailConfirmationViewModel {
     private(set) var infoMessage: String?
     private(set) var resendCooldown = 0
 
-    private let session: AppSession
+    private let session: any AuthSession
+    private let dependencies: AuthDependencies
     private var cooldownTask: Task<Void, Never>?
 
-    init(email: String, session: AppSession) {
+    init(email: String, session: any AuthSession, dependencies: AuthDependencies) {
         self.email = email
         self.session = session
+        self.dependencies = dependencies
     }
 
     var canConfirm: Bool { code.count >= 4 && !isLoading }
@@ -32,7 +34,7 @@ final class EmailConfirmationViewModel {
         defer { isLoading = false }
 
         do {
-            switch try await session.authAPI.confirmEmail(email: email, code: code) {
+            switch try await dependencies.authAPI.confirmEmail(email: email, code: code) {
             case .loggedIn(let user):
                 await session.loggedIn(user)
             case .emailNotConfirmed:
@@ -50,7 +52,7 @@ final class EmailConfirmationViewModel {
 
         errorMessage = nil
         do {
-            try await session.authAPI.resendConfirmation(email: email)
+            try await dependencies.authAPI.resendConfirmation(email: email)
             infoMessage = String(localized: "We sent a new code to \(email).")
             startCooldown()
         } catch {
@@ -78,8 +80,8 @@ final class EmailConfirmationViewModel {
 public struct EmailConfirmationView: View {
     @State private var viewModel: EmailConfirmationViewModel
 
-    public init(email: String, session: AppSession) {
-        _viewModel = State(initialValue: EmailConfirmationViewModel(email: email, session: session))
+    public init(email: String, session: any AuthSession, dependencies: AuthDependencies) {
+        _viewModel = State(initialValue: EmailConfirmationViewModel(email: email, session: session, dependencies: dependencies))
     }
 
     @FocusState private var isFocused: Bool

@@ -1,12 +1,12 @@
-import ClaudeCodeFeature
 import Observation
-import SetupFeature
+import WrSetupUI
 import SwiftUI
-import WrData
+import WrAI
 import WrDesign
+import WrLocalAI
 import WrModels
 import WrNetwork
-import WrSession
+import WrTheme
 
 @Observable
 final class AiSettingsViewModel {
@@ -14,10 +14,12 @@ final class AiSettingsViewModel {
     private(set) var isLoading = false
     private(set) var errorMessage: String?
 
-    let session: AppSession
+    let session: any SettingsSession
+    let dependencies: SettingsDependencies
 
-    init(session: AppSession) {
+    init(session: any SettingsSession, dependencies: SettingsDependencies) {
         self.session = session
+        self.dependencies = dependencies
     }
 
     func loadUsage() async {
@@ -27,7 +29,7 @@ final class AiSettingsViewModel {
         defer { isLoading = false }
 
         do {
-            usage = try await session.aiAPI.usage()
+            usage = try await dependencies.aiAPI.usage()
             errorMessage = nil
         } catch {
             errorMessage = error.userMessage
@@ -35,25 +37,27 @@ final class AiSettingsViewModel {
     }
 }
 
-struct AiSettingsView: View {
+struct AiSettingsView<TopSection: View>: View {
     @State private var viewModel: AiSettingsViewModel
     @State private var appleIntelligence = AppleIntelligenceAi.status
     @Environment(\.scenePhase) private var scenePhase
+    private let topSection: TopSection
 
-    init(session: AppSession) {
-        _viewModel = State(initialValue: AiSettingsViewModel(session: session))
+    init(session: any SettingsSession, dependencies: SettingsDependencies, topSection: TopSection) {
+        _viewModel = State(initialValue: AiSettingsViewModel(session: session, dependencies: dependencies))
+        self.topSection = topSection
     }
 
     var body: some View {
-        @Bindable var session = viewModel.session
+        let session = viewModel.session
         WrForm {
-            // First: Claude Code, only on the Mac, which runs its server; nothing on iOS.
-            ClaudeCodeSettingsSection()
+            // First: what the app puts here (Claude Code, only on the Mac, which runs its server).
+            topSection
 
             appleIntelligenceSection
 
             Section {
-                Picker("Run AI with", selection: $session.aiProvider) {
+                Picker("Run AI with", selection: Binding(get: { session.aiProvider }, set: { session.aiProvider = $0 })) {
                     ForEach(viewModel.session.isOnline ? AiProvider.allCases : AiProvider.offlineChoices) { provider in
                         Text(provider.title).tag(provider)
                     }
@@ -66,7 +70,7 @@ struct AiSettingsView: View {
             }
 
             Section {
-                LocalAiConfigView()
+                LocalAiConfigView(config: viewModel.session.localAiConfig)
                     .padding(.vertical, 4)
             } header: {
                 Text("Local AI")

@@ -1,7 +1,7 @@
 import SwiftUI
 import WrDesign
+import WrGenAI
 import WrModels
-import WrSession
 import WriteopiaUI
 
 /// The header pictures of the workspace, drawn with the AI for the documents, each with a button
@@ -9,9 +9,11 @@ import WriteopiaUI
 struct HeaderImagesSettingsView: View {
     @State private var model: HeaderImagesSettingsModel
     @State private var toDelete: HeaderImage?
+    private let session: any SettingsSession
 
-    init(session: AppSession) {
-        _model = State(initialValue: HeaderImagesSettingsModel(source: session.headerImages))
+    init(session: any SettingsSession, headerImages: HeaderImagesAPI?) {
+        self.session = session
+        _model = State(initialValue: HeaderImagesSettingsModel(source: headerImages))
     }
 
     var body: some View {
@@ -21,7 +23,8 @@ struct HeaderImagesSettingsView: View {
             } else {
                 OfflineNotice(
                     title: "Header images need an account",
-                    message: "Header images live in the cloud. Sign in to an online workspace to manage them."
+                    message: "Header images live in the cloud. Sign in to an online workspace to manage them.",
+                    signIn: { session.signIn() }
                 )
             }
         }
