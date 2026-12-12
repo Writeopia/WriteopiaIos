@@ -618,7 +618,9 @@ public final class SyncedDocumentsRepository: DocumentsRepository, DocumentSynci
             lastSyncTimestamp: lastSyncTimestamp,
             requestTimestamp: requestTimestamp,
             changes: changes.map { SyncAPI.StepChange(storyStep: $0, position: $0.position) },
-            deletions: deletions
+            deletions: deletions,
+            // A document just made here may not be on the backend yet: this puts it in its folder.
+            document: document
         )
 
         // The document is in sync up to the state that was sent.
