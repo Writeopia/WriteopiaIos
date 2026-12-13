@@ -305,6 +305,17 @@ public struct NoteEditorView: View {
             Button("Link to page as card") { Task { await viewModel.linkSelectionToNewPage(asCard: true) } }
                 .keyboardShortcut("l", modifiers: [.command, .shift])
                 .disabled(!canEdit || !manager.hasSelectedLines)
+            // Cmd+C and Cmd+X copy and cut the selected lines wherever the keyboard focus is,
+            // also when no line has it (after a selection with the box or the side handle);
+            // without a selection they reach the text as usual.
+            Button("Copy lines") { viewModel.copySelectedLines(to: SystemLinePasteboard()) }
+                .keyboardShortcut("c", modifiers: .command)
+                .disabled(!viewModel.hasLoaded || !manager.hasSelectedLines || aiCommandFocused)
+            Button("Cut lines") {
+                withAnimation(.snappy) { viewModel.cutSelectedLines(to: SystemLinePasteboard()) }
+            }
+            .keyboardShortcut("x", modifiers: .command)
+            .disabled(!canEdit || !manager.hasSelectedLines || aiCommandFocused)
             // Backspace and Delete remove the selected lines wherever the keyboard focus is,
             // except in the AI command field, where they edit the command; without a selection
             // they reach the text as usual.
