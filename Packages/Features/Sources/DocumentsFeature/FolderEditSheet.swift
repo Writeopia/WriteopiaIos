@@ -49,7 +49,7 @@ struct FolderEditSheet: View {
                         .font(.system(size: 17, weight: .medium))
                         .frame(width: 34, height: 34)
                         .background(
-                            (FolderIcons.color(for: tint) ?? WrColors.accent).opacity(0.14),
+                            (FolderIcons.color(for: tint) ?? WrTheme.Colors.accent).opacity(0.14),
                             in: RoundedRectangle(cornerRadius: 9, style: .continuous)
                         )
                     TextField("Folder name", text: $title)
@@ -78,13 +78,13 @@ struct FolderEditSheet: View {
                     .padding(8)
                 }
                 .frame(height: 176)
-                .background(WrColors.tertiaryFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(WrTheme.Colors.bgHover, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
 
             Spacer(minLength: 0)
         }
         .padding(20)
-        .background(WrColors.background)
+        .background(WrTheme.Colors.bgApp)
         .navigationTitle(isNew ? "New folder" : "Edit folder")
         .toolbar { toolbarButtons }
         .onAppear {
@@ -128,7 +128,7 @@ struct FolderEditSheet: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(WrColors.background)
+        .background(WrTheme.Colors.bgApp)
         .navigationTitle(isNew ? "New folder" : "Edit folder")
         .toolbarTitleDisplayMode(.inline)
         .toolbar { toolbarButtons }
@@ -169,15 +169,15 @@ struct FolderEditSheet: View {
             tint = value
         } label: {
             Circle()
-                .fill(FolderIcons.color(for: value) ?? WrColors.accent)
+                .fill(FolderIcons.color(for: value) ?? WrTheme.Colors.accent)
                 .frame(width: 26, height: 26)
                 .overlay {
-                    Circle().strokeBorder(WrColors.divider, lineWidth: 1)
+                    Circle().strokeBorder(WrTheme.Colors.borderDefault, lineWidth: 1)
                 }
                 .padding(3)
                 .overlay {
                     if isSelected {
-                        Circle().strokeBorder(WrColors.textLight, lineWidth: 2)
+                        Circle().strokeBorder(WrTheme.Colors.textSecondary, lineWidth: 2)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -194,10 +194,10 @@ struct FolderEditSheet: View {
         } label: {
             Image(systemName: symbol)
                 .font(.title3)
-                .foregroundStyle(FolderIcons.color(for: tint) ?? WrColors.accent)
+                .foregroundStyle(FolderIcons.color(for: tint) ?? WrTheme.Colors.accent)
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .background(
-                    isSelected ? WrColors.accent.opacity(0.15) : .clear,
+                    isSelected ? WrTheme.Colors.accent.opacity(0.15) : .clear,
                     in: RoundedRectangle(cornerRadius: 10)
                 )
                 .contentShape(RoundedRectangle(cornerRadius: 10))

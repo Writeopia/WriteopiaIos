@@ -23,7 +23,7 @@ struct BlockStyle {
     init(kind: BlockKind) {
         switch kind {
         case .code:
-            background = WrColors.secondaryFill
+            background = WrTheme.Colors.bgPressed
             border = nil
             accent = nil
             cornerRadius = 8
@@ -31,17 +31,17 @@ struct BlockStyle {
             trailing = 10
             vertical = 8
         case .box:
-            background = WrColors.accent.opacity(0.12)
-            border = WrColors.accent.opacity(0.35)
+            background = WrTheme.Colors.accent.opacity(0.12)
+            border = WrTheme.Colors.accent.opacity(0.35)
             accent = nil
             cornerRadius = 10
             leading = 10
             trailing = 10
             vertical = 10
         case .card:
-            background = WrColors.secondaryBackground
-            border = WrColors.divider
-            accent = WrColors.accent
+            background = WrTheme.Colors.bgSubtle
+            border = WrTheme.Colors.borderDefault
+            accent = WrTheme.Colors.accent
             cornerRadius = 12
             // Room for the accent line before the text.
             leading = 24

@@ -63,20 +63,20 @@ struct ItemCard: View {
             }
         }
         .background(
-            isDropTarget || isSelected ? WrColors.accent.opacity(0.15) : WrColors.surface,
+            isDropTarget || isSelected ? WrTheme.Colors.accent.opacity(0.15) : WrTheme.Colors.bgRaised,
             in: RoundedRectangle(cornerRadius: cornerRadius)
         )
         .overlay {
             RoundedRectangle(cornerRadius: cornerRadius)
                 .strokeBorder(
-                    isDropTarget || isSelected ? WrColors.accent : WrColors.divider,
+                    isDropTarget || isSelected ? WrTheme.Colors.accent : WrTheme.Colors.borderDefault,
                     lineWidth: isDropTarget || isSelected ? 2 : 1
                 )
         }
         .overlay(alignment: style == .row ? .trailing : .topTrailing) {
             if isSelected {
                 Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(WrColors.accent)
+                    .foregroundStyle(WrTheme.Colors.accent)
                     .padding(style == .row ? 12 : 8)
                     .transition(.scale.combined(with: .opacity))
             }
@@ -99,7 +99,7 @@ struct ItemCard: View {
                         // A soft fade under the title keeps it readable on any picture.
                         .overlay {
                             LinearGradient(
-                                colors: [.clear, WrColors.background.opacity(0.75)],
+                                colors: [.clear, WrTheme.Colors.bgApp.opacity(0.75)],
                                 startPoint: .center,
                                 endPoint: .bottom
                             )
@@ -124,7 +124,7 @@ struct ItemCard: View {
                 if let preview, !preview.isEmpty {
                     Text(preview)
                         .font(.caption)
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                         .lineLimit(style == .staggered ? 10 : 3)
                         .multilineTextAlignment(.leading)
                 }
@@ -135,7 +135,7 @@ struct ItemCard: View {
 
                 footer
                     .font(.caption2)
-                    .foregroundStyle(WrColors.textLighter)
+                    .foregroundStyle(WrTheme.Colors.textTertiary)
             }
             .padding(CardSize.padding)
         }
@@ -166,7 +166,7 @@ struct ItemCard: View {
     private var titleText: some View {
         Text(title)
             .font(.headline)
-            .foregroundStyle(WrColors.textLight)
+            .foregroundStyle(WrTheme.Colors.textSecondary)
             .lineLimit(style == .staggered ? 4 : 2)
             .multilineTextAlignment(.leading)
     }
@@ -191,7 +191,7 @@ struct ItemCard: View {
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(WrColors.textLighter)
+                    .foregroundStyle(WrTheme.Colors.textTertiary)
                     .frame(width: 28, height: 24)
                     .contentShape(RoundedRectangle(cornerRadius: 8))
             }
@@ -215,7 +215,7 @@ struct ItemCard: View {
             Button(action: onFolderEdit) {
                 Image(systemName: "ellipsis")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(WrColors.textLighter)
+                    .foregroundStyle(WrTheme.Colors.textTertiary)
                     .frame(width: 28, height: 24)
                     .contentShape(RoundedRectangle(cornerRadius: 8))
             }
@@ -243,7 +243,7 @@ struct ItemCard: View {
         if needsSync {
             Image(systemName: "icloud.and.arrow.up")
                 .font(.caption)
-                .foregroundStyle(WrColors.textLighter)
+                .foregroundStyle(WrTheme.Colors.textTertiary)
                 .accessibilityLabel("Not synced")
         }
     }
@@ -258,7 +258,7 @@ struct ItemCard: View {
                 HStack(spacing: 6) {
                     Text(title)
                         .font(.body.weight(.medium))
-                        .foregroundStyle(WrColors.textLight)
+                        .foregroundStyle(WrTheme.Colors.textSecondary)
                         .lineLimit(1)
                     favoriteStar
                     syncIndicator
@@ -266,7 +266,7 @@ struct ItemCard: View {
                 if let preview, !preview.isEmpty {
                     Text(preview)
                         .font(.subheadline)
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                         .lineLimit(1)
                 }
             }
@@ -275,7 +275,7 @@ struct ItemCard: View {
 
             footer
                 .font(.caption)
-                .foregroundStyle(WrColors.textLighter)
+                .foregroundStyle(WrTheme.Colors.textTertiary)
                 .opacity(isSelected ? 0 : 1)
 
             editButton
@@ -298,7 +298,7 @@ struct ItemCard: View {
             DocumentIconImage(icon: document.icon)
         case .presentation:
             Image(systemName: "play.rectangle.fill")
-                .foregroundStyle(WrColors.accent)
+                .foregroundStyle(WrTheme.Colors.accent)
         }
     }
 
@@ -474,7 +474,7 @@ public struct DocumentRow: View {
                 HStack {
                     Text(document.displayTitle)
                         .font(.body.weight(.medium))
-                        .foregroundStyle(WrColors.textLight)
+                        .foregroundStyle(WrTheme.Colors.textSecondary)
                         .lineLimit(1)
                     if document.isFavorite {
                         Image(systemName: "star.fill")
@@ -486,19 +486,19 @@ public struct DocumentRow: View {
                 if !document.preview.isEmpty {
                     Text(document.preview)
                         .font(.subheadline)
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                         .lineLimit(2)
                 }
 
                 if document.lastUpdatedAt > 0 {
                     Text(document.lastUpdatedDate, format: .relative(presentation: .named))
                         .font(.caption)
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                 }
             }
         } icon: {
             Image(systemName: "doc.text")
-                .foregroundStyle(WrColors.textLighter)
+                .foregroundStyle(WrTheme.Colors.textTertiary)
         }
     }
 }

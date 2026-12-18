@@ -91,7 +91,7 @@ private struct FolderPickerLevel: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
         }
-        .background(WrColors.background)
+        .background(WrTheme.Colors.bgApp)
         .overlay {
             WrStateOverlay(
                 isLoading: isLoading,
@@ -120,7 +120,7 @@ private struct FolderPickerLevel: View {
             }
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.roundedRectangle(radius: 10))
-            .tint(WrColors.accent)
+            .tint(WrTheme.Colors.accent)
             .disabled(isCurrentParent)
             .padding()
             .background(.bar)
@@ -134,9 +134,9 @@ private struct FolderPickerLevel: View {
         HStack(spacing: 12) {
             Image(systemName: isRoot ? "house.fill" : "folder.fill")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(WrColors.accent)
+                .foregroundStyle(WrTheme.Colors.accent)
                 .frame(width: 34, height: 34)
-                .background(WrColors.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .background(WrTheme.Colors.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.headline)
@@ -175,7 +175,7 @@ private struct FolderPickerRow: View {
     let folder: Folder
     let isCurrentParent: Bool
 
-    private var tint: Color { MenuIcons.color(for: folder.icon?.tint) ?? WrColors.accent }
+    private var tint: Color { MenuIcons.color(for: folder.icon?.tint) ?? WrTheme.Colors.accent }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -186,7 +186,7 @@ private struct FolderPickerRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(folder.displayTitle)
                     .font(.body.weight(.medium))
-                    .foregroundStyle(WrColors.textLight)
+                    .foregroundStyle(WrTheme.Colors.textSecondary)
                     .lineLimit(1)
                 if isCurrentParent {
                     Text("The items are here")
@@ -213,7 +213,7 @@ private struct FolderPickerRowStyle: ButtonStyle {
         configuration.label
             .background(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(configuration.isPressed ? WrColors.secondaryFill : isHovered ? WrColors.tertiaryFill : Color.clear)
+                    .fill(configuration.isPressed ? WrTheme.Colors.bgPressed : isHovered ? WrTheme.Colors.bgHover : Color.clear)
             )
             .onHover { isHovered = $0 }
             .animation(.easeOut(duration: 0.12), value: isHovered)

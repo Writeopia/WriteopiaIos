@@ -42,7 +42,7 @@ private struct AiTasksBadge: View {
                 Text("\(total)").font(.callout.monospacedDigit())
             }
         }
-        .foregroundStyle(WrColors.textLight)
+        .foregroundStyle(WrTheme.Colors.textSecondary)
     }
 }
 
@@ -63,7 +63,7 @@ private struct AiTasksList: View {
             if tasks.tasks.isEmpty {
                 Text("Nothing is running.")
                     .font(.callout)
-                    .foregroundStyle(WrColors.textLighter)
+                    .foregroundStyle(WrTheme.Colors.textTertiary)
             }
             ForEach(tasks.tasks) { task in
                 AiTaskRow(task: task) { tasks.cancel(task.id) }
@@ -71,7 +71,7 @@ private struct AiTasksList: View {
         }
         .padding()
         .frame(minWidth: 300, maxWidth: 380, alignment: .leading)
-        .background(WrColors.background)
+        .background(WrTheme.Colors.bgApp)
     }
 }
 
@@ -85,10 +85,10 @@ private struct AiTaskRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(task.description)
                     .font(.callout)
-                    .foregroundStyle(WrColors.textLight)
+                    .foregroundStyle(WrTheme.Colors.textSecondary)
                 Text(statusText)
                     .font(.caption)
-                    .foregroundStyle(task.status == .failed ? .red : WrColors.textLighter)
+                    .foregroundStyle(task.status == .failed ? .red : WrTheme.Colors.textTertiary)
             }
             Spacer(minLength: 0)
             if task.status.isActive {
@@ -124,7 +124,7 @@ private struct AiTaskStatusIcon: View {
         case .failed:
             Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red)
         case .cancelled:
-            Image(systemName: "minus.circle").foregroundStyle(WrColors.textLighter)
+            Image(systemName: "minus.circle").foregroundStyle(WrTheme.Colors.textTertiary)
         }
     }
 }

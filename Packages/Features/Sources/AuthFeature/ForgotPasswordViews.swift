@@ -100,7 +100,7 @@ struct ForgotPasswordEmailView: View {
             subtitle: Text("Enter the email of your account and we'll send you a code.")
         ) {
             AuthField("Email") {
-                WrTextField("Email", text: $viewModel.email, systemImage: "envelope", kind: .email)
+                WrTextField("Email", text: $viewModel.email, kind: .email)
                     .focused($isFocused)
                     .submitLabel(.send)
                     .onSubmit(sendCode)
@@ -138,7 +138,7 @@ struct ForgotPasswordCodeView: View {
             subtitle: Text("If \(viewModel.email) has an account, we sent a code to it.")
         ) {
             AuthField("Code") {
-                WrTextField("Code", text: $viewModel.code, systemImage: "number", kind: .code)
+                WrTextField("Code", text: $viewModel.code, kind: .code)
                     .focused($isFocused)
                     .submitLabel(.continue)
                     .onSubmit(verify)
@@ -192,7 +192,7 @@ struct ForgotPasswordNewPasswordView: View {
                 done
             } else {
                 AuthField("New password") {
-                    WrTextField("New password", text: $viewModel.password, systemImage: "lock", kind: .newPassword)
+                    WrTextField("New password", text: $viewModel.password, kind: .newPassword)
                         .focused($focusedField, equals: .password)
                         .submitLabel(.next)
                         .onSubmit { focusedField = .repeatPassword }
@@ -201,7 +201,7 @@ struct ForgotPasswordNewPasswordView: View {
                 PasswordStrengthView(validation: viewModel.passwordValidation)
 
                 AuthField("Repeat password") {
-                    WrTextField("Repeat password", text: $viewModel.repeatPassword, systemImage: "lock.rotation", kind: .newPassword)
+                    WrTextField("Repeat password", text: $viewModel.repeatPassword, kind: .newPassword)
                         .focused($focusedField, equals: .repeatPassword)
                         .submitLabel(.done)
                         .onSubmit(reset)

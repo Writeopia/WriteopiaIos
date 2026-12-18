@@ -3,7 +3,7 @@ import SwiftUI
 import WrDesign
 import WrTheme
 
-/// Second setup step of the private space, on the v4 design: the folder in the computer where
+/// Second setup step of the private space: the folder in the computer where
 /// the workspace is kept, like `LocalFolderSetupScreen` of the desktop app.
 public struct LocalFolderSetupView: View {
     private let session: any AuthSession

@@ -95,7 +95,7 @@ struct ImageDrawer: View {
                 default:
                     ProgressView()
                         .frame(maxWidth: .infinity, minHeight: 160)
-                        .background(WrColors.secondaryFill)
+                        .background(WrTheme.Colors.bgPressed)
                 }
             }
         } else {
@@ -108,6 +108,6 @@ struct ImageDrawer: View {
         Label("Image not available", systemImage: "photo")
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, minHeight: 120)
-            .background(WrColors.secondaryFill)
+            .background(WrTheme.Colors.bgPressed)
     }
 }

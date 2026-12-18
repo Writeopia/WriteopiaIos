@@ -168,8 +168,8 @@ private struct DragSelectionContainer: ViewModifier {
                 if let rect = selection.rect {
                     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
                     shape
-                        .fill(WrColors.accent.opacity(0.2))
-                        .overlay(shape.strokeBorder(WrColors.accent, lineWidth: 1))
+                        .fill(WrTheme.Colors.accent.opacity(0.2))
+                        .overlay(shape.strokeBorder(WrTheme.Colors.accent, lineWidth: 1))
                         .frame(width: rect.width, height: rect.height)
                         .position(x: rect.midX, y: rect.midY)
                         .allowsHitTesting(false)

@@ -23,10 +23,10 @@ public struct DrawingPreview: View {
         Button(action: onTap) {
             content
                 .frame(maxWidth: .infinity)
-                .background(WrColors.systemBackground, in: RoundedRectangle(cornerRadius: 12))
+                .background(WrTheme.Colors.bgCanvas, in: RoundedRectangle(cornerRadius: 12))
                 .overlay {
                     RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(WrColors.divider)
+                        .strokeBorder(WrTheme.Colors.borderDefault)
                 }
                 .contentShape(RoundedRectangle(cornerRadius: 12))
         }
@@ -34,7 +34,7 @@ public struct DrawingPreview: View {
         .overlay {
             if isConverting {
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(WrColors.systemBackground.opacity(0.6))
+                    .fill(WrTheme.Colors.bgCanvas.opacity(0.6))
                     .overlay { ProgressView() }
             }
         }
@@ -74,7 +74,7 @@ public struct DrawingPreview: View {
                     StrokeRenderer.draw(
                         drawing.strokes,
                         in: &context,
-                        background: WrColors.systemBackground,
+                        background: WrTheme.Colors.bgCanvas,
                         transform: transform,
                         scale: scale
                     )

@@ -199,7 +199,7 @@ public struct ChooseWorkspaceView: View {
     }
 }
 
-/// One workspace of the list, the v4 `WorkspaceRow`. The one used last is marked.
+/// One workspace of the list, the `WorkspaceRow` of Figma. The one used last is marked.
 struct WorkspaceRow: View {
     let workspace: Workspace
     let isSelected: Bool

@@ -3,7 +3,7 @@ import WrTheme
 
 // MARK: - Feedback
 
-/// `v4/Pill`: a status with a dot.
+/// `Pill`: a status with a dot.
 public struct WrPill: View {
     public enum Kind: Sendable {
         case success
@@ -67,7 +67,7 @@ public struct WrPill: View {
     }
 }
 
-/// `v4/Radio`: the control only. The row around it handles the tap.
+/// `Radio`: the control only. The row around it handles the tap.
 public struct WrRadio: View {
     private let isOn: Bool
     @Environment(\.isEnabled) private var isEnabled
@@ -89,7 +89,7 @@ public struct WrRadio: View {
     }
 }
 
-/// `v4/Spinner`.
+/// `Spinner`.
 public struct WrSpinner: View {
     private let size: CGFloat
     private let tint: Color
@@ -120,7 +120,7 @@ public struct WrSpinner: View {
     }
 }
 
-/// `v4/ProgressBar`. `value` is 0...1; nil while the total isn't known yet.
+/// `ProgressBar`. `value` is 0...1; nil while the total isn't known yet.
 public struct WrProgressBar: View {
     private let value: Double?
 
@@ -145,7 +145,7 @@ public struct WrProgressBar: View {
     }
 }
 
-/// `v4/StatusBanner`: something is happening elsewhere, wait here.
+/// `StatusBanner`: something is happening elsewhere, wait here.
 public struct WrStatusBanner: View {
     private let title: LocalizedStringKey
 

@@ -235,7 +235,7 @@ struct SearchDocumentRow: View {
                 HStack {
                     Text(document.displayTitle)
                         .font(.body.weight(.medium))
-                        .foregroundStyle(WrColors.textLight)
+                        .foregroundStyle(WrTheme.Colors.textSecondary)
                         .lineLimit(1)
                     if document.isFavorite {
                         Image(systemName: "star.fill")
@@ -247,24 +247,24 @@ struct SearchDocumentRow: View {
                 if let snippet {
                     Text(highlighted(terms.snippet(of: snippet)))
                         .font(.subheadline)
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                         .lineLimit(1)
                 } else if !document.preview.isEmpty {
                     Text(document.preview)
                         .font(.subheadline)
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                         .lineLimit(2)
                 }
 
                 if document.lastUpdatedAt > 0 {
                     Text(document.lastUpdatedDate, format: .relative(presentation: .named))
                         .font(.caption)
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                 }
             }
         } icon: {
             Image(systemName: "doc.text")
-                .foregroundStyle(WrColors.textLighter)
+                .foregroundStyle(WrTheme.Colors.textTertiary)
         }
     }
 
@@ -274,7 +274,7 @@ struct SearchDocumentRow: View {
         for range in terms.ranges(in: text) {
             guard let bounds = Range(range, in: attributed) else { continue }
             attributed[bounds].font = .subheadline.weight(.bold)
-            attributed[bounds].foregroundColor = WrColors.textLight
+            attributed[bounds].foregroundColor = WrTheme.Colors.textSecondary
         }
         return attributed
     }

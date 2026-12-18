@@ -178,7 +178,7 @@ struct AccountSettingsView: View {
         }
 
         Section {
-            WrSheetRow("Sign in", systemImage: "person.crop.circle.badge.checkmark", tint: WrColors.accent) {
+            WrSheetRow("Sign in", systemImage: "person.crop.circle.badge.checkmark", tint: WrTheme.Colors.accent) {
                 session.signIn()
             }
             .accessibilityIdentifier("account.signIn")
@@ -282,11 +282,11 @@ struct PlanBadge: View {
             let isPremium = user?.isPremium == true
             Label(plan, systemImage: isPremium ? "crown.fill" : "person")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isPremium ? WrColors.accent : .secondary)
+                .foregroundStyle(isPremium ? WrTheme.Colors.accent : .secondary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
                 .background(
-                    (isPremium ? WrColors.accent.opacity(0.15) : Color.secondary.opacity(0.12)),
+                    (isPremium ? WrTheme.Colors.accent.opacity(0.15) : Color.secondary.opacity(0.12)),
                     in: Capsule()
                 )
         } else {

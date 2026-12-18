@@ -17,7 +17,7 @@ public struct LocalAiConfigView: View {
     /// - Parameters:
     ///   - config: the local AI of the private space, where the choices are kept.
     ///   - showsSummary: the status row and "Auto configure". Off when the screen shows them
-    ///     itself, like the v4 setup, which keeps only the manual configuration here.
+    ///     itself, like the first-run setup, which keeps only the manual configuration here.
     ///   - presentsWizard: presents the "Auto configure" sheet. Off when the screen presents it.
     ///   - isCollapsible: the manual fields sit in their own "Manual configuration" group. Off
     ///     when the screen already puts them in one, so there is a single group.
@@ -44,7 +44,7 @@ public struct LocalAiConfigView: View {
                     Label("Auto configure", systemImage: "wand.and.stars")
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(WrColors.accent)
+                .tint(WrTheme.Colors.accent)
                 // One download at a time: the wizard would start a second one.
                 .disabled(config.wizard != .closed || config.isDownloading)
                 .accessibilityIdentifier("localAi.autoConfigure")
@@ -66,10 +66,10 @@ public struct LocalAiConfigView: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("localAi.manual")
                 }
-                .foregroundStyle(WrColors.textLight)
+                .foregroundStyle(WrTheme.Colors.textSecondary)
             } else {
                 manualFields
-                    .foregroundStyle(WrColors.textLight)
+                    .foregroundStyle(WrTheme.Colors.textSecondary)
             }
         }
         .onAppear {
@@ -95,17 +95,17 @@ public struct LocalAiConfigView: View {
     private var statusRow: some View {
         HStack(spacing: 10) {
             Image(systemName: config.isConfigured ? "checkmark.circle.fill" : "xmark.circle")
-                .foregroundStyle(config.isConfigured ? .green : WrColors.textLighter)
+                .foregroundStyle(config.isConfigured ? .green : WrTheme.Colors.textTertiary)
             Text(config.isConfigured ? "AI configured" : "AI not configured")
                 .font(.headline)
-                .foregroundStyle(WrColors.textLight)
+                .foregroundStyle(WrTheme.Colors.textSecondary)
             if let model = config.selectedModel, config.isConfigured {
                 Text(model)
                     .font(.caption.monospaced())
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(WrColors.divider.opacity(0.5), in: Capsule())
-                    .foregroundStyle(WrColors.textLighter)
+                    .background(WrTheme.Colors.borderDefault.opacity(0.5), in: Capsule())
+                    .foregroundStyle(WrTheme.Colors.textTertiary)
             }
         }
         .accessibilityIdentifier("localAi.status")
@@ -115,7 +115,7 @@ public struct LocalAiConfigView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("URL")
                 .font(.subheadline.weight(.semibold))
-            WrTextField("http://localhost:11434", text: $urlText, systemImage: "network")
+            WrTextField("http://localhost:11434", text: $urlText)
                 .onChange(of: urlText) { _, text in config.changeURL(text) }
                 .accessibilityIdentifier("localAi.url")
         }
@@ -136,7 +136,7 @@ public struct LocalAiConfigView: View {
             case .loaded(let models):
                 if models.isEmpty {
                     Text("No models found")
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                 } else {
                     ForEach(models, id: \.self) { model in
                         modelRow(model)
@@ -150,10 +150,10 @@ public struct LocalAiConfigView: View {
                         .foregroundStyle(.red)
                     Text(message)
                         .font(.footnote)
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                     Text("Checking again automatically.")
                         .font(.footnote)
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                     Link(destination: URL(string: "https://ollama.com")!) {
                         Label("Get Ollama", systemImage: "arrow.up.right")
                     }
@@ -181,9 +181,9 @@ public struct LocalAiConfigView: View {
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
-                        .foregroundStyle(isSelected ? WrColors.accent : WrColors.textLighter)
+                        .foregroundStyle(isSelected ? WrTheme.Colors.accent : WrTheme.Colors.textTertiary)
                     Text(model)
-                        .foregroundStyle(WrColors.textLight)
+                        .foregroundStyle(WrTheme.Colors.textSecondary)
                     Spacer()
                 }
                 .contentShape(Rectangle())
@@ -200,7 +200,7 @@ public struct LocalAiConfigView: View {
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 10)
-        .background(isSelected ? WrColors.accent.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 8))
+        .background(isSelected ? WrTheme.Colors.accent.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 8))
         .accessibilityIdentifier("localAi.model.\(model)")
     }
 
@@ -213,7 +213,7 @@ public struct LocalAiConfigView: View {
             HStack(spacing: 8) {
                 Text("Suggestions:")
                     .font(.footnote)
-                    .foregroundStyle(WrColors.textLighter)
+                    .foregroundStyle(WrTheme.Colors.textTertiary)
                 ForEach(LocalAiConfigController.suggestedModels, id: \.self) { model in
                     Button(model) { modelToDownload = model }
                         .buttonStyle(.bordered)
@@ -222,7 +222,7 @@ public struct LocalAiConfigView: View {
             }
 
             HStack(spacing: 8) {
-                WrTextField("Write your AI model", text: $modelToDownload, systemImage: "shippingbox")
+                WrTextField("Write your AI model", text: $modelToDownload)
                     .onSubmit(startDownload)
                 Button(action: startDownload) {
                     Image(systemName: "arrow.down.circle")
@@ -256,10 +256,10 @@ public struct LocalAiConfigView: View {
                     Spacer()
                     Text(progressInfo(progress))
                         .font(.footnote.monospacedDigit())
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                 }
                 ProgressView(value: progress.fraction ?? 0)
-                    .tint(WrColors.accent)
+                    .tint(WrTheme.Colors.accent)
             }
         case .failed(let message):
             Text("Error when downloading model. \(message)")
@@ -280,7 +280,7 @@ public struct LocalAiConfigView: View {
     }
 }
 
-/// "Auto configure", on the v4 design: detects the local AI and proposes a model per size,
+/// "Auto configure": detects the local AI and proposes a model per size,
 /// like `LocalAiWizardDialog` of the Compose app.
 struct LocalAiWizardSheet: View {
     let controller: LocalAiConfigController
@@ -320,7 +320,6 @@ struct LocalAiWizardSheet: View {
         .padding(WrTheme.Space.s300)
         .frame(width: WrTheme.Size.dialogMd, alignment: .topLeading)
         .background(WrTheme.Colors.bgRaised)
-        .wrV4()
     }
 
     /// The choices of the wizard. While the chosen model downloads they stay shown, locked,

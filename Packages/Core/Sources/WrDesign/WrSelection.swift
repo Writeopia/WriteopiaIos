@@ -3,7 +3,7 @@ import WrTheme
 
 // MARK: - Selection
 
-/// `v4/OptionCard`: one choice of a group, with an icon, a status and an optional action.
+/// `OptionCard`: one choice of a group, with an icon, a status and an optional action.
 public struct WrOptionCard<Action: View>: View {
     public enum IconStyle: Sendable {
         case neutral
@@ -108,7 +108,7 @@ public struct WrOptionCard<Action: View>: View {
     }
 }
 
-/// `v4/TierCard`: one model size in "Configure local AI".
+/// `TierCard`: one model size in "Configure local AI".
 public struct WrTierCard: View {
     private let title: LocalizedStringKey
     private let description: LocalizedStringKey
@@ -172,7 +172,7 @@ public struct WrTierCard: View {
     }
 }
 
-/// `v4/ProviderRow`: a local AI provider, detected or not.
+/// `ProviderRow`: a local AI provider, detected or not.
 public struct WrProviderRow<Trailing: View>: View {
     private let name: String
     private let isSelected: Bool
@@ -223,7 +223,7 @@ public struct WrProviderRow<Trailing: View>: View {
     }
 }
 
-/// `v4/WorkspaceRow`.
+/// `WorkspaceRow`.
 public struct WrWorkspaceRow: View {
     private let name: String
     private let meta: Text
@@ -273,7 +273,7 @@ public struct WrWorkspaceRow: View {
     }
 }
 
-/// `v4/EmptyState`.
+/// `EmptyState`.
 public struct WrEmptyState<Actions: View>: View {
     private let systemImage: String
     private let title: LocalizedStringKey

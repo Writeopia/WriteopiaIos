@@ -30,7 +30,7 @@ struct AiCommandField: View {
                     .padding(6)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(trimmed.isEmpty ? Color.secondary : WrColors.accent)
+            .foregroundStyle(trimmed.isEmpty ? Color.secondary : WrTheme.Colors.accent)
             .disabled(trimmed.isEmpty)
             .accessibilityLabel("Run")
             .accessibilityIdentifier("ai.run")

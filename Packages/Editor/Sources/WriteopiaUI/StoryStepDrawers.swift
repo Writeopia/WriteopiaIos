@@ -411,7 +411,7 @@ struct HeaderColorPicker: View {
         } label: {
             shape
                 .fill(argb.map { Color(argb: $0) } ?? Color.clear)
-                .overlay(shape.strokeBorder(isSelected ? WrColors.accent : WrColors.divider, lineWidth: isSelected ? 2 : 1))
+                .overlay(shape.strokeBorder(isSelected ? WrTheme.Colors.accent : WrTheme.Colors.borderDefault, lineWidth: isSelected ? 2 : 1))
                 .overlay {
                     if argb == nil {
                         Image(systemName: "slash.circle")
@@ -477,7 +477,7 @@ struct HeaderImagesSection: View {
             HeaderImageView(url: URL(string: url))
                 .frame(width: Self.tileSize.width, height: Self.tileSize.height)
                 .clipShape(shape)
-                .overlay(shape.strokeBorder(isSelected ? WrColors.accent : WrColors.divider, lineWidth: isSelected ? 2 : 1))
+                .overlay(shape.strokeBorder(isSelected ? WrTheme.Colors.accent : WrTheme.Colors.borderDefault, lineWidth: isSelected ? 2 : 1))
                 .contentShape(shape)
         }
         .buttonStyle(.plain)
@@ -489,7 +489,7 @@ struct HeaderImagesSection: View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(WrColors.secondaryFill)
+                    .fill(WrTheme.Colors.bgPressed)
 
                 switch model.generation {
                 case .candidate(let url):
@@ -564,8 +564,8 @@ struct HeaderImageGenerateBar: View {
                 .lineLimit(3...6)
                 .textFieldStyle(.plain)
                 .padding(10)
-                .background(WrColors.secondaryFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(WrColors.divider))
+                .background(WrTheme.Colors.bgPressed, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(WrTheme.Colors.borderDefault))
                 .disabled(model.isGenerating)
                 .accessibilityIdentifier("editor.header.imageInstructions")
 
@@ -613,10 +613,10 @@ public struct HeaderImageView: View {
                         .resizable()
                         .scaledToFill()
                 } else if failed {
-                    WrColors.secondaryFill
+                    WrTheme.Colors.bgPressed
                         .overlay(Image(systemName: "photo").foregroundStyle(.secondary))
                 } else {
-                    WrColors.secondaryFill
+                    WrTheme.Colors.bgPressed
                 }
             }
             .clipped()
@@ -656,7 +656,7 @@ struct CodeBlockDrawer: View {
                 .frame(width: 24, alignment: .trailing)
                 .frame(height: TextStyles.lineHeight(of: TextStyles.baseFont(for: step, family: manager.fontFamily)))
             Rectangle()
-                .fill(WrColors.divider)
+                .fill(WrTheme.Colors.borderDefault)
                 .frame(width: 1)
             StepTextView(step: step, manager: manager)
                 // Next to the gutter the Mac text view would keep its fallback width, so it takes
@@ -676,7 +676,7 @@ struct CheckItemDrawer: View {
                 manager.onCheckedChange(stepId: step.id, checked: !(step.checked ?? false))
             } label: {
                 Image(systemName: step.checked == true ? "checkmark.square.fill" : "square")
-                    .foregroundStyle(step.checked == true ? WrColors.accent : Color.secondary)
+                    .foregroundStyle(step.checked == true ? WrTheme.Colors.accent : Color.secondary)
                     .imageScale(.large)
             }
             .buttonStyle(.plain)
@@ -721,7 +721,7 @@ struct AiAnswerDrawer: View {
             HStack(spacing: 4) {
                 Label("AI generated", systemImage: "sparkles")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(WrColors.accent)
+                    .foregroundStyle(WrTheme.Colors.accent)
                 Spacer()
                 if !isStreaming {
                     actions
@@ -730,11 +730,11 @@ struct AiAnswerDrawer: View {
             StepTextView(step: step, manager: manager)
         }
         .padding(14)
-        .background(WrColors.secondaryBackground, in: RoundedRectangle(cornerRadius: 12))
+        .background(WrTheme.Colors.bgSubtle, in: RoundedRectangle(cornerRadius: 12))
         // A tinted edge marks where the answer starts and ends, whatever the background.
         .overlay {
             RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(WrColors.accent.opacity(0.35), lineWidth: 1)
+                .strokeBorder(WrTheme.Colors.accent.opacity(0.35), lineWidth: 1)
         }
         .padding(.vertical, 8)
     }
@@ -798,7 +798,7 @@ struct SectionWandButton: View {
             } label: {
                 Image(systemName: "wand.and.sparkles")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(WrColors.accent)
+                    .foregroundStyle(WrTheme.Colors.accent)
                     .padding(6)
                     .background(.thinMaterial, in: Circle())
             }
@@ -822,7 +822,7 @@ struct AiSuggestionDrawer: View {
                 HStack(spacing: 12) {
                     Label("AI suggestions", systemImage: "sparkles")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(WrColors.accent)
+                        .foregroundStyle(WrTheme.Colors.accent)
                     Spacer()
                     Button("Dismiss", role: .cancel) {
                         withAnimation(.snappy) { manager.dismissAiSuggestions() }
@@ -878,7 +878,7 @@ struct DocumentLinkDrawer: View {
                     .multilineTextAlignment(.leading)
             }
             .font(.body.weight(.medium))
-            .foregroundStyle(WrColors.accent)
+            .foregroundStyle(WrTheme.Colors.accent)
             .padding(.vertical, 4)
         }
         .buttonStyle(.plain)
@@ -919,14 +919,14 @@ struct DocumentCardDrawer: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(WrColors.textLight)
+                        .foregroundStyle(WrTheme.Colors.textSecondary)
                         .lineLimit(1)
                         .multilineTextAlignment(.leading)
 
                     if let lines = preview?.lines, !lines.isEmpty {
                         Text(lines.joined(separator: "\n"))
                             .font(.footnote)
-                            .foregroundStyle(WrColors.textLighter)
+                            .foregroundStyle(WrTheme.Colors.textTertiary)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
                     }
@@ -937,7 +937,7 @@ struct DocumentCardDrawer: View {
                 Spacer(minLength: 0)
             }
             .frame(width: Self.width, height: Self.height, alignment: .topLeading)
-            .background(WrColors.secondaryFill)
+            .background(WrTheme.Colors.bgPressed)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -962,8 +962,8 @@ struct DocumentCardDrawer: View {
         } else if let color = preview?.headerColor {
             Color(argb: color)
         } else {
-            WrColors.secondaryFill
-                .overlay(Image(systemName: "doc.text").font(.title2).foregroundStyle(WrColors.textLighter))
+            WrTheme.Colors.bgPressed
+                .overlay(Image(systemName: "doc.text").font(.title2).foregroundStyle(WrTheme.Colors.textTertiary))
                 .brightness(-0.03)
         }
     }
@@ -996,19 +996,19 @@ struct LinkCardDrawer: View {
             HStack(alignment: .center, spacing: 12) {
                 Image(systemName: "link")
                     .font(.body.weight(.medium))
-                    .foregroundStyle(WrColors.textLighter)
+                    .foregroundStyle(WrTheme.Colors.textTertiary)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(address)
                         .font(.body.weight(.medium))
-                        .foregroundStyle(WrColors.textLight)
+                        .foregroundStyle(WrTheme.Colors.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
 
                     if let description {
                         Text(description)
                             .font(.footnote)
-                            .foregroundStyle(WrColors.textLighter)
+                            .foregroundStyle(WrTheme.Colors.textTertiary)
                             .lineLimit(4)
                             .multilineTextAlignment(.leading)
                     } else if isDescribing {
@@ -1017,7 +1017,7 @@ struct LinkCardDrawer: View {
                                 .controlSize(.mini)
                             Text("Describing the page...")
                                 .font(.footnote)
-                                .foregroundStyle(WrColors.textLighter)
+                                .foregroundStyle(WrTheme.Colors.textTertiary)
                         }
                     }
                 }
@@ -1028,7 +1028,7 @@ struct LinkCardDrawer: View {
             .padding(.trailing, address.isEmpty ? 14 : 48)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(WrColors.secondaryFill, in: RoundedRectangle(cornerRadius: 12))
+            .background(WrTheme.Colors.bgPressed, in: RoundedRectangle(cornerRadius: 12))
             .padding(.vertical, 4)
         }
         .buttonStyle(.plain)
@@ -1063,7 +1063,7 @@ struct LinkCardDrawer: View {
         } label: {
             Image(systemName: copied ? "checkmark" : "doc.on.doc")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(copied ? WrColors.accent : WrColors.textLighter)
+                .foregroundStyle(copied ? WrTheme.Colors.accent : WrTheme.Colors.textTertiary)
                 .frame(width: 32, height: 32)
                 .contentShape(Circle())
         }
@@ -1158,7 +1158,7 @@ struct DividerDrawer: View {
     var body: some View {
         // `Divider` would be vertical inside the gutter's HStack, so draw the line directly.
         Rectangle()
-            .fill(WrColors.separator)
+            .fill(WrTheme.Colors.borderSubtle)
             .frame(maxWidth: .infinity)
             .frame(height: 1)
             .padding(.vertical, 12)

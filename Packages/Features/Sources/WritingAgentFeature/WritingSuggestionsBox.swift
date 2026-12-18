@@ -44,7 +44,7 @@ private struct CollapsedBadge: View {
                     ProgressView().controlSize(.small)
                 } else {
                     Image(systemName: "sparkles")
-                        .foregroundStyle(WrColors.accent)
+                        .foregroundStyle(WrTheme.Colors.accent)
                 }
                 Text("AI suggestions")
                     .font(.footnote.weight(.medium))
@@ -54,7 +54,7 @@ private struct CollapsedBadge: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
-                    .background(WrColors.accent, in: RoundedRectangle(cornerRadius: 6))
+                    .background(WrTheme.Colors.accent, in: RoundedRectangle(cornerRadius: 6))
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -78,7 +78,7 @@ private struct ExpandedBox: View {
                     ProgressView().controlSize(.small)
                 } else {
                     Image(systemName: "sparkles")
-                        .foregroundStyle(WrColors.accent)
+                        .foregroundStyle(WrTheme.Colors.accent)
                 }
                 Text("Suggestions")
                     .font(.footnote.weight(.medium))
@@ -183,7 +183,7 @@ package struct FolderSuggestionDialog: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 10) {
                 Image(systemName: "folder.badge.plus")
-                    .foregroundStyle(WrColors.accent)
+                    .foregroundStyle(WrTheme.Colors.accent)
                 Text("Where should this document live?")
                     .font(.headline)
             }
@@ -221,7 +221,7 @@ package struct FolderSuggestionDialog: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .background(WrColors.secondaryFill, in: RoundedRectangle(cornerRadius: 8))
+                            .background(WrTheme.Colors.bgPressed, in: RoundedRectangle(cornerRadius: 8))
                             .accessibilityIdentifier("writingAgent.folder.\(folder.folderId)")
                         }
                     }
@@ -271,7 +271,7 @@ package struct TagSuggestionDialog: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 10) {
                 Image(systemName: "tag.fill")
-                    .foregroundStyle(WrColors.accent)
+                    .foregroundStyle(WrTheme.Colors.accent)
                 Text("Which tags fit this document?")
                     .font(.headline)
             }
@@ -302,7 +302,7 @@ package struct TagSuggestionDialog: View {
                                 } label: {
                                     HStack(alignment: .top) {
                                         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                                            .foregroundStyle(selected ? WrColors.accent : .secondary)
+                                            .foregroundStyle(selected ? WrTheme.Colors.accent : .secondary)
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(tag.name)
                                                 .lineLimit(1)
@@ -324,7 +324,7 @@ package struct TagSuggestionDialog: View {
                                     .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
-                                .background(WrColors.secondaryFill, in: RoundedRectangle(cornerRadius: 8))
+                                .background(WrTheme.Colors.bgPressed, in: RoundedRectangle(cornerRadius: 8))
                                 .accessibilityIdentifier("writingAgent.tag.\(tag.tagId)")
                             }
                         }

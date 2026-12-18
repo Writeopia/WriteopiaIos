@@ -11,7 +11,6 @@ public struct PrivateSpaceFolderPicker: View {
     private let setFolder: (URL?) throws -> Void
     @State private var showsPicker = false
     @State private var errorMessage: String?
-    @Environment(\.wrUsesV4) private var usesV4
 
     /// `folder` is the one chosen, nil for the default; `setFolder` keeps the space there and
     /// throws when the folder can't be used.
@@ -21,9 +20,7 @@ public struct PrivateSpaceFolderPicker: View {
     }
 
     public var body: some View {
-        Group {
-            if usesV4 { v4Picker } else { legacyPicker }
-        }
+        picker
         .animation(.default, value: errorMessage)
         .fileImporter(isPresented: $showsPicker, allowedContentTypes: [.folder]) { result in
             switch result {
@@ -35,9 +32,9 @@ public struct PrivateSpaceFolderPicker: View {
         }
     }
 
-    /// v4: the whole field is the one way to change the folder (D7): the full path, wrapped
-    /// when long, and "Choose…" at its end. The default location is shown as a path too.
-    private var v4Picker: some View {
+    /// The whole field is the one way to change the folder (D7): the full path, wrapped when
+    /// long, and "Choose…" at its end. The default location is shown as a path too.
+    private var picker: some View {
         VStack(alignment: .leading, spacing: WrTheme.Space.s100) {
             Button { showsPicker = true } label: {
                 HStack(alignment: .firstTextBaseline, spacing: WrTheme.Space.s100) {
@@ -66,50 +63,26 @@ public struct PrivateSpaceFolderPicker: View {
             .accessibilityHint(Text("Choose…"))
             .accessibilityIdentifier("folder.choose")
 
-            if let errorMessage {
-                WrErrorText(errorMessage)
-            } else {
-                Label {
-                    Text("Ready to use.")
-                        .foregroundStyle(WrTheme.Colors.textTertiary)
-                } icon: {
-                    Image(systemName: "checkmark")
-                        .foregroundStyle(WrTheme.Colors.success)
+            HStack(spacing: WrTheme.Space.s100) {
+                if let errorMessage {
+                    WrErrorText(errorMessage)
+                } else {
+                    Label {
+                        Text("Ready to use.")
+                            .foregroundStyle(WrTheme.Colors.textTertiary)
+                    } icon: {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(WrTheme.Colors.success)
+                    }
+                    .wrTextStyle(.bodySmall)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .wrTextStyle(.bodySmall)
-            }
-        }
-    }
-
-    private var legacyPicker: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                Image(systemName: "folder")
-                    .foregroundStyle(WrColors.accent)
-
-                Text(folderName)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .foregroundStyle(WrColors.textLight)
-                    .help(folderName)
-
-                Spacer()
 
                 if folder != nil {
                     Button("Use default") { choose(nil) }
+                        .buttonStyle(WrButtonStyle(kind: .ghost))
                 }
-
-                Button("Choose…") { showsPicker = true }
-                    .accessibilityIdentifier("folder.choose")
             }
-            .padding(14)
-            .background(WrColors.surface, in: RoundedRectangle(cornerRadius: 12))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(WrColors.divider)
-            }
-
-            WrErrorText(errorMessage)
         }
     }
 
@@ -126,10 +99,6 @@ public struct PrivateSpaceFolderPicker: View {
         guard let entry = getpwuid(getuid()), let dir = entry.pointee.pw_dir else { return NSHomeDirectory() }
         return String(cString: dir)
     }()
-
-    private var folderName: String {
-        folder?.path(percentEncoded: false) ?? String(localized: "Application Support (default)")
-    }
 
     private func choose(_ url: URL?) {
         do {

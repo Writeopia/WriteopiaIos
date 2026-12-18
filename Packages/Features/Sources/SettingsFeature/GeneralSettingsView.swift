@@ -131,14 +131,14 @@ private struct ThemeOption: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
-            .foregroundStyle(isSelected ? WrColors.accent : .secondary)
+            .foregroundStyle(isSelected ? WrTheme.Colors.accent : .secondary)
             .background {
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(isSelected ? WrColors.accent.opacity(0.12) : Color.clear)
+                    .fill(isSelected ? WrTheme.Colors.accent.opacity(0.12) : Color.clear)
             }
             .overlay {
                 RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(isSelected ? WrColors.accent : WrColors.divider, lineWidth: isSelected ? 2 : 1)
+                    .strokeBorder(isSelected ? WrTheme.Colors.accent : WrTheme.Colors.borderDefault, lineWidth: isSelected ? 2 : 1)
             }
             // The whole card takes the click, not only its icon and text.
             .contentShape(RoundedRectangle(cornerRadius: 12))

@@ -204,7 +204,7 @@ struct RegisterEmailView: View {
             subtitle: Text("First, verify your email. We'll send you a code.")
         ) {
             AuthField("Email") {
-                WrTextField("Email", text: $viewModel.email, systemImage: "envelope", kind: .email)
+                WrTextField("Email", text: $viewModel.email, kind: .email)
                     .focused($isFocused)
                     .submitLabel(.send)
                     .onSubmit(sendCode)
@@ -242,7 +242,7 @@ struct RegisterCodeView: View {
             subtitle: Text("If \(viewModel.normalizedEmail) can be used to register, we sent a code to it.")
         ) {
             AuthField("Code") {
-                WrTextField("Code", text: $viewModel.code, systemImage: "number", kind: .code)
+                WrTextField("Code", text: $viewModel.code, kind: .code)
                     .focused($isFocused)
                     .submitLabel(.continue)
                     .onSubmit(verify)
@@ -290,7 +290,7 @@ struct RegisterView: View {
             subtitle: Text("Your account for \(viewModel.normalizedEmail) comes with a team workspace you can invite people to.")
         ) {
             AuthField("Name") {
-                WrTextField("Name", text: $viewModel.name, systemImage: "person", kind: .name)
+                WrTextField("Name", text: $viewModel.name, kind: .name)
                     .focused($focusedField, equals: .name)
                     .submitLabel(.next)
                     .onSubmit { focusedField = .username }
@@ -299,7 +299,7 @@ struct RegisterView: View {
 
             AuthField("Username") {
                 VStack(alignment: .leading, spacing: WrTheme.Space.s50) {
-                    WrTextField("Username", text: $viewModel.username, systemImage: "at", kind: .email)
+                    WrTextField("Username", text: $viewModel.username, kind: .email)
                         .focused($focusedField, equals: .username)
                         .submitLabel(.next)
                         .onSubmit { focusedField = .workspace }
@@ -319,7 +319,7 @@ struct RegisterView: View {
 
             AuthField("Team workspace name") {
                 VStack(alignment: .leading, spacing: WrTheme.Space.s50) {
-                    WrTextField("Team workspace name", text: $viewModel.workspaceName, systemImage: "person.3")
+                    WrTextField("Team workspace name", text: $viewModel.workspaceName)
                         .focused($focusedField, equals: .workspace)
                         .submitLabel(.next)
                         .onSubmit { focusedField = .password }
@@ -330,7 +330,7 @@ struct RegisterView: View {
 
             AuthField("Password") {
                 VStack(alignment: .leading, spacing: WrTheme.Space.s100) {
-                    WrTextField("Password", text: $viewModel.password, systemImage: "lock", kind: .newPassword)
+                    WrTextField("Password", text: $viewModel.password, kind: .newPassword)
                         .focused($focusedField, equals: .password)
                         .submitLabel(.done)
                         .onSubmit { focusedField = nil }

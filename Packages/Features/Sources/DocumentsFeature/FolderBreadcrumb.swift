@@ -24,7 +24,7 @@ struct FolderBreadcrumb: View {
                     separator
                     Text(current)
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(WrColors.textLight)
+                        .foregroundStyle(WrTheme.Colors.textSecondary)
                         .lineLimit(1)
                         .padding(.vertical, 6)
                         .id("current")
@@ -37,7 +37,7 @@ struct FolderBreadcrumb: View {
             .onChange(of: current) { proxy.scrollTo("current", anchor: .trailing) }
             .onChange(of: ancestors.map(\.id)) { proxy.scrollTo("current", anchor: .trailing) }
         }
-        .background(WrColors.background)
+        .background(WrTheme.Colors.bgApp)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Folder path"))
         .accessibilityIdentifier("documents.breadcrumb")
@@ -46,7 +46,7 @@ struct FolderBreadcrumb: View {
     private var separator: some View {
         Image(systemName: "chevron.right")
             .font(.caption2.weight(.semibold))
-            .foregroundStyle(WrColors.textLighter)
+            .foregroundStyle(WrTheme.Colors.textTertiary)
             .accessibilityHidden(true)
     }
 
@@ -61,7 +61,7 @@ struct FolderBreadcrumb: View {
                     .lineLimit(1)
             }
             .font(.footnote)
-            .foregroundStyle(WrColors.accent)
+            .foregroundStyle(WrTheme.Colors.accent)
             .padding(.vertical, 6)
         }
         .buttonStyle(.plain)
