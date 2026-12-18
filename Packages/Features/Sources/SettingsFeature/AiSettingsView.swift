@@ -108,7 +108,7 @@ struct AiSettingsView<TopSection: View>: View {
                 }
             } icon: {
                 Image(systemName: appleIntelligence.isAvailable ? "apple.intelligence" : "exclamationmark.triangle")
-                    .foregroundStyle(appleIntelligence.isAvailable ? WrColors.accent : .orange)
+                    .foregroundStyle(appleIntelligence.isAvailable ? WrTheme.Colors.accent : .orange)
             }
             .padding(.vertical, 4)
             .accessibilityIdentifier("settings.ai.appleIntelligence")
@@ -150,7 +150,7 @@ struct AiSettingsView<TopSection: View>: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     ProgressView(value: usage.progress)
-                        .tint(usage.progress > 0.9 ? .red : WrColors.accent)
+                        .tint(usage.progress > 0.9 ? .red : WrTheme.Colors.accent)
                     Text(usage.progress, format: .percent.precision(.fractionLength(0)))
                         .font(.caption)
                         .foregroundStyle(.secondary)

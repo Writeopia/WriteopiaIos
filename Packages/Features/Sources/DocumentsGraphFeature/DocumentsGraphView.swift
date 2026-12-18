@@ -91,7 +91,7 @@ public struct DocumentsGraphView: View {
             }
             #endif
         }
-        .background(WrColors.surface)
+        .background(WrTheme.Colors.bgRaised)
         .overlay(alignment: .topTrailing) {
             Picker("Grouping", selection: $grouping) {
                 Text("Folders").tag(GraphGrouping.folders)
@@ -220,7 +220,7 @@ public struct DocumentsGraphView: View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .frame(width: 32, height: 28)
-                .background(WrColors.secondaryFill, in: RoundedRectangle(cornerRadius: 6))
+                .background(WrTheme.Colors.bgPressed, in: RoundedRectangle(cornerRadius: 6))
         }
         .buttonStyle(.plain)
     }

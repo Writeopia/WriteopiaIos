@@ -22,7 +22,7 @@ package struct PresentationEditView: View {
     package var body: some View {
         NavigationStack {
             content
-                .background(WrColors.background)
+                .background(WrTheme.Colors.bgApp)
                 .navigationTitle("Edit presentation")
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar { toolbar }
@@ -69,7 +69,7 @@ package struct PresentationEditView: View {
                 if viewModel.showsBackgroundHint {
                     Text(PresentationEditViewModel.backgroundHint)
                         .font(.caption)
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                 }
                 PresentationEditStatus(viewModel: viewModel) { url in openURL(url) }
                 AddSlidePlace(viewModel: viewModel, after: -1)
@@ -98,7 +98,7 @@ package struct PresentationEditView: View {
 
     private func message<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
-            .foregroundStyle(WrColors.textLighter)
+            .foregroundStyle(WrTheme.Colors.textTertiary)
             .padding(32)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -138,7 +138,7 @@ private struct PresentationEditStatus: View {
             HStack {
                 Text(PresentationEditViewModel.updatedMessage)
                     .font(.callout)
-                    .foregroundStyle(WrColors.textLight)
+                    .foregroundStyle(WrTheme.Colors.textSecondary)
                 Spacer()
                 if let url = viewModel.url {
                     Button("Open") { open(url) }
@@ -163,12 +163,12 @@ private struct UpdatingOverlay: View {
                         .controlSize(.large)
                     Text(progress)
                         .font(.callout)
-                        .foregroundStyle(WrColors.textLight)
+                        .foregroundStyle(WrTheme.Colors.textSecondary)
                         .multilineTextAlignment(.center)
                 }
                 .padding(28)
                 .frame(minWidth: 260, maxWidth: 360)
-                .background(WrColors.surface, in: RoundedRectangle(cornerRadius: 16))
+                .background(WrTheme.Colors.bgRaised, in: RoundedRectangle(cornerRadius: 16))
             }
             .accessibilityAddTraits(.isModal)
         }
@@ -214,12 +214,12 @@ private struct InstructionField: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("How should the slide look?")
                 .font(.caption)
-                .foregroundStyle(WrColors.textLighter)
+                .foregroundStyle(WrTheme.Colors.textTertiary)
             TextField("What it shows and how. Leave empty to let the AI choose.", text: $text, axis: .vertical)
                 .textFieldStyle(.plain)
                 .lineLimit(3...)
                 .padding(8)
-                .background(WrColors.background, in: RoundedRectangle(cornerRadius: 8))
+                .background(WrTheme.Colors.bgApp, in: RoundedRectangle(cornerRadius: 8))
                 .onChange(of: text) {
                     if text.count > PresentationEditViewModel.maxInstructionLength {
                         text = String(text.prefix(PresentationEditViewModel.maxInstructionLength))
@@ -241,7 +241,7 @@ private struct NewSlideBox: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(after < 0 ? "New first slide" : "New slide after slide \(after + 1)")
                 .font(.headline)
-                .foregroundStyle(WrColors.textLight)
+                .foregroundStyle(WrTheme.Colors.textSecondary)
             InstructionField(text: $instruction)
                 .focused($focused)
             HStack {
@@ -255,7 +255,7 @@ private struct NewSlideBox: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(WrColors.surface, in: RoundedRectangle(cornerRadius: 14))
+        .background(WrTheme.Colors.bgRaised, in: RoundedRectangle(cornerRadius: 14))
         .onAppear { focused = true }
     }
 }
@@ -282,7 +282,7 @@ private struct PresentationSlideCard: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(WrColors.surface, in: RoundedRectangle(cornerRadius: 14))
+        .background(WrTheme.Colors.bgRaised, in: RoundedRectangle(cornerRadius: 14))
     }
 
     private var instructionBinding: Binding<String> {
@@ -293,7 +293,7 @@ private struct PresentationSlideCard: View {
         HStack {
             Text(slide.isNew ? "Slide \(number) · new" : "Slide \(number)")
                 .font(.headline)
-                .foregroundStyle(WrColors.textLight)
+                .foregroundStyle(WrTheme.Colors.textSecondary)
             Spacer()
             if canRemove {
                 Button(action: onRemove) {
@@ -318,7 +318,7 @@ private struct NewSlideFields: View {
                 .disabled(!enabled)
             Text("The AI writes this slide when you press Update.")
                 .font(.caption)
-                .foregroundStyle(WrColors.textLighter)
+                .foregroundStyle(WrTheme.Colors.textTertiary)
         }
     }
 }
@@ -333,12 +333,12 @@ private struct SlideFieldEditor: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(field.label)
                 .font(.caption)
-                .foregroundStyle(WrColors.textLighter)
+                .foregroundStyle(WrTheme.Colors.textTertiary)
             TextField(field.label, text: $field.text, axis: .vertical)
                 .textFieldStyle(.plain)
                 .lineLimit(1...8)
                 .padding(8)
-                .background(WrColors.background, in: RoundedRectangle(cornerRadius: 8))
+                .background(WrTheme.Colors.bgApp, in: RoundedRectangle(cornerRadius: 8))
                 .disabled(!enabled)
                 .onChange(of: field.text) { onChange() }
         }

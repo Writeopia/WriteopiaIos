@@ -3,7 +3,7 @@ import WrTheme
 
 // MARK: - Space card
 
-/// `v4/SpaceCard`: one of the two spaces of "Choose your space". When the pointer is over a
+/// `SpaceCard`: one of the two spaces of "Choose your space". When the pointer is over a
 /// card it's highlighted and its action turns primary; the screen dims the other card.
 public struct WrSpaceCard: View {
     public enum Tone: Sendable {

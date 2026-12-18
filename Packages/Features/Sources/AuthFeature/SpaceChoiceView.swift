@@ -2,8 +2,7 @@ import SwiftUI
 import WrDesign
 import WrTheme
 
-/// "Choose your space": the private (offline) space or the open (connected) space, on the v4
-/// design. The two cards sit side by side when the window is wide and stack when it's narrow;
+/// "Choose your space": the private (offline) space or the open (connected) space. The two cards sit side by side when the window is wide and stack when it's narrow;
 /// on iPhone and iPad the whole choice always fits the first screen.
 ///
 /// Pointing at a card highlights it and dims the other. Pointing at the private space also
@@ -176,7 +175,6 @@ private struct SpaceChoiceLayout: View {
                 pointerX = nil
             }
         }
-        .wrV4()
         // The room goes dark while the pointer is on the private space.
         .environment(\.colorScheme, hovered == .privateSpace ? .dark : systemScheme)
         .animation(.easeInOut(duration: 0.35), value: hovered)

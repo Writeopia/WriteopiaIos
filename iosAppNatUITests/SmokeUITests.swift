@@ -87,7 +87,7 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["space.open"].waitForExistence(timeout: 3))
     }
 
-    /// Taps the back button of the navigation bar until `element` is gone. The v4 auth steps
+    /// Taps the back button of the navigation bar until `element` is gone. The auth steps
     /// carry their title in the screen, so their bar has no title to wait on.
     private func goBack(leaving element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         let back = app.navigationBars.firstMatch.buttons.element(boundBy: 0)

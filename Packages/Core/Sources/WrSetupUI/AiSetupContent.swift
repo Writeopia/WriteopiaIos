@@ -4,7 +4,7 @@ import WrDesign
 import WrLocalAI
 import WrTheme
 
-/// The AI choices of the private space, on the v4 design: Apple Intelligence on the device,
+/// The AI choices of the private space: Apple Intelligence on the device,
 /// or a local model served by Ollama or llmman. Each is a card with its status; the local AI
 /// card opens "Configure local AI" and shows the download while it runs.
 public struct AiSetupContent: View {
@@ -70,7 +70,7 @@ public struct AiSetupContent: View {
 
     // MARK: Cards
 
-    // The Mac names the system and shows the computer, like the v4 design; iOS keeps the device.
+    // The Mac names the system and shows the computer, like the design; iOS keeps the device.
     #if os(macOS)
     private static let appleDescription: LocalizedStringKey = "Built into macOS. No download."
     private static let appleSystemImage = "laptopcomputer"

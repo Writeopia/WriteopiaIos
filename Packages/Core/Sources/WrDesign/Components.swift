@@ -13,38 +13,13 @@ public struct WrPrimaryButton: View {
         self.action = action
     }
 
-    @Environment(\.wrUsesV4) private var usesV4
-
     public var body: some View {
-        if usesV4 {
-            WrButton(title, kind: .primary, size: .large, fillsWidth: true, isLoading: isLoading, action: action)
-        } else {
-            legacy
-        }
-    }
-
-    private var legacy: some View {
-        Button(action: action) {
-            ZStack {
-                Text(title)
-                    .font(.headline)
-                    .opacity(isLoading ? 0 : 1)
-
-                if isLoading {
-                    ProgressView()
-                        .tint(.white)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 28)
-        }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
-        .tint(WrColors.accent)
-        .disabled(isLoading)
+        WrButton(title, kind: .primary, size: .large, fillsWidth: true, isLoading: isLoading, action: action)
     }
 }
 
-/// Rounded text field with a leading icon.
+/// A text field: 40 pt high, 8 pt corners, the accent border while focused. Put a label above
+/// it (`WrFieldLabel` on the auth screens) instead of an icon in it.
 public struct WrTextField: View {
     public enum Kind {
         case plain
@@ -58,29 +33,19 @@ public struct WrTextField: View {
     }
 
     private let title: LocalizedStringKey
-    private let systemImage: String
     private let kind: Kind
     @Binding private var text: String
     @State private var isPasswordVisible = false
     @FocusState private var isFocused: Bool
-    @Environment(\.wrUsesV4) private var usesV4
 
-    public init(_ title: LocalizedStringKey, text: Binding<String>, systemImage: String, kind: Kind = .plain) {
+    public init(_ title: LocalizedStringKey, text: Binding<String>, kind: Kind = .plain) {
         self.title = title
         self._text = text
-        self.systemImage = systemImage
         self.kind = kind
     }
 
     public var body: some View {
         HStack(spacing: 12) {
-            // v4 fields carry a label above them instead of a leading icon.
-            if !usesV4 {
-                Image(systemName: systemImage)
-                    .foregroundStyle(WrColors.textLighter)
-                    .frame(width: 20)
-            }
-
             field
                 .textFieldStyle(.plain)
                 .autocorrectionDisabled()
@@ -96,7 +61,7 @@ public struct WrTextField: View {
                     }
                 } label: {
                     Image(systemName: isPasswordVisible ? "eye.slash" : "eye")
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                         .frame(width: 20)
                 }
                 .buttonStyle(.plain)
@@ -160,38 +125,25 @@ public struct WrTextField: View {
     }
 }
 
-/// The box around `WrTextField`: the legacy look, or the v4 one (40 pt, 8 pt corners, the
-/// accent border while focused).
+/// The box around `WrTextField`.
 private struct WrTextFieldChrome: ViewModifier {
     let isFocused: Bool
-    @Environment(\.wrUsesV4) private var usesV4
 
     func body(content: Content) -> some View {
-        if usesV4 {
-            content
-                .wrTextStyle(.bodyMedium)
-                .foregroundStyle(WrTheme.Colors.textPrimary)
-                .padding(.horizontal, WrTheme.Space.s150)
-                .frame(minHeight: WrTheme.Size.controlLg)
-                .background(WrTheme.Colors.bgRaised, in: RoundedRectangle(cornerRadius: WrTheme.Radius.md))
-                .overlay {
-                    RoundedRectangle(cornerRadius: WrTheme.Radius.md)
-                        .strokeBorder(
-                            isFocused ? WrTheme.Colors.accent : WrTheme.Colors.borderDefault,
-                            lineWidth: isFocused ? 1.5 : 1
-                        )
-                }
-                .animation(.easeOut(duration: 0.12), value: isFocused)
-        } else {
-            content
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .background(WrColors.surface, in: RoundedRectangle(cornerRadius: 12))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(WrColors.divider)
-                }
-        }
+        content
+            .wrTextStyle(.bodyMedium)
+            .foregroundStyle(WrTheme.Colors.textPrimary)
+            .padding(.horizontal, WrTheme.Space.s150)
+            .frame(minHeight: WrTheme.Size.controlLg)
+            .background(WrTheme.Colors.bgRaised, in: RoundedRectangle(cornerRadius: WrTheme.Radius.md))
+            .overlay {
+                RoundedRectangle(cornerRadius: WrTheme.Radius.md)
+                    .strokeBorder(
+                        isFocused ? WrTheme.Colors.accent : WrTheme.Colors.borderDefault,
+                        lineWidth: isFocused ? 1.5 : 1
+                    )
+            }
+            .animation(.easeOut(duration: 0.12), value: isFocused)
     }
 }
 
@@ -226,37 +178,8 @@ public struct WrScreenHeader: View {
         self.subtitle = subtitle
     }
 
-    @Environment(\.wrUsesV4) private var usesV4
-
     public var body: some View {
-        if usesV4 {
-            WrTitleBlock(eyebrow: eyebrow, title: title, subtitle: subtitle)
-        } else {
-            legacy
-        }
-    }
-
-    private var legacy: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let eyebrow {
-                Text(eyebrow)
-                    .textCase(.uppercase)
-                    .font(.caption.weight(.bold))
-                    .kerning(2)
-                    .foregroundStyle(WrColors.textLighter)
-            }
-
-            Text(title)
-                .font(.largeTitle.bold())
-                .foregroundStyle(WrColors.textLight)
-
-            if let subtitle {
-                Text(subtitle)
-                    .font(.callout)
-                    .foregroundStyle(WrColors.textLighter)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        WrTitleBlock(eyebrow: eyebrow, title: title, subtitle: subtitle)
     }
 }
 
@@ -309,7 +232,7 @@ public struct WrSheetRow<Trailing: View>: View {
     public init(
         _ title: LocalizedStringKey,
         systemImage: String,
-        tint: Color = WrColors.textLight,
+        tint: Color = WrTheme.Colors.textSecondary,
         action: @escaping () -> Void,
         @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) {
@@ -323,7 +246,7 @@ public struct WrSheetRow<Trailing: View>: View {
     public init(
         verbatim title: String,
         systemImage: String,
-        tint: Color = WrColors.textLight,
+        tint: Color = WrTheme.Colors.textSecondary,
         action: @escaping () -> Void,
         @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) {

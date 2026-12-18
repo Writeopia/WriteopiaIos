@@ -16,10 +16,10 @@ struct SwipeToSelect: ViewModifier {
             .padding(.vertical, 2)
             .background {
                 RoundedRectangle(cornerRadius: 10)
-                    .fill(isSelected ? WrColors.accent.opacity(0.12) : Color.clear)
+                    .fill(isSelected ? WrTheme.Colors.accent.opacity(0.12) : Color.clear)
                     .overlay {
                         RoundedRectangle(cornerRadius: 10)
-                            .strokeBorder(isSelected ? WrColors.accent : Color.clear, lineWidth: 1)
+                            .strokeBorder(isSelected ? WrTheme.Colors.accent : Color.clear, lineWidth: 1)
                     }
                     .padding(.horizontal, -4)
             }

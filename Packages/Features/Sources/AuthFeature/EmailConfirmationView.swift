@@ -94,7 +94,7 @@ public struct EmailConfirmationView: View {
                 back: ("Back to sign in", viewModel.cancel)
             ) {
                 AuthField("Confirmation code") {
-                    WrTextField("Confirmation code", text: $viewModel.code, systemImage: "number", kind: .code)
+                    WrTextField("Confirmation code", text: $viewModel.code, kind: .code)
                         .focused($isFocused)
                         .submitLabel(.done)
                         .onSubmit(confirm)

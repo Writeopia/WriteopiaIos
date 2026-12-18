@@ -210,11 +210,11 @@ struct ReorderGrip: View {
     var body: some View {
         Image(systemName: "line.3.horizontal")
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(isHovered ? WrColors.accent : Color.secondary)
+            .foregroundStyle(isHovered ? WrTheme.Colors.accent : Color.secondary)
             .frame(width: EditorLayout.gutter, height: 24)
             .background(
                 RoundedRectangle(cornerRadius: 6)
-                    .fill(isHovered ? WrColors.accent.opacity(0.15) : Color.clear)
+                    .fill(isHovered ? WrTheme.Colors.accent.opacity(0.15) : Color.clear)
             )
             .contentShape(Rectangle().inset(by: -8))
             .onHover { isHovered = $0 }

@@ -47,7 +47,7 @@ public struct SideGlobalMenu: View {
     private let dependencies: GlobalShellDependencies
 
     /// `fixedWidth` keeps the menu at the width of the landscape layout; the Mac sidebar column
-    /// sizes it instead and paints its own material behind it.
+    /// sizes it instead.
     public init(
         selection: Binding<MainDestination>,
         router: DocumentsRouter,
@@ -83,7 +83,7 @@ public struct SideGlobalMenu: View {
         }
         .frame(width: fixedWidth ? 234 : nil)
         .frame(maxWidth: fixedWidth ? nil : .infinity)
-        .background(fixedWidth ? WrColors.surface : .clear)
+        .background(WrTheme.Colors.bgSidebar.ignoresSafeArea())
     }
 
     private func destinationRow(_ destination: MainDestination, title: LocalizedStringKey, systemImage: String) -> some View {
@@ -97,13 +97,13 @@ public struct SideGlobalMenu: View {
         } label: {
             Label(title, systemImage: systemImage)
                 .font(.body.weight(isSelected ? .semibold : .regular))
-                .foregroundStyle(isSelected ? WrColors.accent : .primary)
+                .foregroundStyle(isSelected ? WrTheme.Colors.accent : .primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 12)
                 .frame(height: 40)
                 .background(
                     RoundedRectangle(cornerRadius: 10)
-                        .fill(isSelected ? WrColors.accent.opacity(0.12) : Color.clear)
+                        .fill(isSelected ? WrTheme.Colors.accent.opacity(0.12) : Color.clear)
                 )
                 .contentShape(Rectangle())
         }
@@ -121,13 +121,13 @@ public struct SideGlobalMenu: View {
         } label: {
             Label("Favorites", systemImage: "star")
                 .font(.body.weight(isSelected ? .semibold : .regular))
-                .foregroundStyle(isSelected ? WrColors.accent : .primary)
+                .foregroundStyle(isSelected ? WrTheme.Colors.accent : .primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 12)
                 .frame(height: 40)
                 .background(
                     RoundedRectangle(cornerRadius: 10)
-                        .fill(isSelected ? WrColors.accent.opacity(0.12) : Color.clear)
+                        .fill(isSelected ? WrTheme.Colors.accent.opacity(0.12) : Color.clear)
                 )
                 .contentShape(Rectangle())
         }
@@ -383,7 +383,7 @@ private struct FolderTreeLevel: View {
                 Button(action: action) {
                     Text(title.isEmpty ? String(localized: "Untitled") : title)
                         .lineLimit(1)
-                        .foregroundStyle(WrColors.textLight)
+                        .foregroundStyle(WrTheme.Colors.textSecondary)
                         .font(SideMenuStyle.rowFont)
                         .frame(maxWidth: .infinity, minHeight: SideMenuStyle.rowHeight, alignment: .leading)
                         .contentShape(Rectangle())
@@ -394,7 +394,7 @@ private struct FolderTreeLevel: View {
                     Label {
                         Text(title.isEmpty ? String(localized: "Untitled") : title)
                             .lineLimit(1)
-                            .foregroundStyle(WrColors.textLight)
+                            .foregroundStyle(WrTheme.Colors.textSecondary)
                     } icon: {
                         icon()
                             .foregroundStyle(.secondary)

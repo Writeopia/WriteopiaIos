@@ -45,8 +45,8 @@ struct InDocumentSearchBar: View {
         .font(.callout)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(WrColors.secondaryBackground, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(WrColors.divider))
+        .background(WrTheme.Colors.bgSubtle, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(WrTheme.Colors.borderDefault))
         .padding(.horizontal, 12)
         .padding(.top, 8)
         .padding(.bottom, 4)
@@ -78,7 +78,7 @@ struct InDocumentSearchBar: View {
 
             Divider()
         }
-        .background(WrColors.secondaryBackground)
+        .background(WrTheme.Colors.bgSubtle)
         .onAppear(perform: focus)
     }
 
@@ -98,7 +98,7 @@ struct InDocumentSearchBar: View {
         Text(counter)
             .font(.caption)
             .monospacedDigit()
-            .foregroundStyle(WrColors.textLighter)
+            .foregroundStyle(WrTheme.Colors.textTertiary)
             .lineLimit(1)
     }
 

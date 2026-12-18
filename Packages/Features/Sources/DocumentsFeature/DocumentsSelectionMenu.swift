@@ -26,7 +26,7 @@ struct DocumentsSelectionMenu: View {
             }
             button(isFavorite ? "star.slash" : "star", label: isFavorite ? "Remove from favorites" : "Favorite", id: "favorite", action: onFavorite)
             if showsSummary {
-                button("sparkles", label: "AI Summary", id: "summary", tint: WrColors.accent, action: onSummary)
+                button("sparkles", label: "AI Summary", id: "summary", tint: WrTheme.Colors.accent, action: onSummary)
             }
             button("arrow.forward.folder", label: "Move to…", id: "move", action: onMove)
             button("trash", label: "Delete", id: "delete", tint: .red) { confirmsDelete = true }
@@ -63,10 +63,10 @@ struct DocumentsSelectionMenu: View {
                     Image(systemName: "xmark")
                         .font(.caption.weight(.bold))
                 }
-                .foregroundStyle(WrColors.accent)
+                .foregroundStyle(WrTheme.Colors.accent)
                 .padding(.horizontal, 12)
                 .frame(height: 32)
-                .background(WrColors.accent.opacity(0.15), in: Capsule())
+                .background(WrTheme.Colors.accent.opacity(0.15), in: Capsule())
                 .animation(.snappy, value: count)
             }
             .buttonStyle(.plain)

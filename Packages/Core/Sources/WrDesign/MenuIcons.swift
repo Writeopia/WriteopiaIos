@@ -101,7 +101,7 @@ public struct DocumentIconImage: View {
     let icon: IconInfo?
     let defaultColor: Color
 
-    public init(icon: IconInfo?, defaultColor: Color = WrColors.textLighter) {
+    public init(icon: IconInfo?, defaultColor: Color = WrTheme.Colors.textTertiary) {
         self.icon = icon
         self.defaultColor = defaultColor
     }
@@ -125,7 +125,7 @@ public struct FolderIconImage: View {
 
     public var body: some View {
         Image(systemName: symbol)
-            .foregroundStyle(MenuIcons.color(for: icon?.tint) ?? WrColors.accent)
+            .foregroundStyle(MenuIcons.color(for: icon?.tint) ?? WrTheme.Colors.accent)
     }
 
     private var symbol: String {

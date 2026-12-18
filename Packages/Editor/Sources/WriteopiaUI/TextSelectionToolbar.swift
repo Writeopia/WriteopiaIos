@@ -31,7 +31,7 @@ struct TextSelectionToolbar: View {
                         .fill(color(of: span))
                         .frame(width: 16, height: 16)
                         .overlay {
-                            Circle().strokeBorder(manager.isSpanActive(span) ? WrColors.accent : Color.clear, lineWidth: 2)
+                            Circle().strokeBorder(manager.isSpanActive(span) ? WrTheme.Colors.accent : Color.clear, lineWidth: 2)
                         }
                         .frame(width: 26, height: 26)
                         .contentShape(Rectangle())
@@ -59,9 +59,9 @@ struct TextSelectionToolbar: View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(isActive ? WrColors.accent : Color.primary)
+                .foregroundStyle(isActive ? WrTheme.Colors.accent : Color.primary)
                 .frame(width: 26, height: 26)
-                .background(isActive ? WrColors.accent.opacity(0.15) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+                .background(isActive ? WrTheme.Colors.accent.opacity(0.15) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

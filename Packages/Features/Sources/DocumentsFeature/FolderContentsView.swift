@@ -133,7 +133,7 @@ struct FolderContentsView: View {
         .refreshable { await viewModel.load() }
         // Kept in a modifier of its own: one chain this long is more than the CI's Xcode type-checks in time.
         .modifier(presentationSheets)
-        .background(WrColors.background)
+        .background(WrTheme.Colors.bgApp)
         .modifier(folderMenuPresentations)
         // A folder of the list, edited from the "more" button of its card, like the edition
         // dialog of a folder card in the Compose app.
@@ -366,7 +366,7 @@ struct FolderContentsView: View {
             } header: {
                 Text(title)
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(WrColors.textLighter)
+                    .foregroundStyle(WrTheme.Colors.textTertiary)
                     .textCase(.uppercase)
                     .padding(.horizontal, 4)
                     .padding(.top, 8)

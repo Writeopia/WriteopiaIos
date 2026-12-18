@@ -14,16 +14,16 @@ public struct AppleIntelligenceStatusView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 Image(systemName: status.isAvailable ? "apple.intelligence" : "exclamationmark.triangle")
-                    .foregroundStyle(status.isAvailable ? WrColors.accent : .orange)
+                    .foregroundStyle(status.isAvailable ? WrTheme.Colors.accent : .orange)
                     .frame(width: 20)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(status.isAvailable ? "Apple Intelligence available" : "Apple Intelligence unavailable")
                         .font(.headline)
-                        .foregroundStyle(WrColors.textLight)
+                        .foregroundStyle(WrTheme.Colors.textSecondary)
                     Text(status.message)
                         .font(.footnote)
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                 }
 
                 Spacer()

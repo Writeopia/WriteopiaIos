@@ -3,7 +3,7 @@ import WrTheme
 
 // MARK: - Button
 
-/// `v4/Button`.
+/// `Button`.
 public struct WrButton: View {
     public enum Kind: Sendable {
         case primary

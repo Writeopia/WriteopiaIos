@@ -31,7 +31,7 @@ struct EditorBottomMenu: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 2) {
                     if showsAi {
-                        MenuButton(systemImage: "sparkles", label: "AI", tint: WrColors.accent, action: onAiClick)
+                        MenuButton(systemImage: "sparkles", label: "AI", tint: WrTheme.Colors.accent, action: onAiClick)
                             .accessibilityIdentifier("editor.menu.ai")
                         Divider()
                             .frame(height: 22)
@@ -130,7 +130,7 @@ struct SelectionMenu: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 2) {
                         if showsAi {
-                            MenuButton(systemImage: "sparkles", label: "AI", tint: WrColors.accent, action: onAiClick)
+                            MenuButton(systemImage: "sparkles", label: "AI", tint: WrTheme.Colors.accent, action: onAiClick)
                                 .accessibilityIdentifier("selection.ai")
                             separator
                         }
@@ -225,10 +225,10 @@ struct SelectionMenu: View {
                 Button(action: option.action) {
                     Text(option.title)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(option.isActive ? WrColors.accent : .primary)
+                        .foregroundStyle(option.isActive ? WrTheme.Colors.accent : .primary)
                         .frame(maxWidth: .infinity, minHeight: 34)
                         .background(
-                            Capsule().fill(option.isActive ? WrColors.accent.opacity(0.15) : Color.clear)
+                            Capsule().fill(option.isActive ? WrTheme.Colors.accent.opacity(0.15) : Color.clear)
                         )
                         .contentShape(Capsule())
                 }
@@ -258,10 +258,10 @@ private struct SelectedLinesChip: View {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.bold))
             }
-            .foregroundStyle(WrColors.accent)
+            .foregroundStyle(WrTheme.Colors.accent)
             .padding(.horizontal, 12)
             .frame(height: 32)
-            .background(WrColors.accent.opacity(0.15), in: Capsule())
+            .background(WrTheme.Colors.accent.opacity(0.15), in: Capsule())
             .animation(.snappy, value: count)
         }
         .buttonStyle(.plain)
@@ -362,9 +362,9 @@ struct MenuButton: View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.system(size: 17, weight: isActive ? .bold : .medium))
-                .foregroundStyle(isActive ? WrColors.accent : isEnabled ? tint : Color.secondary.opacity(0.5))
+                .foregroundStyle(isActive ? WrTheme.Colors.accent : isEnabled ? tint : Color.secondary.opacity(0.5))
                 .frame(width: 40, height: 40)
-                .background(Circle().fill(isActive ? WrColors.accent.opacity(0.15) : Color.clear))
+                .background(Circle().fill(isActive ? WrTheme.Colors.accent.opacity(0.15) : Color.clear))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -449,7 +449,7 @@ struct AiDialog: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .tint(WrColors.accent)
+        .tint(WrTheme.Colors.accent)
     }
 
     private var commandSection: some View {

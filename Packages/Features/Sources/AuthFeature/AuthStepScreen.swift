@@ -2,7 +2,7 @@ import SwiftUI
 import WrDesign
 import WrTheme
 
-/// The way back of an onboarding screen: on the Mac it is the v4 "← title" above the card; on
+/// The way back of an onboarding screen: on the Mac it is the "← title" above the card; on
 /// iPhone and iPad it is in the system navigation bar (premise 6: conventional controls are the
 /// system's). `back` nil means the screen was pushed and goes back with the bar's own back
 /// button; otherwise it is the action of leaving (back to the spaces, to the sign in), a bar
@@ -82,7 +82,7 @@ extension AdaptiveOnboardingScreen where Footer == EmptyView {
 }
 
 /// One step of the open space's side routes (password recovery, sign up, email confirmation),
-/// on the v4 look of "Welcome back": the mark, an eyebrow, a title and a subtitle, then the
+/// on the look of "Welcome back": the mark, an eyebrow, a title and a subtitle, then the
 /// fields. The main action goes in `footer`, so on the iPhone it stays above the keyboard.
 struct AuthStepScreen<Content: View, Footer: View>: View {
     private let eyebrow: LocalizedStringKey
@@ -138,7 +138,7 @@ struct AuthStepScreen<Content: View, Footer: View>: View {
     }
 }
 
-/// A label above a field, with an optional link at its end, like the v4 forms.
+/// A label above a field, with an optional link at its end, like the other forms.
 struct AuthField<Field: View, Trailing: View>: View {
     private let label: LocalizedStringKey
     @ViewBuilder private let field: Field
@@ -182,7 +182,7 @@ struct AuthFieldHint: View {
     }
 }
 
-/// A text link in the v4 forms ("Forgot password?", "Resend code"). On iOS it gets a 44 pt high
+/// A text link in the forms ("Forgot password?", "Resend code"). On iOS it gets a 44 pt high
 /// tap area without taking more room in the layout.
 struct AuthLinkButton<Label: View>: View {
     private let action: () -> Void

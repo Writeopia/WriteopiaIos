@@ -60,7 +60,6 @@ struct LegalDocumentView: View {
                 }
             }
             .background(WrTheme.Colors.bgRaised.ignoresSafeArea())
-            .wrV4()
             .navigationTitle(LegalDocumentRoute(type: type)?.title ?? "Terms of Service")
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -69,8 +68,6 @@ struct LegalDocumentView: View {
                 }
             }
         }
-        // The sheet's own bar buttons in the v4 accent, not the app's older accent color.
-        .tint(WrTheme.Colors.accent)
         #if os(macOS)
         .frame(minWidth: 520, minHeight: 560)
         #endif

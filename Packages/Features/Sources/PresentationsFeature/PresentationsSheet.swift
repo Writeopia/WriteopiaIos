@@ -50,7 +50,7 @@ package struct PresentationsSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .tint(WrColors.accent)
+        .tint(WrTheme.Colors.accent)
     }
 
     @ViewBuilder
@@ -65,7 +65,7 @@ package struct PresentationsSheet: View {
                     .accessibilityIdentifier("presentations.cancel")
             }
         } else {
-            WrSheetRow("Create presentation", systemImage: "sparkles", tint: WrColors.accent) {
+            WrSheetRow("Create presentation", systemImage: "sparkles", tint: WrTheme.Colors.accent) {
                 generate()
             }
             .accessibilityIdentifier("presentations.create")
@@ -91,7 +91,7 @@ package struct PresentationsSheet: View {
                     }
                     Spacer()
                 }
-                .foregroundStyle(WrColors.textLight)
+                .foregroundStyle(WrTheme.Colors.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
