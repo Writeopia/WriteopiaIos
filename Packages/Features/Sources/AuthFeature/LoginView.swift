@@ -189,7 +189,7 @@ struct LoginView: View {
                 .padding(.bottom, WrTheme.Space.s100)
 
                 AuthField("Email") {
-                    WrTextField("Email", text: $viewModel.email, kind: .username)
+                    WrTextField("Email", text: $viewModel.email, systemImage: "envelope", kind: .username)
                         .focused($focusedField, equals: .email)
                         .submitLabel(.next)
                         .onSubmit { focusedField = .password }
@@ -197,7 +197,7 @@ struct LoginView: View {
                 }
 
                 AuthField("Password") {
-                    WrTextField("Password", text: $viewModel.password, kind: .password)
+                    WrTextField("Password", text: $viewModel.password, systemImage: "lock", kind: .password)
                         .focused($focusedField, equals: .password)
                         .submitLabel(.go)
                         .onSubmit(logIn)

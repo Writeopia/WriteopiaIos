@@ -6,6 +6,7 @@ import WrModels
 import WrNetwork
 import WrSession
 import WrStorage
+import WorkspaceAssistantFeature
 
 final class StubTransport: HTTPTransport {
     private(set) var paths: [String] = []
@@ -34,7 +35,13 @@ extension AppSession: AuthSession {}
 extension AuthDependencies {
     /// The backend services of `session`, as the app passes them.
     init(_ session: AppSession) {
-        self.init(authAPI: session.authAPI, billingAPI: session.billingAPI, workspacesAPI: session.workspacesAPI)
+        self.init(
+            authAPI: session.authAPI,
+            billingAPI: session.billingAPI,
+            workspacesAPI: session.workspacesAPI,
+            workspaceInterviewAPI: WorkspaceInterviewService(client: session.client),
+            workspaceInterviews: InMemoryWorkspaceInterviewStore()
+        )
     }
 }
 

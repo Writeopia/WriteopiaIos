@@ -114,7 +114,7 @@ struct GoogleSignUpView: View {
 
                     AuthField("Username") {
                         VStack(alignment: .leading, spacing: WrTheme.Space.s50) {
-                            WrTextField("Username", text: $viewModel.username, kind: .email)
+                            WrTextField("Username", text: $viewModel.username, systemImage: "at", kind: .email)
                                 .focused($isFocused)
                                 .submitLabel(.done)
                                 .onSubmit { isFocused = false }

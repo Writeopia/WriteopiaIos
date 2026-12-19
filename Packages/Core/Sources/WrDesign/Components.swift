@@ -19,7 +19,8 @@ public struct WrPrimaryButton: View {
 }
 
 /// A text field: 40 pt high, 8 pt corners, the accent border while focused. Put a label above
-/// it (`WrFieldLabel` on the auth screens) instead of an icon in it.
+/// it (`WrFieldLabel` on the auth screens). `systemImage` is a small icon at its start, in the
+/// tertiary color, like the Compose app's `WrTextField(leadingIcon = ...)`; nil for none.
 public struct WrTextField: View {
     public enum Kind {
         case plain
@@ -33,23 +34,34 @@ public struct WrTextField: View {
     }
 
     private let title: LocalizedStringKey
+    private let systemImage: String?
     private let kind: Kind
     @Binding private var text: String
     @State private var isPasswordVisible = false
     @FocusState private var isFocused: Bool
 
-    public init(_ title: LocalizedStringKey, text: Binding<String>, kind: Kind = .plain) {
+    public init(_ title: LocalizedStringKey, text: Binding<String>, systemImage: String? = nil, kind: Kind = .plain) {
         self.title = title
         self._text = text
+        self.systemImage = systemImage
         self.kind = kind
     }
 
     public var body: some View {
         HStack(spacing: 12) {
-            field
-                .textFieldStyle(.plain)
-                .autocorrectionDisabled()
-                .focused($isFocused)
+            HStack(spacing: WrTheme.Space.s100) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(.system(size: WrTheme.Size.iconSm - 2))
+                        .foregroundStyle(WrTheme.Colors.iconTertiary)
+                        .frame(width: WrTheme.Size.iconSm)
+                        .accessibilityHidden(true)
+                }
+                field
+                    .textFieldStyle(.plain)
+                    .autocorrectionDisabled()
+                    .focused($isFocused)
+            }
 
             if isPassword {
                 Button {

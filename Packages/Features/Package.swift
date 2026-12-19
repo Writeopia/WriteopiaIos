@@ -42,6 +42,7 @@ let package = Package(
         .library(name: "SearchFeature", targets: ["SearchFeature"]),
         .library(name: "SettingsFeature", targets: ["SettingsFeature"]),
         .library(name: "ClaudeCodeFeature", targets: ["ClaudeCodeFeature"]),
+        .library(name: "WorkspaceAssistantFeature", targets: ["WorkspaceAssistantFeature"]),
     ],
     dependencies: [
         .package(path: "../Core"),
@@ -195,11 +196,34 @@ let package = Package(
             ],
             swiftSettings: mainActorByDefault
         ),
+        // The AI interview that proposes the folders and templates of a new workspace, like
+        // `features/workspace_assistant` of the Compose app.
+        .target(
+            name: "WorkspaceAssistantFeature",
+            dependencies: [
+                .product(name: "WrNetwork", package: "Core"),
+                .product(name: "WrStorage", package: "Core"),
+                .product(name: "WrDesign", package: "Core"),
+                .product(name: "WrTheme", package: "Core"),
+            ],
+            swiftSettings: mainActorByDefault
+        ),
+        .testTarget(
+            name: "WorkspaceAssistantFeatureTests",
+            dependencies: [
+                "WorkspaceAssistantFeature",
+                .product(name: "WrNetwork", package: "Core"),
+                .product(name: "WrStorage", package: "Core"),
+            ],
+            swiftSettings: mainActorByDefault
+        ),
         .target(
             name: "AuthFeature",
             dependencies: [
+                "WorkspaceAssistantFeature",
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrNetwork", package: "Core"),
+                .product(name: "WrStorage", package: "Core"),
                 .product(name: "WrPersistenceCore", package: "Core"),
                 .product(name: "WrAuthCore", package: "Core"),
                 .product(name: "WrBilling", package: "Core"),
@@ -299,7 +323,7 @@ let package = Package(
         ),
         .testTarget(
             name: "AuthFeatureTests",
-            dependencies: ["AuthFeature"] + coreProducts,
+            dependencies: ["AuthFeature", "WorkspaceAssistantFeature"] + coreProducts,
             swiftSettings: mainActorByDefault
         ),
     ]

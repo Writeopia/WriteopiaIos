@@ -218,7 +218,13 @@ extension AppContainer {
 extension AppContainer {
     /// The backend services of the sign-in flow.
     func auth() -> AuthDependencies {
-        AuthDependencies(authAPI: session.authAPI, billingAPI: session.billingAPI, workspacesAPI: session.workspacesAPI)
+        AuthDependencies(
+            authAPI: session.authAPI,
+            billingAPI: session.billingAPI,
+            workspacesAPI: session.workspacesAPI,
+            client: session.client,
+            preferences: session.preferences
+        )
     }
 }
 

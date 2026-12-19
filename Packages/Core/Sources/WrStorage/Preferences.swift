@@ -18,6 +18,8 @@ public final class Preferences {
         case localAiModel = "wr.localAiModel"
         /// Security-scoped bookmarks of the folders the workspaces are saved to, by workspace id.
         case workspaceFolderBookmarks = "wr.workspaceFolderBookmarks"
+        /// The workspace assistant's interview of each user on this device, by user id.
+        case workspaceInterviews = "wr.workspaceInterviews"
     }
 
     private let defaults: UserDefaults
