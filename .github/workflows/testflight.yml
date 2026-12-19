@@ -30,8 +30,9 @@ concurrency:
 jobs:
   testflight:
     name: ${{ matrix.platform }} - archive and upload to TestFlight
-    # The app uses the iOS 26 SDK (Liquid Glass) and Swift 6.2 packages.
-    runs-on: macos-26
+    # App Store Connect takes only builds made with Xcode 27 (the iOS 27 SDK) or later from
+    # April 2027 (ITMS-90725). The macos-26 image has Xcode 26; this one has Xcode 27.
+    runs-on: xcode-27
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -63,7 +64,17 @@ jobs:
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: latest-stable
+          xcode-version: "27"
+
+      # A build from an older Xcode is uploaded with only a warning, so check before archiving.
+      - name: Check the Xcode version
+        run: |
+          xcodebuild -version
+          major=$(xcodebuild -version | awk 'NR == 1 { split($2, v, "."); print v[1] }')
+          if [ "$major" -lt 27 ]; then
+            echo "::error::Xcode $major is too old: App Store Connect needs Xcode 27 or later."
+            exit 1
+          fi
 
       - name: Check the App Store Connect secrets
         env:
