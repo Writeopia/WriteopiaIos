@@ -3,15 +3,18 @@ import WrDesign
 import WrTheme
 
 /// Menu shown while documents are selected, like `NotesSelectionMenu` of the Compose app:
-/// copy, favorite, AI summary, delete and close.
+/// copy, favorite, AI summary, index, delete and close.
 struct DocumentsSelectionMenu: View {
     let count: Int
     let isFavorite: Bool
     let showsCopy: Bool
     let showsSummary: Bool
+    let showsIndex: Bool
     let onCopy: () -> Void
     let onFavorite: () -> Void
     let onSummary: () -> Void
+    /// Writes an index of the selected documents: a new document with a card for each one.
+    let onIndex: () -> Void
     /// Opens the folder picker to move the selection.
     let onMove: () -> Void
     /// Called once the deletion is confirmed.
@@ -27,6 +30,9 @@ struct DocumentsSelectionMenu: View {
             button(isFavorite ? "star.slash" : "star", label: isFavorite ? "Remove from favorites" : "Favorite", id: "favorite", action: onFavorite)
             if showsSummary {
                 button("sparkles", label: "AI Summary", id: "summary", tint: WrTheme.Colors.accent, action: onSummary)
+            }
+            if showsIndex {
+                button("list.bullet.rectangle", label: "Create index", id: "index", tint: WrTheme.Colors.accent, action: onIndex)
             }
             button("arrow.forward.folder", label: "Move to…", id: "move", action: onMove)
             button("trash", label: "Delete", id: "delete", tint: .red) { confirmsDelete = true }

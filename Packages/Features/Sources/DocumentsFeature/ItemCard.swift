@@ -394,7 +394,8 @@ extension View {
     package func itemContextMenu(
         _ item: FolderItem,
         openInNewTab: (() -> Void)?,
-        onEdit: ((Folder) -> Void)? = nil
+        onEdit: ((Folder) -> Void)? = nil,
+        onCreateIndex: ((Folder) -> Void)? = nil
     ) -> some View {
         #if os(macOS)
         if (item.isFolder && onEdit != nil) || openInNewTab != nil {
@@ -411,6 +412,13 @@ extension View {
                         onEdit(folder)
                     } label: {
                         Label("Edit folder…", systemImage: "pencil")
+                    }
+                }
+                if case .folder(let folder) = item, let onCreateIndex {
+                    Button {
+                        onCreateIndex(folder)
+                    } label: {
+                        Label("Create Index", systemImage: "list.bullet.rectangle")
                     }
                 }
             }
