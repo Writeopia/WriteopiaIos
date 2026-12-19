@@ -39,6 +39,8 @@ public protocol SettingsSession: AnyObject, Observable {
     func eraseAndResyncWorkspace() async throws
     func logout() async
     func deleteAccount() async throws
+    /// Deletes the open workspace for all its members, then goes back to the workspace picker.
+    func deleteWorkspace() async throws
 }
 
 /// The backend services the settings call, built by the app.

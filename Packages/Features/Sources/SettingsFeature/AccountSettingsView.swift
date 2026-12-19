@@ -10,6 +10,9 @@ final class AccountSettingsViewModel {
     private(set) var isWorking = false
     var errorMessage: String?
     var passwordChanged = false
+    /// The open workspace as the backend lists it, so with the user's role in it now; nil until
+    /// the list is loaded.
+    private(set) var listedWorkspace: Workspace?
 
     let session: any SettingsSession
     let dependencies: SettingsDependencies
@@ -24,6 +27,21 @@ final class AccountSettingsViewModel {
         session.updateUser(user)
     }
 
+    /// Reads the role of the user in the open workspace again: the one stored when it was picked
+    /// may have changed since.
+    func refreshWorkspace() async {
+        guard session.isOnline, let current = session.workspace,
+              let listed = try? await dependencies.workspacesAPI.userWorkspaces()
+        else { return }
+        listedWorkspace = listed.first { $0.id == current.id }
+    }
+
+    /// Only an admin can delete the workspace (the backend checks it too).
+    var canDeleteWorkspace: Bool {
+        guard let current = session.workspace, current.id != Workspace.localId else { return false }
+        return (listedWorkspace?.id == current.id ? listedWorkspace : current)?.isAdmin == true
+    }
+
     func logout() async {
         isWorking = true
         defer { isWorking = false }
@@ -36,6 +54,17 @@ final class AccountSettingsViewModel {
 
         do {
             try await session.deleteAccount()
+        } catch {
+            errorMessage = error.userMessage
+        }
+    }
+
+    func deleteWorkspace() async {
+        isWorking = true
+        defer { isWorking = false }
+
+        do {
+            try await session.deleteWorkspace()
         } catch {
             errorMessage = error.userMessage
         }
@@ -59,6 +88,7 @@ final class AccountSettingsViewModel {
 struct AccountSettingsView: View {
     @State private var viewModel: AccountSettingsViewModel
     @State private var showDeleteConfirmation = false
+    @State private var showDeleteWorkspaceConfirmation = false
     @State private var showChangePassword = false
     @State private var showLogoutConfirmation = false
 
@@ -86,13 +116,24 @@ struct AccountSettingsView: View {
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
             }
         }
-        .task { await viewModel.refreshUser() }
+        .task {
+            async let user: Void = viewModel.refreshUser()
+            async let workspace: Void = viewModel.refreshWorkspace()
+            _ = await (user, workspace)
+        }
         .sheet(isPresented: $showDeleteConfirmation) {
             DeleteAccountSheet(email: session.user?.email ?? "") {
                 showDeleteConfirmation = false
                 Task { await viewModel.deleteAccount() }
             }
             .wrSheetSize(width: 440, height: 380)
+        }
+        .sheet(isPresented: $showDeleteWorkspaceConfirmation) {
+            DeleteWorkspaceSheet(name: session.workspace?.name ?? "") {
+                showDeleteWorkspaceConfirmation = false
+                Task { await viewModel.deleteWorkspace() }
+            }
+            .wrSheetSize(width: 440, height: 400)
         }
         .sheet(isPresented: $showChangePassword) {
             ChangePasswordSheet { password in
@@ -154,6 +195,12 @@ struct AccountSettingsView: View {
         }
 
         Section {
+            if viewModel.canDeleteWorkspace {
+                WrSheetRow("Delete workspace", systemImage: "trash", tint: .red) {
+                    showDeleteWorkspaceConfirmation = true
+                }
+                .accessibilityIdentifier("account.deleteWorkspace")
+            }
             WrSheetRow("Delete account", systemImage: "trash", tint: .red) {
                 showDeleteConfirmation = true
             }
@@ -217,6 +264,50 @@ private struct DeleteAccountSheet: View {
                 Section {
                     Button("Delete my account", role: .destructive, action: onConfirm)
                         .disabled(typedEmail.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare(email) != .orderedSame)
+                }
+            }
+            .navigationTitle("Are you sure?")
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+/// Asks for the name of the workspace before deleting it with everything in it, like the email
+/// the account deletion asks for.
+private struct DeleteWorkspaceSheet: View {
+    let name: String
+    let onConfirm: () -> Void
+    @State private var typedName = ""
+    @Environment(\.dismiss) private var dismiss
+
+    private var matches: Bool {
+        !name.isEmpty && typedName.trimmingCharacters(in: .whitespaces) == name.trimmingCharacters(in: .whitespaces)
+    }
+
+    var body: some View {
+        NavigationStack {
+            WrForm {
+                Section {
+                    Text("Every document, folder and presentation of “\(name)” will be deleted, for all its members. This can't be undone.")
+                        .font(.callout.weight(.semibold))
+                }
+                Section {
+                    TextField("Workspace name", text: $typedName)
+                        .autocorrectionDisabled()
+                        .accessibilityIdentifier("deleteWorkspace.name")
+                } footer: {
+                    Text("Type \(name) to confirm.")
+                }
+                Section {
+                    Button("Delete workspace", role: .destructive, action: onConfirm)
+                        .disabled(!matches)
+                        .accessibilityIdentifier("deleteWorkspace.confirm")
                 }
             }
             .navigationTitle("Are you sure?")

@@ -463,6 +463,58 @@ private func makeSession(
     }
 }
 
+@Suite struct DeleteWorkspaceTests {
+    private let team = Workspace(id: "w1", userId: "u1", name: "Team", role: "ADMIN")
+
+    private func session(_ routes: [String: (Int, String)]) -> (AppSession, StubTransport) {
+        let (session, transport) = makeSession(routes, tokens: InMemoryTokenStore(accessToken: "a", refreshToken: "r"))
+        session.updateUser(premiumUser)
+        session.chooseOnlineSpace()
+        session.select(workspace: team)
+        session.workspaceSynced()
+        return (session, transport)
+    }
+
+    @Test func deletingTheWorkspaceGoesBackToThePicker() async throws {
+        let (session, transport) = session(["/api/docs/workspace/w1": (204, "")])
+
+        try await session.deleteWorkspace()
+
+        #expect(transport.paths == ["/api/docs/workspace/w1"])
+        #expect(session.workspace == nil)
+        #expect(session.onlineWorkspaceId == nil)
+        #expect(session.phase == .chooseWorkspace)
+        #expect(session.isOnline)
+    }
+
+    /// The answer of a deletion that went through was lost: asking again answers 403, but the
+    /// workspace isn't listed anymore, so it is gone.
+    @Test func aWorkspaceNoLongerListedCountsAsDeleted() async throws {
+        let (session, _) = session([
+            "/api/docs/workspace/w1": (403, "Only an admin of the workspace can delete it."),
+            "/api/workspace/user": (200, "[]"),
+        ])
+
+        try await session.deleteWorkspace()
+
+        #expect(session.workspace == nil)
+        #expect(session.phase == .chooseWorkspace)
+    }
+
+    @Test func onlyAnAdminCanDeleteTheWorkspace() async {
+        let (session, _) = session([
+            "/api/docs/workspace/w1": (403, ""),
+            "/api/workspace/user": (200, #"[{"id":"w1","userId":"u1","name":"Team","role":"USER"}]"#),
+        ])
+
+        await #expect(throws: APIError.forbidden("Only an admin of the workspace can delete it.")) {
+            try await session.deleteWorkspace()
+        }
+        #expect(session.workspace == team)
+        #expect(session.phase == .ready)
+    }
+}
+
 @Suite struct AiProviderTests {
     private func session(online: Bool, appleIntelligence: Bool, defaults: UserDefaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!) -> AppSession {
         let session = AppSession(
