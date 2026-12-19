@@ -482,6 +482,43 @@ public final class AppSession {
         switchSpace()
     }
 
+    /// Deletes the open workspace of the open space for all its members (admins only), then goes
+    /// back to the workspace picker. The local copy and the folder kept for it go too.
+    public func deleteWorkspace() async throws {
+        guard onlineWorkspaceId != nil, let workspace else { return }
+        let generation = sessionGeneration
+
+        do {
+            try await workspacesAPI.deleteWorkspace(workspaceId: workspace.id)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            // A lost answer leaves a deletion that went through looking failed, and asking again
+            // answers 403 since the workspace is gone. The list tells: absent means deleted.
+            guard let listed = try? await workspacesAPI.userWorkspaces(),
+                  !listed.contains(where: { $0.id == workspace.id })
+            else { throw error }
+        }
+
+        // Signed out or signed in again while waiting: the session isn't this one anymore.
+        guard isCurrent(generation), self.workspace?.id == workspace.id else { return }
+
+        // The AI work of the workspace that is gone stops with it.
+        aiTasks.cancelAll()
+        if let syncedDocuments, syncedDocuments.workspaceId == workspace.id {
+            try? await syncedDocuments.eraseLocalCopy()
+        }
+        syncedDocuments = nil
+        var bookmarks = workspaceFolderBookmarks
+        bookmarks[workspace.id] = nil
+        workspaceFolderBookmarks = bookmarks
+
+        self.workspace = nil
+        preferences.remove(.selectedWorkspace)
+        documentsVersion += 1
+        phase = .chooseWorkspace
+    }
+
     // MARK: - Private
 
     private func sessionExpired() {

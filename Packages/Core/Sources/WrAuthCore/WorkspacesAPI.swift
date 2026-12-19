@@ -79,4 +79,14 @@ public final class WorkspacesAPI {
         }
         try await client.perform(.put, "api/workspace/name", body: Body(workspaceId: workspaceId, newName: newName))
     }
+
+    /// Deletes the workspace with every document, folder and presentation in it, for all its
+    /// members. Only an admin may: the backend answers 403 to anyone else.
+    public func deleteWorkspace(workspaceId: String) async throws {
+        do {
+            try await client.perform(.delete, "api/docs/workspace/\(workspaceId)")
+        } catch APIError.forbidden {
+            throw APIError.forbidden(String(localized: "Only an admin of the workspace can delete it."))
+        }
+    }
 }
