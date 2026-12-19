@@ -155,3 +155,13 @@ cd Packages/Flows && swift test
 # UI smoke tests (they expect a fresh private space: uninstall the app from the simulator first)
 xcodebuild test -project iosAppNat.xcodeproj -scheme iosAppNat -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
+
+## Releasing to TestFlight
+
+The `TestFlight` workflow (`.github/workflows/testflight.yml`) archives the iOS app and uploads it to App Store Connect. Push a version tag to release that version:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+It can also be started by hand from the Actions tab, with an optional version. The build number is the run number plus 100, so it grows with every upload. Xcode signs the build with an App Store Connect API key (Admin access), kept in the secrets `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8`. The team (`XS9T33P62D`) needs at least one registered device, because Xcode signs the archive for development before it re-signs it for the App Store.
