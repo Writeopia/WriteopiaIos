@@ -32,11 +32,16 @@ jobs:
     # The app uses the iOS 26 SDK (Liquid Glass) and Swift 6.2 packages.
     runs-on: macos-26
     timeout-minutes: 60
-    env:
-      ARCHIVE_PATH: ${{ runner.temp }}/Writeopia.xcarchive
-      EXPORT_PATH: ${{ runner.temp }}/export
-      KEY_PATH: ${{ runner.temp }}/AuthKey.p8
     steps:
+      # The `runner` context is not available in the job's `env`, so the paths are set here.
+      - name: Set the paths
+        run: |
+          {
+            echo "ARCHIVE_PATH=$RUNNER_TEMP/Writeopia.xcarchive"
+            echo "EXPORT_PATH=$RUNNER_TEMP/export"
+            echo "KEY_PATH=$RUNNER_TEMP/AuthKey.p8"
+          } >> "$GITHUB_ENV"
+
       - name: Check out code
         uses: actions/checkout@v7
 
@@ -147,5 +152,5 @@ jobs:
         if: success()
         with:
           name: Writeopia-${{ steps.version.outputs.build }}.xcarchive
-          path: ${{ runner.temp }}/Writeopia.xcarchive
+          path: ${{ env.ARCHIVE_PATH }}
           retention-days: 30
