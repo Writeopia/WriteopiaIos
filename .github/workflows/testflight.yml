@@ -40,17 +40,11 @@ jobs:
         include:
           - platform: iOS
             destination: generic/platform=iOS
-            # The project's signing is right for the App Store already.
-            sign_with_team: false
           - platform: macOS
             destination: generic/platform=macOS
-            # The project signs the Mac app ad hoc, so local-mac-os.sh needs no account; the App
-            # Store needs it signed by the team. (The `[sdk=macosx*]` form is not read on the
-            # command line; the plain setting wins over the project's.) A setting on the command
-            # line reaches every target, the packages' resource bundles too, and these have no
-            # team of their own: without DEVELOPMENT_TEAM they fail with "Signing for
-            # Core_WrTutorials requires a development team".
-            sign_with_team: true
+            # The project's Release configuration signs the Mac app with the team. Signing is not
+            # set on the command line: it would reach the packages' resource bundles too, and the
+            # App Store rejects a bundle signed for development (ITMS-90284).
     steps:
       # The `runner` context is not available in the job's `env`, so the paths are set here.
       - name: Set the paths
@@ -131,13 +125,9 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           BUILD: ${{ steps.version.outputs.build }}
           DESTINATION: ${{ matrix.destination }}
-          SIGN_WITH_TEAM: ${{ matrix.sign_with_team }}
         run: |
           settings=("CURRENT_PROJECT_VERSION=$BUILD")
           [ -n "$VERSION" ] && settings+=("MARKETING_VERSION=$VERSION")
-          if [ "$SIGN_WITH_TEAM" = "true" ]; then
-            settings+=("CODE_SIGN_IDENTITY=Apple Development" "DEVELOPMENT_TEAM=XS9T33P62D")
-          fi
           xcodebuild archive \
             -project iosAppNat.xcodeproj \
             -scheme iosAppNat \
