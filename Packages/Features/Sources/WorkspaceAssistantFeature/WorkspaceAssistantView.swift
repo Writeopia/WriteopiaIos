@@ -362,7 +362,7 @@ private struct ProposalView: View {
                 Text("Workspace name")
                     .wrTextStyle(.labelMedium)
                     .foregroundStyle(WrTheme.Colors.textSecondary)
-                WrTextField("Workspace name", text: $name, systemImage: nil)
+                WrTextField("Workspace name", text: $name)
                     .onSubmit(create)
                     .submitLabel(.done)
                     .onChange(of: name) { invalidName = false }

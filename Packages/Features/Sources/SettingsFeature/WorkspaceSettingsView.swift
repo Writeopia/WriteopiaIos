@@ -155,12 +155,12 @@ struct WorkspaceSettingsView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 Image(systemName: "folder")
-                    .foregroundStyle(WrColors.accent)
+                    .foregroundStyle(WrTheme.Colors.accent)
 
                 Text(folderName)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .foregroundStyle(session.workspaceFolder == nil ? .secondary : WrColors.textLight)
+                    .foregroundStyle(session.workspaceFolder == nil ? .secondary : WrTheme.Colors.textSecondary)
                     .help(folderName)
 
                 Spacer()
@@ -174,10 +174,10 @@ struct WorkspaceSettingsView: View {
                     .accessibilityIdentifier("workspace.folder.choose")
             }
             .padding(14)
-            .background(WrColors.surface, in: RoundedRectangle(cornerRadius: 12))
+            .background(WrTheme.Colors.bgRaised, in: RoundedRectangle(cornerRadius: 12))
             .overlay {
                 RoundedRectangle(cornerRadius: 12)
-                    .strokeBorder(WrColors.divider)
+                    .strokeBorder(WrTheme.Colors.borderDefault)
             }
 
             WrErrorText(folderError)
@@ -199,7 +199,7 @@ struct WorkspaceSettingsView: View {
                 Label("Sync", systemImage: "arrow.triangle.2.circlepath")
             }
             .buttonStyle(.borderedProminent)
-            .tint(WrColors.accent)
+            .tint(WrTheme.Colors.accent)
             .accessibilityIdentifier("workspace.sync")
 
             if viewModel.isBusy {

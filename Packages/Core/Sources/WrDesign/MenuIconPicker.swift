@@ -73,12 +73,12 @@ public struct MenuIconPicker: View {
             if let iconName { onPick(IconInfo(label: iconName, tint: value)) }
         } label: {
             Circle()
-                .fill(MenuIcons.color(for: value) ?? WrColors.accent)
+                .fill(MenuIcons.color(for: value) ?? WrTheme.Colors.accent)
                 .frame(width: 18, height: 18)
-                .overlay { Circle().strokeBorder(WrColors.divider, lineWidth: 1) }
+                .overlay { Circle().strokeBorder(WrTheme.Colors.borderDefault, lineWidth: 1) }
                 .padding(3)
                 .overlay {
-                    if isSelected { Circle().strokeBorder(WrColors.textLight, lineWidth: 2) }
+                    if isSelected { Circle().strokeBorder(WrTheme.Colors.textSecondary, lineWidth: 2) }
                 }
                 .frame(maxWidth: .infinity)
                 .contentShape(Circle())
@@ -96,10 +96,10 @@ public struct MenuIconPicker: View {
         } label: {
             Image(systemName: symbol)
                 .font(.body)
-                .foregroundStyle(MenuIcons.color(for: tint) ?? WrColors.accent)
+                .foregroundStyle(MenuIcons.color(for: tint) ?? WrTheme.Colors.accent)
                 .frame(maxWidth: .infinity, minHeight: 30)
                 .background(
-                    isSelected ? WrColors.accent.opacity(0.15) : .clear,
+                    isSelected ? WrTheme.Colors.accent.opacity(0.15) : .clear,
                     in: RoundedRectangle(cornerRadius: 8)
                 )
                 .contentShape(RoundedRectangle(cornerRadius: 8))

@@ -103,7 +103,6 @@ private struct PaywallCheckingView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WrTheme.Colors.bgApp.ignoresSafeArea())
-        .wrV4()
         .accessibilityIdentifier("paywall.checking")
     }
 }

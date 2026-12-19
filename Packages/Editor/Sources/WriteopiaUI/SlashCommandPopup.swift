@@ -35,7 +35,7 @@ struct SlashCommandPopup: View {
         }
         .padding(.vertical, 4)
         .frame(width: Self.width)
-        .background(WrColors.surface, in: Self.shape)
+        .background(WrTheme.Colors.bgRaised, in: Self.shape)
         .overlay(Self.shape.strokeBorder(Color.primary.opacity(0.1)))
         .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
         .accessibilityIdentifier("editor.slashCommands")
@@ -69,7 +69,7 @@ struct SlashCommandPopup: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(8)
-        .background(highlighted ? WrColors.accent.opacity(0.15) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
+        .background(highlighted ? WrTheme.Colors.accent.opacity(0.15) : Color.clear, in: RoundedRectangle(cornerRadius: 6))
         .padding(.horizontal, 8)
         .padding(.vertical, 2)
         .contentShape(Rectangle())

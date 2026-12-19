@@ -408,7 +408,7 @@ public struct NoteEditorView: View {
     public var body: some View {
         // Applied in pieces: as one chain, the compiler gives up type-checking the body.
         let content = editorContent
-            .background(WrColors.systemBackground)
+            .background(WrTheme.Colors.bgApp)
             .overlay(alignment: .top) { aiRunningChip }
             .animation(.snappy, value: viewModel.isAiRunning)
             .animation(.snappy, value: viewModel.writingAgent?.executor.activity)
@@ -868,7 +868,7 @@ private struct TitleView: View {
             if isPublished {
                 Image(systemName: "globe")
                     .font(.caption)
-                    .foregroundStyle(WrColors.accent)
+                    .foregroundStyle(WrTheme.Colors.accent)
                     .accessibilityLabel("Published")
             }
         }

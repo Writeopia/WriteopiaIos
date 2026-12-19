@@ -3,7 +3,7 @@ import SwiftUI
 import WrDesign
 import WrTheme
 
-/// First setup step of the private space, on the v4 design: which AI answers in the editor,
+/// First setup step of the private space: which AI answers in the editor,
 /// Apple Intelligence or a local model, like `LocalAiSetupScreen` of the desktop app.
 public struct LocalAiSetupView: View {
     private let session: any AuthSession

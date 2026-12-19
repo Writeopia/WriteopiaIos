@@ -3,7 +3,7 @@ import WrTheme
 
 // MARK: - Content
 
-/// `v4/Chip`: an identifier, like a model name.
+/// `Chip`: an identifier, like a model name.
 public struct WrChip: View {
     private let title: String
 
@@ -21,7 +21,7 @@ public struct WrChip: View {
     }
 }
 
-/// `v4/CheckItem`.
+/// `CheckItem`.
 public struct WrCheckItem: View {
     private let title: LocalizedStringKey
 
@@ -41,7 +41,7 @@ public struct WrCheckItem: View {
     }
 }
 
-/// `v4/Divider`.
+/// `Divider`.
 public struct WrDivider: View {
     public init() {}
 
@@ -137,7 +137,7 @@ public struct WrBrandMark: View {
     }()
 }
 
-/// `v4/DialogHeader`.
+/// `DialogHeader`.
 public struct WrDialogHeader: View {
     private let title: LocalizedStringKey
     private let description: LocalizedStringKey?
@@ -182,7 +182,7 @@ public struct WrDialogHeader: View {
     }
 }
 
-/// An eyebrow, a title and a subtitle on top of a screen or card, in the v4 type scale.
+/// An eyebrow, a title and a subtitle on top of a screen or card, in the type scale.
 public struct WrTitleBlock: View {
     private let eyebrow: LocalizedStringKey?
     private let title: LocalizedStringKey

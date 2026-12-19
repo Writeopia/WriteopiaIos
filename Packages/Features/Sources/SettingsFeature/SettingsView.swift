@@ -94,7 +94,7 @@ public struct SettingsRootView<AiTopSection: View>: View {
                 .scrollContentBackground(.hidden)
             }
             .frame(width: 240)
-            .background(WrColors.surface.opacity(0.6))
+            .background(WrTheme.Colors.bgRaised.opacity(0.6))
 
             Divider()
 
@@ -109,7 +109,7 @@ public struct SettingsRootView<AiTopSection: View>: View {
             .id(macRoute)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(WrColors.background)
+        .background(WrTheme.Colors.bgApp)
     }
     #endif
 
@@ -164,7 +164,7 @@ private struct AccountHeader: View {
         HStack(spacing: 14) {
             Image(systemName: session.isOnline ? "person.crop.circle.fill" : "lock.shield.fill")
                 .font(.system(size: 40))
-                .foregroundStyle(WrColors.accent)
+                .foregroundStyle(WrTheme.Colors.accent)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(session.isOnline ? (session.user?.name ?? String(localized: "Signed in")) : String(localized: "Private space"))
@@ -231,7 +231,7 @@ struct OfflineNotice: View {
         } actions: {
             Button("Sign in", action: signIn)
                 .buttonStyle(.borderedProminent)
-                .tint(WrColors.accent)
+                .tint(WrTheme.Colors.accent)
         }
     }
 }

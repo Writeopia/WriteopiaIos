@@ -5,14 +5,14 @@ import UIKit
 import AppKit
 #endif
 
-/// Design tokens of the v4 redesign, mirrored from the Figma file (page "01 Foundations · v4",
-/// collections `Color · v4` and `Dimension · v4`). Names follow the Figma variables, so
+/// The app's design tokens, mirrored from the Figma file (the foundations page, collections
+/// `Color` and `Dimension`). Names follow the Figma variables, so
 /// `bg/raised` is `WrTheme.Colors.bgRaised` and `space/300` is `WrTheme.Space.s300`.
 ///
 /// Every color has a light and a dark value and follows the appearance of the view it's drawn
 /// in, so a screen can switch part of itself to dark with `.environment(\.colorScheme, .dark)`.
 ///
-/// `WrColors` stays as it is for the screens that aren't on v4 yet.
+/// This is the app's only theme: every screen draws with these tokens.
 nonisolated public enum WrTheme {
 
     // MARK: Colors
@@ -28,6 +28,8 @@ nonisolated public enum WrTheme {
         public static let bgPressed = dynamic(light: 0xE5E5E5, dark: 0x383838)
         public static let bgSelected = dynamic(light: 0xF9F4FF, dark: 0x391255)
         public static let bgInverse = dynamic(light: 0x242424, dark: 0xFAFAFA)
+        /// The side menu: a step darker than `bgApp`, so the content reads as the lighter area.
+        public static let bgSidebar = dynamic(light: 0xE8E8E8, dark: 0x0F0F0F)
 
         // Text
         public static let textPrimary = dynamic(light: 0x242424, dark: 0xFAFAFA)
@@ -148,7 +150,7 @@ nonisolated public enum WrTheme {
 
 // MARK: - Typography
 
-/// The `v4/UI/*` text styles. Figma uses Inter; the app uses the system font with the same
+/// The `UI/*` text styles. Figma uses Inter; the app uses the system font with the same
 /// sizes, weights, line heights and tracking, so it reads like the rest of the platform.
 nonisolated public enum WrTextStyle: CaseIterable, Sendable {
     case displayLarge
@@ -226,7 +228,7 @@ nonisolated public enum WrTextStyle: CaseIterable, Sendable {
 }
 
 public extension View {
-    /// Font, tracking and line height of a v4 text style. On iOS and iPadOS the sizes follow the
+    /// Font, tracking and line height of a text style. On iOS and iPadOS the sizes follow the
     /// reader's text size (Dynamic Type) like the system styles; the Mac has no such setting.
     func wrTextStyle(_ style: WrTextStyle) -> some View {
         modifier(WrTextStyleModifier(style: style))
@@ -305,7 +307,7 @@ nonisolated public enum WrElevation: Sendable {
 }
 
 public extension View {
-    /// The two shadows of a v4 elevation level (Figma's blur is twice SwiftUI's radius).
+    /// The two shadows of an elevation level (Figma's blur is twice SwiftUI's radius).
     func wrElevation(_ level: WrElevation) -> some View {
         shadow(color: WrTheme.Colors.shadowAmbient, radius: level.ambient.radius / 2, y: level.ambient.y)
             .shadow(color: WrTheme.Colors.shadowKey, radius: level.key.radius / 2, y: level.key.y)

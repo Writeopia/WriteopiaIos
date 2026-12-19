@@ -283,11 +283,11 @@ private struct MacTabItem: View {
                 HStack(spacing: 6) {
                     Image(systemName: tab.symbol)
                         .font(.system(size: 12))
-                        .foregroundStyle(isActive ? WrColors.textLight : WrColors.textLighter)
+                        .foregroundStyle(isActive ? WrTheme.Colors.textSecondary : WrTheme.Colors.textTertiary)
 
                     Text(tab.title)
                         .fontWeight(isActive ? .semibold : .regular)
-                        .foregroundStyle(isActive ? WrColors.textLight : WrColors.textLighter)
+                        .foregroundStyle(isActive ? WrTheme.Colors.textSecondary : WrTheme.Colors.textTertiary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(maxWidth: tabTitleMaxWidth, alignment: .leading)
@@ -305,7 +305,7 @@ private struct MacTabItem: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(WrColors.textLighter)
+                        .foregroundStyle(WrTheme.Colors.textTertiary)
                         .frame(width: 16, height: 16)
                         .contentShape(Rectangle())
                 }

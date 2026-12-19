@@ -60,7 +60,7 @@ struct TagsSettingsView: View {
                 } actions: {
                     Button("New tag") { form = .new }
                         .buttonStyle(.borderedProminent)
-                        .tint(WrColors.accent)
+                        .tint(WrTheme.Colors.accent)
                 }
             }
         }
@@ -147,7 +147,7 @@ struct TagsSettingsView: View {
         .swipeActions(edge: .trailing) {
             Button("Delete", systemImage: "trash", role: .destructive) { toDelete = tag }
             Button("Edit tag", systemImage: "pencil") { form = .edit(tag) }
-                .tint(WrColors.accent)
+                .tint(WrTheme.Colors.accent)
         }
         .contextMenu {
             Button("Edit tag", systemImage: "pencil") { form = .edit(tag) }

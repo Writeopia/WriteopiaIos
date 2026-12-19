@@ -76,7 +76,6 @@ public struct WrOnboardingScreen<Content: View, Footer: View>: View {
                 regular
             }
         }
-        .wrV4()
     }
 
     private var isCompact: Bool {

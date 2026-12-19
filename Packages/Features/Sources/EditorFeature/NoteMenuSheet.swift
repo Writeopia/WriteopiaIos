@@ -47,13 +47,13 @@ struct NoteMenuSheet: View {
                     Toggle(isOn: Binding(get: { viewModel.isLocked }, set: { _ in viewModel.toggleLock() })) {
                         Label("Lock document", systemImage: viewModel.isLocked ? "lock.fill" : "lock.open")
                     }
-                    .tint(WrColors.accent)
+                    .tint(WrTheme.Colors.accent)
                     .accessibilityIdentifier("menu.lock")
 
                     Toggle(isOn: Binding(get: { viewModel.isFavorite }, set: { _ in Task { await viewModel.toggleFavorite() } })) {
                         Label("Favorite", systemImage: viewModel.isFavorite ? "star.fill" : "star")
                     }
-                    .tint(WrColors.accent)
+                    .tint(WrTheme.Colors.accent)
                     .disabled(viewModel.isSavingFavorite)
                     .accessibilityIdentifier("menu.favorite")
 
@@ -190,7 +190,7 @@ struct NoteMenuSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .tint(WrColors.accent)
+        .tint(WrTheme.Colors.accent)
     }
 
     private func export(_ format: ExportFormat) {
@@ -224,14 +224,14 @@ struct FontOption: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .foregroundStyle(isSelected ? WrColors.accent : .primary)
+            .foregroundStyle(isSelected ? WrTheme.Colors.accent : .primary)
             .background(
                 RoundedRectangle(cornerRadius: 10)
-                    .fill(isSelected ? WrColors.accent.opacity(0.12) : WrColors.tertiaryFill)
+                    .fill(isSelected ? WrTheme.Colors.accent.opacity(0.12) : WrTheme.Colors.bgHover)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(isSelected ? WrColors.accent : Color.clear, lineWidth: 1.5)
+                    .strokeBorder(isSelected ? WrTheme.Colors.accent : Color.clear, lineWidth: 1.5)
             }
         }
         .buttonStyle(.plain)
@@ -255,7 +255,7 @@ struct PublishSheet: View {
                     HStack(spacing: 12) {
                         Image(systemName: viewModel.isPublished ? "globe" : "globe.badge.chevron.backward")
                             .font(.title2)
-                            .foregroundStyle(viewModel.isPublished ? WrColors.accent : .secondary)
+                            .foregroundStyle(viewModel.isPublished ? WrTheme.Colors.accent : .secondary)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(viewModel.isPublished ? "Published" : "Not published")
                                 .font(.headline)
@@ -293,7 +293,7 @@ struct PublishSheet: View {
                     WrSheetRow(
                         viewModel.isPublished ? "Unpublish" : "Publish",
                         systemImage: viewModel.isPublished ? "globe.badge.chevron.backward" : "globe",
-                        tint: viewModel.isPublished ? .red : WrColors.accent
+                        tint: viewModel.isPublished ? .red : WrTheme.Colors.accent
                     ) {
                         Task { await viewModel.setPublished(!viewModel.isPublished) }
                     } trailing: {
@@ -324,7 +324,7 @@ struct PublishSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .tint(WrColors.accent)
+        .tint(WrTheme.Colors.accent)
     }
 }
 

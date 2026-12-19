@@ -284,46 +284,18 @@ struct LoginView: View {
 struct GoogleSignInButton: View {
     let isLoading: Bool
     let action: () -> Void
-    @Environment(\.wrUsesV4) private var usesV4
-
     var body: some View {
-        if usesV4 {
-            Button(action: action) {
-                HStack(spacing: WrTheme.Space.s100) {
-                    if isLoading {
-                        WrSpinner()
-                    } else {
-                        GoogleLogo()
-                            .frame(width: 16, height: 16)
-                    }
-                    Text("Continue with Google")
-                }
-            }
-            .buttonStyle(WrButtonStyle(kind: .secondary, size: .large, fillsWidth: true))
-        } else {
-            legacy
-        }
-    }
-
-    private var legacy: some View {
         Button(action: action) {
-            ZStack {
-                HStack(spacing: 10) {
-                    GoogleLogo()
-                        .frame(width: 18, height: 18)
-                    Text("Continue with Google")
-                        .font(.headline)
-                }
-                .opacity(isLoading ? 0 : 1)
-
+            HStack(spacing: WrTheme.Space.s100) {
                 if isLoading {
-                    ProgressView()
-                        .controlSize(.small)
+                    WrSpinner()
+                } else {
+                    GoogleLogo()
+                        .frame(width: 16, height: 16)
                 }
+                Text("Continue with Google")
             }
-            .frame(maxWidth: .infinity, minHeight: 28)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.large)
+        .buttonStyle(WrButtonStyle(kind: .secondary, size: .large, fillsWidth: true))
     }
 }

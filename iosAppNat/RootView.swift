@@ -41,7 +41,7 @@ struct RootView: View {
                 #endif
             }
         }
-        .tint(WrColors.accent)
+        .tint(WrTheme.Colors.accent)
         .animation(phaseAnimation, value: session.phase)
     }
 

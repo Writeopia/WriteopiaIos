@@ -22,7 +22,7 @@ public struct DrawingEditorView: View {
 
     public var body: some View {
         NavigationStack {
-            DrawingCanvas(viewModel: viewModel, background: WrColors.systemBackground)
+            DrawingCanvas(viewModel: viewModel, background: WrTheme.Colors.bgCanvas)
                 .ignoresSafeArea(edges: .bottom)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     toolbar
@@ -43,7 +43,7 @@ public struct DrawingEditorView: View {
                     }
                 }
         }
-        .tint(WrColors.accent)
+        .tint(WrTheme.Colors.accent)
     }
 
     private var toolbar: some View {
@@ -136,7 +136,7 @@ public struct DrawingEditorView: View {
                     viewModel.strokeWidth = width
                 } label: {
                     Circle()
-                        .fill(isSelected ? WrColors.accent : Color.primary)
+                        .fill(isSelected ? WrTheme.Colors.accent : Color.primary)
                         .frame(width: width, height: width)
                         .frame(width: 32, height: 32)
                 }
@@ -162,9 +162,9 @@ public struct DrawingEditorView: View {
         } label: {
             Image(systemName: systemImage)
                 .font(.system(size: 17, weight: isSelected ? .bold : .medium))
-                .foregroundStyle(isSelected ? WrColors.accent : .primary)
+                .foregroundStyle(isSelected ? WrTheme.Colors.accent : .primary)
                 .frame(width: 40, height: 40)
-                .background(Circle().fill(isSelected ? WrColors.accent.opacity(0.15) : Color.clear))
+                .background(Circle().fill(isSelected ? WrTheme.Colors.accent.opacity(0.15) : Color.clear))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

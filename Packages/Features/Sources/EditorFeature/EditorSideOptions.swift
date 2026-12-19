@@ -83,10 +83,10 @@ struct EditorSideOptions: View {
                 #if os(macOS)
                 // Like the Compose desktop app: the AI options open in a panel, with the command
                 // field at the bottom of the editor, never in a dialog over the text.
-                tabButton(.ai, systemImage: "sparkles", label: "AI", tint: WrColors.accent)
+                tabButton(.ai, systemImage: "sparkles", label: "AI", tint: WrTheme.Colors.accent)
                     .accessibilityIdentifier("editor.side.ai")
                 #else
-                MenuButton(systemImage: "sparkles", label: "AI", tint: WrColors.accent) {
+                MenuButton(systemImage: "sparkles", label: "AI", tint: WrTheme.Colors.accent) {
                     tab = nil
                     onAiClick()
                 }
@@ -232,13 +232,13 @@ private struct SidePagePanel: View {
             Toggle(isOn: Binding(get: { viewModel.isLocked }, set: { _ in viewModel.toggleLock() })) {
                 Label("Lock document", systemImage: viewModel.isLocked ? "lock.fill" : "lock.open")
             }
-            .tint(WrColors.accent)
+            .tint(WrTheme.Colors.accent)
             .accessibilityIdentifier("side.lock")
 
             Toggle(isOn: Binding(get: { viewModel.isFavorite }, set: { _ in Task { await viewModel.toggleFavorite() } })) {
                 Label("Favorite", systemImage: viewModel.isFavorite ? "star.fill" : "star")
             }
-            .tint(WrColors.accent)
+            .tint(WrTheme.Colors.accent)
             .disabled(viewModel.isSavingFavorite)
             .accessibilityIdentifier("side.favorite")
 
@@ -430,10 +430,10 @@ private struct SideTextPanel: View {
                 Button(action: option.action) {
                     Text(option.title)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(option.isActive ? WrColors.accent : .primary)
+                        .foregroundStyle(option.isActive ? WrTheme.Colors.accent : .primary)
                         .frame(maxWidth: .infinity, minHeight: 32)
                         .background(
-                            Capsule().fill(option.isActive ? WrColors.accent.opacity(0.15) : WrColors.tertiaryFill)
+                            Capsule().fill(option.isActive ? WrTheme.Colors.accent.opacity(0.15) : WrTheme.Colors.bgHover)
                         )
                         .contentShape(Capsule())
                 }
@@ -535,7 +535,7 @@ private struct PanelSection<Content: View>: View {
                 .textCase(.uppercase)
             content
         }
-        .tint(WrColors.accent)
+        .tint(WrTheme.Colors.accent)
     }
 }
 

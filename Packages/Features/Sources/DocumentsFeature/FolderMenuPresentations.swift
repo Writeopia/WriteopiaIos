@@ -112,7 +112,7 @@ struct FolderOptionsSheet: View {
                             if settings.order == order {
                                 Image(systemName: "checkmark")
                                     .fontWeight(.semibold)
-                                    .foregroundStyle(WrColors.accent)
+                                    .foregroundStyle(WrTheme.Colors.accent)
                             }
                         }
                         .accessibilityAddTraits(settings.order == order ? .isSelected : [])
@@ -133,7 +133,7 @@ struct FolderOptionsSheet: View {
             }
             #if os(iOS)
             .scrollContentBackground(.hidden)
-            .background(WrColors.background)
+            .background(WrTheme.Colors.bgApp)
             #endif
             .navigationTitle("Folder options")
             .toolbarTitleDisplayMode(.inline)
@@ -151,7 +151,7 @@ struct FolderOptionsSheet: View {
         _ title: LocalizedStringKey,
         systemImage: String,
         id: String,
-        tint: Color = WrColors.textLight,
+        tint: Color = WrTheme.Colors.textSecondary,
         perform: @escaping () -> Void,
         @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) -> some View {
@@ -180,12 +180,12 @@ struct ArrangementPicker: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(isSelected ? WrColors.accent : WrColors.textLight)
+                    .foregroundStyle(isSelected ? WrTheme.Colors.accent : WrTheme.Colors.textSecondary)
                     .frame(maxWidth: .infinity, minHeight: Self.segmentHeight)
                     .background {
                         if isSelected {
                             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(WrColors.accent.opacity(0.15))
+                                .fill(WrTheme.Colors.accent.opacity(0.15))
                         }
                     }
                     .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))

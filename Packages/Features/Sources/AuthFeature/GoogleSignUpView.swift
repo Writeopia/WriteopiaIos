@@ -157,7 +157,6 @@ struct GoogleSignUpView: View {
                 }
             }
             .background(WrTheme.Colors.bgRaised.ignoresSafeArea())
-            .wrV4()
             .defaultFocus($isFocused, true)
             .animation(.default, value: viewModel.errorMessage)
             .toolbarTitleDisplayMode(.inline)
@@ -173,8 +172,6 @@ struct GoogleSignUpView: View {
                 }
             }
         }
-        // The sheet's own bar buttons in the v4 accent, not the app's older accent color.
-        .tint(WrTheme.Colors.accent)
         .interactiveDismissDisabled(viewModel.isLoading)
         #if os(iOS)
         .presentationDetents([.large])

@@ -62,8 +62,8 @@ struct TeamsSettingsView: View {
                                     .font(.caption.weight(.semibold))
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
-                                    .background(WrColors.accent.opacity(0.15), in: Capsule())
-                                    .foregroundStyle(WrColors.accent)
+                                    .background(WrTheme.Colors.accent.opacity(0.15), in: Capsule())
+                                    .foregroundStyle(WrTheme.Colors.accent)
                             }
                         }
                     }

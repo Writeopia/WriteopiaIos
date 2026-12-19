@@ -108,7 +108,7 @@ let package = Package(
             ],
             swiftSettings: mainActorByDefault
         ),
-        // Colors, text styles and elevations of the v4 design, and the color theme, like
+        // Colors, text styles and elevations of the design, and the color theme, like
         // `core/theme` of the Compose app.
         .target(name: "WrTheme", dependencies: ["WrModels"], swiftSettings: mainActorByDefault),
         // The shared components, like `core/common_ui` of the Compose app.
