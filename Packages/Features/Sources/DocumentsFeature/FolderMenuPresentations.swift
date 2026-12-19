@@ -18,6 +18,7 @@ enum FolderSheet: String, Identifiable {
 enum FolderAction {
     case edit
     case move
+    case createIndex
     case delete
 }
 
@@ -34,6 +35,8 @@ struct FolderMenuPresentations: ViewModifier {
     @Binding var sheet: FolderSheet?
     @Binding var confirmsDeletion: Bool
     let onEdit: (_ title: String, _ icon: IconInfo?) -> Void
+    /// Writes an index of the folder: a new document in it with a card for each of its documents.
+    let onCreateIndex: () -> Void
     let onMove: (_ folderId: String) -> Void
     let onDelete: () -> Void
     /// Only one sheet shows at a time: the next one opens when the options sheet is dismissed.
@@ -48,7 +51,7 @@ struct FolderMenuPresentations: ViewModifier {
                         pendingAction = action
                         self.sheet = nil
                     }
-                    .wrSheetSize(width: 420, height: isFolder ? 560 : 420)
+                    .wrSheetSize(width: 420, height: isFolder ? 610 : 420)
                 case .edit:
                     if let folder {
                         FolderEditSheet(folder: folder, onSave: onEdit)
@@ -79,13 +82,14 @@ struct FolderMenuPresentations: ViewModifier {
         switch action {
         case .edit: sheet = .edit
         case .move: sheet = .move
+        case .createIndex: onCreateIndex()
         case .delete: confirmsDeletion = true
         }
     }
 }
 
 /// Bottom sheet with every option of the folder: how it's shown, how it's sorted and, inside a
-/// folder, editing, moving and deleting it. Like the edition menu of the Compose notes list.
+/// folder, editing, moving, indexing and deleting it. Like the edition menu of the Compose notes list.
 struct FolderOptionsSheet: View {
     @Bindable var settings: FolderDisplaySettings
     let isFolder: Bool
@@ -125,6 +129,7 @@ struct FolderOptionsSheet: View {
                     Section {
                         row("Edit folder", systemImage: "pencil", id: "edit") { onAction(.edit) }
                         row("Move to…", systemImage: "arrow.forward.folder", id: "move") { onAction(.move) }
+                        row("Create index", systemImage: "list.bullet.rectangle", id: "createIndex") { onAction(.createIndex) }
                         row("Delete folder", systemImage: "trash", id: "delete", tint: .red) { onAction(.delete) }
                     } header: {
                         Text(folderTitle)

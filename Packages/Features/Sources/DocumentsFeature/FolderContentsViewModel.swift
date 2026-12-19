@@ -43,6 +43,8 @@ final class FolderContentsViewModel {
     /// document favorited elsewhere, say) arrives here, or just this folder, like before.
     let syncScope: SyncScope
     private let aiClient: AiStreaming?
+    /// The AI work running in the background, where the indexes are written.
+    private let aiTasks: AiTasks
     /// The local copy of the published presentations; nil outside an online workspace.
     private let cards: WebPresentationsRepository?
 
@@ -54,9 +56,11 @@ final class FolderContentsViewModel {
         aiClient: AiStreaming? = nil,
         settings: FolderDisplaySettings = FolderDisplaySettings(preferences: nil),
         syncScope: SyncScope = .workspace,
-        presentations: WebPresentationsRepository? = nil
+        presentations: WebPresentationsRepository? = nil,
+        aiTasks: AiTasks = AiTasks()
     ) {
         self.cards = presentations
+        self.aiTasks = aiTasks
         self.folderId = folderId
         // The folder that was opened, so its menu works before the stored copy is read.
         self.folder = folder?.id == folderId ? folder : nil
@@ -296,6 +300,65 @@ final class FolderContentsViewModel {
         } catch {
             if Task.isCancelled { return }
             summaryError = error.userMessage
+        }
+    }
+
+    // MARK: - Index
+
+    /// Writes an index of the selected documents: a new document with a card for each one, like
+    /// "Index" of the AI options of the Compose selection menu. It's written in this folder, or at
+    /// the root when this is the favorites or a tag. Runs as one of the `AiTasks`.
+    func indexSelected() {
+        let ids = documents.map(\.id).filter { selectedIds.contains($0) }
+        clearSelection()
+        guard !ids.isEmpty else {
+            actionError = String(localized: "Select at least one document to index.")
+            return
+        }
+
+        let parentId = canCreateItems ? folderId : Folder.rootId
+        let indexer = DocumentsIndexer(repository: repository, aiClient: aiClient)
+        let description = ids.count == 1
+            ? String(localized: "Indexing 1 document")
+            : String(localized: "Indexing \(ids.count) documents")
+        enqueueIndex(description: description, into: parentId) {
+            try await indexer.indexDocuments(ids, into: parentId)
+        }
+    }
+
+    /// Writes an index of the documents right inside `folder`, in that folder. Nil indexes the
+    /// folder shown.
+    func indexFolder(_ folder: Folder? = nil) {
+        guard let target = folder ?? self.folder else { return }
+        let indexer = DocumentsIndexer(repository: repository, aiClient: aiClient)
+        let title = target.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let description = title.isEmpty
+            ? String(localized: "Indexing the folder")
+            : String(localized: "Indexing \"\(title)\"")
+        enqueueIndex(description: description, into: target.id) {
+            try await indexer.indexFolder(target.id, folderTitle: title)
+        }
+    }
+
+    /// The id prefix of the index tasks, so tests can wait for them.
+    static let indexTaskPrefix = "documents.index."
+
+    private func enqueueIndex(description: String, into parentId: String, write: @escaping () async throws -> WrDocument) {
+        aiTasks.enqueue(id: Self.indexTaskPrefix + UUID().uuidString, description: description) { [weak self] in
+            do {
+                _ = try await write()
+                // The index shows right away when it was written in the folder shown.
+                if let self, parentId == self.folderId {
+                    await self.loadLocal()
+                }
+                return nil
+            } catch let error as DocumentsIndexer.IndexError {
+                return error.userMessage
+            } catch is CancellationError {
+                return nil
+            } catch {
+                return error.userMessage
+            }
         }
     }
 

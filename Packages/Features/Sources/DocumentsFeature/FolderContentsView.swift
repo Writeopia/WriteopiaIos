@@ -73,7 +73,7 @@ struct FolderContentsView: View {
         _viewModel = State(
             initialValue: FolderContentsViewModel(
                 folderId: folderId, folder: folder, tag: tag, repository: repository, aiClient: aiClient, settings: settings,
-                presentations: presentations
+                presentations: presentations, aiTasks: aiTasks
             )
         )
         _path = path
@@ -286,9 +286,11 @@ struct FolderContentsView: View {
                 isFavorite: viewModel.selectionIsFavorite,
                 showsCopy: !viewModel.selectionHasFolders,
                 showsSummary: viewModel.canSummarize && !viewModel.selectionHasFolders,
+                showsIndex: !viewModel.selectionHasFolders,
                 onCopy: { Task { await viewModel.copySelected() } },
                 onFavorite: { Task { await viewModel.favoriteSelected() } },
                 onSummary: { viewModel.summarizeSelected() },
+                onIndex: { withAnimation(.snappy) { viewModel.indexSelected() } },
                 onMove: { showsMoveSelection = true },
                 onDelete: { Task { await viewModel.deleteSelected() } },
                 onClose: { withAnimation(.snappy) { viewModel.clearSelection() } }
@@ -409,7 +411,8 @@ struct FolderContentsView: View {
         .itemContextMenu(
             item,
             openInNewTab: item.tabPlace.flatMap { place in openInNewTab.map { open in { open(place) } } },
-            onEdit: { folder in editingFolder = folder }
+            onEdit: { folder in editingFolder = folder },
+            onCreateIndex: { folder in viewModel.indexFolder(folder) }
         )
         .presentationContextMenu(item, actions: presentationActions)
         .zoomTransitionSource(id: item.id, in: transitionNamespace, enabled: !item.isFolder)
@@ -545,6 +548,7 @@ struct FolderContentsView: View {
                     }
                 }
             },
+            onCreateIndex: { viewModel.indexFolder() },
             onMove: { targetId in
                 Task {
                     if let newPath = await viewModel.moveFolder(to: targetId) {
