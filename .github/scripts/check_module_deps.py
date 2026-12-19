@@ -21,8 +21,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 PACKAGES = ["Core", "Editor", "Features", "Flows"]
 
 # Feature → features it may use, as in the Compose app (editor → drawing, writing agent; the
-# documents list → the editor; the side menu → the documents list).
+# documents list → the editor; the side menu → the documents list; the workspace list → the
+# workspace assistant).
 ALLOWED_FEATURE_EDGES = {
+    "AuthFeature": {"WorkspaceAssistantFeature"},
     "EditorFeature": {"DrawingFeature", "WritingAgentFeature", "PresentationsFeature"},
     "DocumentsFeature": {"EditorFeature", "PresentationsFeature"},
     "GlobalShellFeature": {"DocumentsFeature"},

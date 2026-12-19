@@ -323,7 +323,7 @@ let package = Package(
         ),
         .testTarget(
             name: "AuthFeatureTests",
-            dependencies: ["AuthFeature"] + coreProducts,
+            dependencies: ["AuthFeature", "WorkspaceAssistantFeature"] + coreProducts,
             swiftSettings: mainActorByDefault
         ),
     ]

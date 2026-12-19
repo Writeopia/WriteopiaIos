@@ -153,6 +153,7 @@ App ─► Flows ─► Features ─► Core ─► (Editor SDK)
    - `EditorFeature` → `DrawingFeature`, `WritingAgentFeature`, `PresentationsFeature`
    - `DocumentsFeature` → `PresentationsFeature`
    - `GlobalShellFeature` → none (receives what it shows through `WrNavigation`)
+   - `AuthFeature` → `WorkspaceAssistantFeature` ("New workspace" opens the assistant, like Compose's `auth` → `workspace_assistant`)
 3. Features navigate through `WrNavigation` routes; only `Flows` and the app map routes to screens.
 4. Features don't take `AppSession`. Each feature exposes a small `Dependencies` struct (Compose's `*Injector`) listing the protocols it needs; the app fills it.
 5. Within `Core`, the layering is:
