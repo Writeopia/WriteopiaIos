@@ -13,9 +13,12 @@ final class LoginViewModel {
     var password = ""
     private(set) var isLoading = false
     private(set) var isGoogleLoading = false
+    private(set) var isAppleLoading = false
     private(set) var errorMessage: String?
-    /// The first sign-in of a Google account, asking for a username and the Terms.
-    var googleSignUp: GoogleSignUpViewModel?
+    /// The first sign-in with Google or Apple, asking for a username and the Terms.
+    var externalSignUp: ExternalSignUpViewModel?
+    /// The nonce of the Sign in with Apple request on screen, checked by the backend after.
+    private var appleNonce: AppleSignInNonce?
 
     private let session: any AuthSession
     private let dependencies: AuthDependencies
@@ -29,8 +32,11 @@ final class LoginViewModel {
 
     var isGoogleAvailable: Bool { GoogleOAuthConfig.isConfigured }
 
+    /// A sign-in of any kind is running: the others wait.
+    var isBusy: Bool { isLoading || isGoogleLoading || isAppleLoading }
+
     var canLogIn: Bool {
-        FieldValidator.isValidEmail(email) && !password.isEmpty && !isLoading && !isGoogleLoading
+        FieldValidator.isValidEmail(email) && !password.isEmpty && !isBusy
     }
 
     func logIn() async {
@@ -62,7 +68,7 @@ final class LoginViewModel {
         authorization: GoogleAuthorization = GoogleAuthorization(),
         authenticate: (_ url: URL, _ callbackScheme: String) async throws -> URL
     ) async {
-        guard !isLoading, !isGoogleLoading else { return }
+        guard !isBusy else { return }
 
         isGoogleLoading = true
         errorMessage = nil
@@ -83,7 +89,7 @@ final class LoginViewModel {
             case .loggedIn(let user):
                 await session.loggedIn(user)
             case .signUpRequired(let signUp):
-                googleSignUp = GoogleSignUpViewModel(signUp: signUp, session: session, dependencies: dependencies)
+                externalSignUp = ExternalSignUpViewModel(signUp: .google(signUp), session: session, dependencies: dependencies)
             }
         } catch GoogleSignInError.cancelled {
             // The user closed Google's page.
@@ -97,12 +103,72 @@ final class LoginViewModel {
             errorMessage = error.userMessage
         }
     }
+
+    /// Sets up the Sign in with Apple request: the name and the email, and a new nonce.
+    func prepareAppleRequest(_ request: ASAuthorizationAppleIDRequest, nonce: AppleSignInNonce = AppleSignInNonce()) {
+        appleNonce = nonce
+        request.requestedScopes = [.fullName, .email]
+        request.nonce = nonce.hashed
+    }
+
+    /// What Apple's sheet answered: a credential to sign in with, or the user closing it.
+    func completeApple(_ result: Result<ASAuthorization, any Error>) async {
+        switch result {
+        case .success(let authorization):
+            guard let appleID = authorization.credential as? ASAuthorizationAppleIDCredential,
+                  let credential = AppleCredential(appleID)
+            else {
+                errorMessage = AuthError.appleSignInFailed.userMessage
+                return
+            }
+            await signInWithApple(credential)
+        case .failure(let error as ASAuthorizationError) where error.code == .canceled:
+            // The user closed Apple's sheet.
+            break
+        case .failure:
+            errorMessage = AuthError.appleSignInFailed.userMessage
+        }
+    }
+
+    /// Signs in with Apple's credential and the nonce of its request.
+    func signInWithApple(_ credential: AppleCredential) async {
+        guard !isBusy else { return }
+        guard let nonce = appleNonce else {
+            errorMessage = AuthError.appleSignInFailed.userMessage
+            return
+        }
+
+        isAppleLoading = true
+        errorMessage = nil
+        appleNonce = nil
+        defer { isAppleLoading = false }
+
+        do {
+            let result = try await dependencies.authAPI.loginWithApple(
+                identityToken: credential.identityToken,
+                authorizationCode: credential.authorizationCode,
+                nonce: nonce.raw,
+                name: credential.name
+            )
+            switch result {
+            case .loggedIn(let user):
+                await session.loggedIn(user)
+            case .signUpRequired(let signUp):
+                externalSignUp = ExternalSignUpViewModel(signUp: .apple(signUp), session: session, dependencies: dependencies)
+            }
+        } catch let error as AuthError {
+            errorMessage = error.userMessage
+        } catch {
+            errorMessage = error.userMessage
+        }
+    }
 }
 
 struct LoginView: View {
     @State private var viewModel: LoginViewModel
     @FocusState private var focusedField: Field?
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
+    @Environment(\.colorScheme) private var colorScheme
     /// The Google sign-in running, so the waiting screen can stop or restart it.
     @State private var googleTask: Task<Void, Never>?
     private let session: any AuthSession
@@ -131,8 +197,8 @@ struct LoginView: View {
         }
         .animation(.default, value: viewModel.errorMessage)
         .animation(.default, value: viewModel.isGoogleLoading)
-        .sheet(item: $viewModel.googleSignUp) { signUp in
-            GoogleSignUpView(viewModel: signUp) { viewModel.googleSignUp = nil }
+        .sheet(item: $viewModel.externalSignUp) { signUp in
+            ExternalSignUpView(viewModel: signUp) { viewModel.externalSignUp = nil }
         }
     }
 
@@ -214,11 +280,15 @@ struct LoginView: View {
                     .accessibilityIdentifier("login.submit")
                     .wrKeyboardAnchor()
 
-                if viewModel.isGoogleAvailable {
-                    orDivider
+                orDivider
 
+                // Apple's button first: App Review asks it to be at least as prominent as
+                // the other sign-ins.
+                appleButton
+
+                if viewModel.isGoogleAvailable {
                     GoogleSignInButton(isLoading: viewModel.isGoogleLoading, action: signInWithGoogle)
-                        .disabled(viewModel.isLoading || viewModel.isGoogleLoading)
+                        .disabled(viewModel.isBusy)
                         .accessibilityIdentifier("login.google")
                 }
 
@@ -235,6 +305,27 @@ struct LoginView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, WrTheme.Space.s100)
             }
+    }
+
+    /// Apple's own button (its look is Apple's to set), in the size of the buttons around it.
+    private var appleButton: some View {
+        SignInWithAppleButton(.continue) { request in
+            focusedField = nil
+            viewModel.prepareAppleRequest(request)
+        } onCompletion: { result in
+            Task { await viewModel.completeApple(result) }
+        }
+        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+        .frame(maxWidth: .infinity)
+        .frame(height: WrTheme.Size.controlLg)
+        .clipShape(RoundedRectangle(cornerRadius: WrTheme.Radius.md, style: .continuous))
+        .overlay {
+            if viewModel.isAppleLoading { WrSpinner() }
+        }
+        .disabled(viewModel.isBusy)
+        // A new identity when the scheme changes: the button keeps the style it was made with.
+        .id(colorScheme)
+        .accessibilityIdentifier("login.apple")
     }
 
     private func logIn() {

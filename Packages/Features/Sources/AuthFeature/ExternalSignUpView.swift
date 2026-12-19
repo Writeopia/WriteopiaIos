@@ -2,14 +2,44 @@ import Observation
 import SwiftUI
 import WrAuthCore
 import WrDesign
+import WrModels
 import WrNetwork
 import WrTheme
 
-/// The first sign-in of a Google account: the username of the new account (Google's suggestion
-/// to start with) and the agreement to the Terms and the Privacy Policy.
+/// The first sign-in with Google or Apple of someone with no Writeopia account yet, as the
+/// backend answered it.
+enum ExternalSignUp: Equatable {
+    case google(GoogleSignUp)
+    case apple(AppleSignUp)
+
+    var email: String {
+        switch self {
+        case .google(let signUp): signUp.email
+        case .apple(let signUp): signUp.email
+        }
+    }
+
+    var suggestedUsername: String {
+        switch self {
+        case .google(let signUp): signUp.suggestedUsername
+        case .apple(let signUp): signUp.suggestedUsername
+        }
+    }
+
+    /// The token sent back to create the account; unique to this sign-in.
+    var token: String {
+        switch self {
+        case .google(let signUp): signUp.idToken
+        case .apple(let signUp): signUp.signUpToken
+        }
+    }
+}
+
+/// The first sign-in with Google or Apple: the username of the new account (the backend's
+/// suggestion to start with) and the agreement to the Terms and the Privacy Policy.
 @Observable
-final class GoogleSignUpViewModel: Identifiable {
-    let signUp: GoogleSignUp
+final class ExternalSignUpViewModel: Identifiable {
+    let signUp: ExternalSignUp
     var username: String
     var termsAccepted = false
     var legalDocument: LegalDocumentRoute?
@@ -20,14 +50,14 @@ final class GoogleSignUpViewModel: Identifiable {
     private let session: any AuthSession
     private let dependencies: AuthDependencies
 
-    init(signUp: GoogleSignUp, session: any AuthSession, dependencies: AuthDependencies) {
+    init(signUp: ExternalSignUp, session: any AuthSession, dependencies: AuthDependencies) {
         self.signUp = signUp
         self.session = session
         self.dependencies = dependencies
         username = signUp.suggestedUsername
     }
 
-    var id: String { signUp.idToken }
+    var id: String { signUp.token }
 
     var usernameHint: String? {
         if usernameTaken {
@@ -42,6 +72,13 @@ final class GoogleSignUpViewModel: Identifiable {
     }
 
     private var trimmedUsername: String { username.trimmingCharacters(in: .whitespaces) }
+
+    private var failedMessage: String {
+        switch signUp {
+        case .google: AuthError.googleSignInFailed.userMessage
+        case .apple: AuthError.appleSignInFailed.userMessage
+        }
+    }
 
     func usernameChanged() {
         usernameTaken = false
@@ -64,22 +101,35 @@ final class GoogleSignUpViewModel: Identifiable {
             // backend refuses an older one.
             let legal = try await dependencies.authAPI.legalDocument(LegalDocumentRoute.terms.type)
 
-            let result = try await dependencies.authAPI.loginWithGoogle(
-                idToken: signUp.idToken,
-                username: trimmedUsername,
-                acceptedLegalVersion: legal.version
-            )
+            // Sent with a username, the backend makes the account or says why not: never
+            // `.signUpRequired` again.
+            let user: User?
+            switch signUp {
+            case .google(let google):
+                let result = try await dependencies.authAPI.loginWithGoogle(
+                    idToken: google.idToken,
+                    username: trimmedUsername,
+                    acceptedLegalVersion: legal.version
+                )
+                if case .loggedIn(let loggedIn) = result { user = loggedIn } else { user = nil }
+            case .apple(let apple):
+                let result = try await dependencies.authAPI.completeAppleSignUp(
+                    signUpToken: apple.signUpToken,
+                    username: trimmedUsername,
+                    acceptedLegalVersion: legal.version
+                )
+                if case .loggedIn(let loggedIn) = result { user = loggedIn } else { user = nil }
+            }
 
-            switch result {
-            case .loggedIn(let user):
+            if let user {
                 await session.loggedIn(user)
                 return true
-            case .signUpRequired:
-                // Sent with a username, the backend makes the account or says why not.
-                errorMessage = AuthError.googleSignInFailed.userMessage
             }
+            errorMessage = failedMessage
         } catch AuthError.usernameTaken {
             usernameTaken = true
+        } catch let error as AuthError {
+            errorMessage = error.userMessage
         } catch {
             errorMessage = error.userMessage
         }
@@ -87,8 +137,8 @@ final class GoogleSignUpViewModel: Identifiable {
     }
 }
 
-struct GoogleSignUpView: View {
-    @Bindable var viewModel: GoogleSignUpViewModel
+struct ExternalSignUpView: View {
+    @Bindable var viewModel: ExternalSignUpViewModel
     let onDone: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -118,7 +168,7 @@ struct GoogleSignUpView: View {
                                 .focused($isFocused)
                                 .submitLabel(.done)
                                 .onSubmit { isFocused = false }
-                                .accessibilityIdentifier("googleSignUp.username")
+                                .accessibilityIdentifier("externalSignUp.username")
                                 .onChange(of: viewModel.username) { viewModel.usernameChanged() }
                             AuthFieldHint(text: viewModel.usernameHint)
                         }
@@ -188,7 +238,7 @@ struct GoogleSignUpView: View {
             }
         }
         .disabled(!viewModel.canCreate)
-        .accessibilityIdentifier("googleSignUp.create")
+        .accessibilityIdentifier("externalSignUp.create")
     }
 
     /// The iPhone: the action pinned at the bottom, above the keyboard. (The idiom, not the

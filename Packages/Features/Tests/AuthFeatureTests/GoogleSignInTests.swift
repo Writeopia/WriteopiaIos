@@ -134,8 +134,8 @@ private func callback(_ query: String) -> URL {
 
         await signIn(viewModel)
 
-        #expect(viewModel.googleSignUp?.username == "ana")
-        #expect(viewModel.googleSignUp?.signUp.idToken == "server-token")
+        #expect(viewModel.externalSignUp?.username == "ana")
+        #expect(viewModel.externalSignUp?.signUp == .google(GoogleSignUp(idToken: "server-token", email: "ana@gmail.com", name: "Ana", suggestedUsername: "ana")))
         #expect(viewModel.errorMessage == nil)
         #expect(session.phase != .paywall)
     }
@@ -185,7 +185,7 @@ private func callback(_ query: String) -> URL {
             "/api/auth/login/google": (200, googleLoginJson),
             "/api/auth/subscription": (200, premiumJson),
         ])
-        let viewModel = GoogleSignUpViewModel(signUp: signUp, session: session, dependencies: AuthDependencies(session))
+        let viewModel = ExternalSignUpViewModel(signUp: .google(signUp), session: session, dependencies: AuthDependencies(session))
         #expect(!viewModel.canCreate)
 
         viewModel.username = " ana_b "
@@ -204,7 +204,7 @@ private func callback(_ query: String) -> URL {
             "/api/auth/legal/terms": (200, legalJson),
             "/api/auth/login/google": (409, "Username taken"),
         ])
-        let viewModel = GoogleSignUpViewModel(signUp: signUp, session: session, dependencies: AuthDependencies(session))
+        let viewModel = ExternalSignUpViewModel(signUp: .google(signUp), session: session, dependencies: AuthDependencies(session))
         viewModel.termsAccepted = true
 
         #expect(await viewModel.create() == false)

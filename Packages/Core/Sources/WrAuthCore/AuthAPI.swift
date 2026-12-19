@@ -101,12 +101,37 @@ public enum GoogleLoginResult: Equatable, Sendable {
     case signUpRequired(GoogleSignUp)
 }
 
+/// The first Sign in with Apple of an Apple ID with no Writeopia account: the account is made
+/// once the user picks a username and agrees to the Terms. `signUpToken` is the backend's, sent
+/// back with them; it expires after 30 minutes. `email` may be a private relay address, and
+/// `name` is empty when Apple shared none.
+public struct AppleSignUp: Decodable, Equatable, Sendable {
+    public let signUpToken: String
+    public let email: String
+    public let name: String
+    public let suggestedUsername: String
+
+    public init(signUpToken: String, email: String, name: String, suggestedUsername: String) {
+        self.signUpToken = signUpToken
+        self.email = email
+        self.name = name
+        self.suggestedUsername = suggestedUsername
+    }
+}
+
+public enum AppleLoginResult: Equatable, Sendable {
+    case loggedIn(User)
+    /// No Writeopia account for this Apple ID yet.
+    case signUpRequired(AppleSignUp)
+}
+
 public enum AuthError: Error, Equatable {
     case invalidCredentials
     case accountDeletionPending
     case invalidCode
     case usernameTaken
     case googleSignInFailed
+    case appleSignInFailed
     case server(String)
 
     public var userMessage: String {
@@ -116,6 +141,7 @@ public enum AuthError: Error, Equatable {
         case .invalidCode: String(localized: "The code is invalid or has expired.")
         case .usernameTaken: String(localized: "This username is already taken.")
         case .googleSignInFailed: String(localized: "Could not sign in with Google. Please try again.")
+        case .appleSignInFailed: String(localized: "Could not sign in with Apple. Please try again.")
         case .server(let message): message
         }
     }
@@ -191,6 +217,70 @@ public final class AuthAPI {
             throw AuthError.usernameTaken
         default:
             throw AuthError.googleSignInFailed
+        }
+    }
+
+    /// Signs in with what Sign in with Apple gave: the identity token, the one-time authorization
+    /// code (the backend exchanges it, to revoke the link when the account is deleted), the raw
+    /// nonce whose SHA-256 went into the request, and the name, which Apple shares only the first
+    /// time. An Apple ID with no Writeopia account answers `.signUpRequired`.
+    public func loginWithApple(
+        identityToken: String,
+        authorizationCode: String,
+        nonce: String,
+        name: String?
+    ) async throws -> AppleLoginResult {
+        struct Body: Encodable {
+            let identityToken: String
+            let authorizationCode: String
+            let nonce: String
+            let name: String?
+        }
+        return try await sendAppleLogin(
+            Body(identityToken: identityToken, authorizationCode: authorizationCode, nonce: nonce, name: name),
+            choosingUsername: false
+        )
+    }
+
+    /// Creates the account of a `.signUpRequired` Apple sign-in, with the backend's sign-up
+    /// token, the username (`AuthError.usernameTaken` when taken) and the legal version.
+    public func completeAppleSignUp(
+        signUpToken: String,
+        username: String,
+        acceptedLegalVersion: String
+    ) async throws -> AppleLoginResult {
+        struct Body: Encodable {
+            let signUpToken: String
+            let username: String
+            let acceptedLegalVersion: String
+        }
+        return try await sendAppleLogin(
+            Body(signUpToken: signUpToken, username: username, acceptedLegalVersion: acceptedLegalVersion),
+            choosingUsername: true
+        )
+    }
+
+    private func sendAppleLogin<Body: Encodable>(_ body: Body, choosingUsername: Bool) async throws -> AppleLoginResult {
+        let (data, status) = try await client.sendReturningStatus(.post, "api/auth/login/apple", body: body)
+
+        switch status {
+        case 200..<300:
+            let response = try Self.decode(AuthResponse.self, data)
+            switch try handle(response) {
+            case .loggedIn(let user):
+                return .loggedIn(user)
+            case .emailNotConfirmed:
+                // Apple accounts are made active.
+                throw AuthError.appleSignInFailed
+            }
+        case 403:
+            throw AuthError.accountDeletionPending
+        case 422:
+            return .signUpRequired(try Self.decode(AppleSignUp.self, data))
+        case 409 where choosingUsername:
+            throw AuthError.usernameTaken
+        default:
+            throw AuthError.appleSignInFailed
         }
     }
 

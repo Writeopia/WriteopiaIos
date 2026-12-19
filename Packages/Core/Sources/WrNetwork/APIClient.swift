@@ -281,8 +281,8 @@ public final class APIClient {
     }
 
     /// What the log shows of an error body. Those of the auth service can carry credentials (the
-    /// Google ID token of a first sign-in): only their size is logged. The caller still gets the
-    /// whole body.
+    /// Google ID token or the Apple sign-up token of a first sign-in): only their size is logged.
+    /// The caller still gets the whole body.
     static func loggedErrorBody(_ data: Data, for url: URL?) -> String {
         isAuthPath(url) ? "<\(data.count) bytes, not logged>" : String(decoding: data.prefix(2000), as: UTF8.self)
     }
