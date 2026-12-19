@@ -1,7 +1,8 @@
 name: TestFlight
 
-# Archives the iOS app and uploads it to App Store Connect, where it shows up in TestFlight once
-# Apple has processed it. It runs on a version tag (`v1.2.0` makes version 1.2.0) or by hand from
+# Archives the iOS app and the Mac app and uploads them to App Store Connect, where they show up in
+# TestFlight once Apple has processed them. Each platform is its own job, so one failing does not
+# stop the other. It runs on a version tag (`v1.2.0` makes version 1.2.0) or by hand from
 # the Actions tab.
 #
 # Signing is done by Xcode with an App Store Connect API key ("cloud-managed signing"): no
@@ -28,16 +29,30 @@ concurrency:
 
 jobs:
   testflight:
-    name: Archive and upload to TestFlight
+    name: ${{ matrix.platform }} - archive and upload to TestFlight
     # The app uses the iOS 26 SDK (Liquid Glass) and Swift 6.2 packages.
     runs-on: macos-26
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: iOS
+            destination: generic/platform=iOS
+            # The project's signing is right for the App Store already.
+            signing: ""
+          - platform: macOS
+            destination: generic/platform=macOS
+            # The project signs the Mac app ad hoc, so local-mac-os.sh needs no account; the App
+            # Store needs it signed by the team. (The `[sdk=macosx*]` form is not read on the
+            # command line; the plain setting wins over the project's.)
+            signing: CODE_SIGN_IDENTITY=Apple Development
     steps:
       # The `runner` context is not available in the job's `env`, so the paths are set here.
       - name: Set the paths
         run: |
           {
-            echo "ARCHIVE_PATH=$RUNNER_TEMP/Writeopia.xcarchive"
+            echo "ARCHIVE_PATH=$RUNNER_TEMP/Writeopia-${{ matrix.platform }}.xcarchive"
             echo "EXPORT_PATH=$RUNNER_TEMP/export"
             echo "KEY_PATH=$RUNNER_TEMP/AuthKey.p8"
           } >> "$GITHUB_ENV"
@@ -101,14 +116,17 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           VERSION: ${{ steps.version.outputs.version }}
           BUILD: ${{ steps.version.outputs.build }}
+          DESTINATION: ${{ matrix.destination }}
+          SIGNING: ${{ matrix.signing }}
         run: |
           settings=("CURRENT_PROJECT_VERSION=$BUILD")
           [ -n "$VERSION" ] && settings+=("MARKETING_VERSION=$VERSION")
+          [ -n "$SIGNING" ] && settings+=("$SIGNING")
           xcodebuild archive \
             -project iosAppNat.xcodeproj \
             -scheme iosAppNat \
             -configuration Release \
-            -destination "generic/platform=iOS" \
+            -destination "$DESTINATION" \
             -archivePath "$ARCHIVE_PATH" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$KEY_PATH" \
@@ -137,7 +155,7 @@ jobs:
         run: |
           version="${VERSION:-$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$ARCHIVE_PATH/Info.plist")}"
           {
-            echo "### Uploaded to App Store Connect"
+            echo "### ${{ matrix.platform }}: uploaded to App Store Connect"
             echo ""
             echo "Version **$version**, build **$BUILD**. It shows up in TestFlight after Apple has processed it (usually 5 to 30 minutes)."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -151,6 +169,6 @@ jobs:
         uses: actions/upload-artifact@v7
         if: success()
         with:
-          name: Writeopia-${{ steps.version.outputs.build }}.xcarchive
+          name: Writeopia-${{ matrix.platform }}-${{ steps.version.outputs.build }}.xcarchive
           path: ${{ env.ARCHIVE_PATH }}
           retention-days: 30
