@@ -115,7 +115,7 @@ public struct LocalAiConfigView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("URL")
                 .font(.subheadline.weight(.semibold))
-            WrTextField("http://localhost:11434", text: $urlText, systemImage: "network")
+            WrTextField("http://localhost:11434", text: $urlText, systemImage: nil)
                 .onChange(of: urlText) { _, text in config.changeURL(text) }
                 .accessibilityIdentifier("localAi.url")
         }
@@ -222,7 +222,7 @@ public struct LocalAiConfigView: View {
             }
 
             HStack(spacing: 8) {
-                WrTextField("Write your AI model", text: $modelToDownload, systemImage: "shippingbox")
+                WrTextField("Write your AI model", text: $modelToDownload, systemImage: nil)
                     .onSubmit(startDownload)
                 Button(action: startDownload) {
                     Image(systemName: "arrow.down.circle")

@@ -44,7 +44,8 @@ public struct WrPrimaryButton: View {
     }
 }
 
-/// Rounded text field with a leading icon.
+/// Rounded text field with a leading icon. In the v4 look the icon sits inside the box, small and
+/// in the tertiary color, like the Compose app's `WrTextField(leadingIcon = ...)`; nil for none.
 public struct WrTextField: View {
     public enum Kind {
         case plain
@@ -58,14 +59,14 @@ public struct WrTextField: View {
     }
 
     private let title: LocalizedStringKey
-    private let systemImage: String
+    private let systemImage: String?
     private let kind: Kind
     @Binding private var text: String
     @State private var isPasswordVisible = false
     @FocusState private var isFocused: Bool
     @Environment(\.wrUsesV4) private var usesV4
 
-    public init(_ title: LocalizedStringKey, text: Binding<String>, systemImage: String, kind: Kind = .plain) {
+    public init(_ title: LocalizedStringKey, text: Binding<String>, systemImage: String?, kind: Kind = .plain) {
         self.title = title
         self._text = text
         self.systemImage = systemImage
@@ -73,12 +74,19 @@ public struct WrTextField: View {
     }
 
     public var body: some View {
-        HStack(spacing: 12) {
-            // v4 fields carry a label above them instead of a leading icon.
-            if !usesV4 {
-                Image(systemName: systemImage)
-                    .foregroundStyle(WrColors.textLighter)
-                    .frame(width: 20)
+        HStack(spacing: usesV4 ? WrTheme.Space.s100 : 12) {
+            if let systemImage {
+                if usesV4 {
+                    Image(systemName: systemImage)
+                        .font(.system(size: WrTheme.Size.iconSm - 2))
+                        .foregroundStyle(WrTheme.Colors.iconTertiary)
+                        .frame(width: WrTheme.Size.iconSm)
+                        .accessibilityHidden(true)
+                } else {
+                    Image(systemName: systemImage)
+                        .foregroundStyle(WrColors.textLighter)
+                        .frame(width: 20)
+                }
             }
 
             field
