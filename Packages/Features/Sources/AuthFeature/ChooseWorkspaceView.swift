@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import WorkspaceAssistantFeature
 import WrDesign
 import WrModels
 import WrNetwork
@@ -24,6 +25,15 @@ final class ChooseWorkspaceViewModel {
     var selectedWorkspaceId: String? { session.workspace?.id }
 
     var userEmail: String? { session.user?.email }
+
+    /// The workspace assistant behind "New workspace", for the signed-in user.
+    func makeAssistant() -> WorkspaceAssistantViewModel {
+        WorkspaceAssistantViewModel(
+            store: dependencies.workspaceInterviews,
+            api: dependencies.workspaceInterviewAPI,
+            userId: { [session] in session.user?.id ?? "" }
+        )
+    }
 
     func load() async {
         isLoading = true
@@ -82,6 +92,8 @@ public struct ChooseWorkspaceView: View {
     @State private var showCreate = false
     @State private var newWorkspaceName = ""
     @State private var confirmsSignOut = false
+    /// "New workspace" opens the workspace assistant; the name dialog is its "Skip".
+    @State private var assistant: WorkspaceAssistantViewModel?
 
     public init(session: any AuthSession, dependencies: AuthDependencies) {
         _viewModel = State(initialValue: ChooseWorkspaceViewModel(session: session, dependencies: dependencies))
@@ -97,7 +109,7 @@ public struct ChooseWorkspaceView: View {
                         // Figma: 16 pt from the list to "New workspace", 24 above it.
                         .padding(.bottom, -WrTheme.Space.s100)
 
-                    WrButton("New workspace", systemImage: "plus", kind: .secondary, size: .large, fillsWidth: true, action: startCreating)
+                    WrButton("New workspace", systemImage: "plus", kind: .secondary, size: .large, fillsWidth: true, action: openAssistant)
                         .accessibilityIdentifier("workspace.new")
                 }
             }
@@ -115,6 +127,11 @@ public struct ChooseWorkspaceView: View {
                 }
             }
             #endif
+            .navigationDestination(isPresented: showsAssistant) {
+                if let assistant {
+                    WorkspaceAssistantScreen(viewModel: assistant, onExit: leaveAssistant)
+                }
+            }
             .task { await viewModel.load() }
             .refreshable { await viewModel.load() }
             .alert("New workspace", isPresented: $showCreate) {
@@ -192,6 +209,30 @@ public struct ChooseWorkspaceView: View {
         }
     }
 
+    private var showsAssistant: Binding<Bool> {
+        Binding(get: { assistant != nil }, set: { if !$0 { assistant = nil } })
+    }
+
+    private func openAssistant() {
+        assistant = viewModel.makeAssistant()
+    }
+
+    /// Back on the list: a new workspace is loaded with the others; a skip opens the name dialog
+    /// once the assistant is out of the way.
+    private func leaveAssistant(_ exit: WorkspaceAssistantExit) {
+        guard assistant != nil else { return }
+        assistant = nil
+        switch exit {
+        case .created:
+            Task { await viewModel.load() }
+        case .skipped:
+            Task {
+                try? await Task.sleep(for: .milliseconds(450))
+                startCreating()
+            }
+        }
+    }
+
     private func startCreating() {
         newWorkspaceName = ""
         viewModel.resetCreateError()
@@ -212,5 +253,18 @@ struct WorkspaceRow: View {
             badge: isSelected ? WrPill("Last used", kind: .neutral) : nil,
             action: action
         )
+    }
+}
+
+/// The workspace assistant as a step of the sign-in flow: a card in the middle of the window, the
+/// whole screen on a phone. Going back keeps the interview for later.
+struct WorkspaceAssistantScreen: View {
+    let viewModel: WorkspaceAssistantViewModel
+    let onExit: (WorkspaceAssistantExit) -> Void
+
+    var body: some View {
+        AdaptiveOnboardingScreen(width: 560, back: nil) {
+            WorkspaceAssistantView(viewModel: viewModel, onExit: onExit)
+        }
     }
 }
