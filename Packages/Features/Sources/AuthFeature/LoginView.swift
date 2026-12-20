@@ -283,13 +283,15 @@ struct LoginView: View {
                 orDivider
 
                 // Apple's button first: App Review asks it to be at least as prominent as
-                // the other sign-ins.
-                appleButton
+                // the other sign-ins. The two sign-ins are one group, closer than the form.
+                VStack(spacing: WrTheme.Space.s100) {
+                    appleButton
 
-                if viewModel.isGoogleAvailable {
-                    GoogleSignInButton(isLoading: viewModel.isGoogleLoading, action: signInWithGoogle)
-                        .disabled(viewModel.isBusy)
-                        .accessibilityIdentifier("login.google")
+                    if viewModel.isGoogleAvailable {
+                        GoogleSignInButton(isLoading: viewModel.isGoogleLoading, action: signInWithGoogle)
+                            .disabled(viewModel.isBusy)
+                            .accessibilityIdentifier("login.google")
+                    }
                 }
 
                 HStack(spacing: WrTheme.Space.s50) {
@@ -309,6 +311,32 @@ struct LoginView: View {
 
     /// Apple's own button (its look is Apple's to set), in the size of the buttons around it.
     private var appleButton: some View {
+        nativeAppleButton
+            .frame(maxWidth: .infinity)
+            .frame(height: WrTheme.Size.controlLg)
+            .clipShape(RoundedRectangle(cornerRadius: WrTheme.Radius.md, style: .continuous))
+            .overlay {
+                if viewModel.isAppleLoading { WrSpinner() }
+            }
+            .disabled(viewModel.isBusy)
+            // A new identity when the scheme changes: the button keeps the style it was made with.
+            .id(colorScheme)
+            .accessibilityIdentifier("login.apple")
+    }
+
+    #if os(macOS)
+    /// On the Mac, `SignInWithAppleButton` keeps its own height (about 30 pt) whatever its frame,
+    /// so it looks shorter than the buttons around it, with a small logo. AppKit's button fills it.
+    private var nativeAppleButton: some View {
+        MacAppleSignInButton(isDark: colorScheme == .dark) { request in
+            focusedField = nil
+            viewModel.prepareAppleRequest(request)
+        } onCompletion: { result in
+            Task { await viewModel.completeApple(result) }
+        }
+    }
+    #else
+    private var nativeAppleButton: some View {
         SignInWithAppleButton(.continue) { request in
             focusedField = nil
             viewModel.prepareAppleRequest(request)
@@ -316,17 +344,8 @@ struct LoginView: View {
             Task { await viewModel.completeApple(result) }
         }
         .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-        .frame(maxWidth: .infinity)
-        .frame(height: WrTheme.Size.controlLg)
-        .clipShape(RoundedRectangle(cornerRadius: WrTheme.Radius.md, style: .continuous))
-        .overlay {
-            if viewModel.isAppleLoading { WrSpinner() }
-        }
-        .disabled(viewModel.isBusy)
-        // A new identity when the scheme changes: the button keeps the style it was made with.
-        .id(colorScheme)
-        .accessibilityIdentifier("login.apple")
     }
+    #endif
 
     private func logIn() {
         focusedField = nil
@@ -390,3 +409,71 @@ struct GoogleSignInButton: View {
         .buttonStyle(WrButtonStyle(kind: .secondary, size: .large, fillsWidth: true))
     }
 }
+
+#if os(macOS)
+/// AppKit's "Continue with Apple" button, which fills the frame it is given (its logo and title
+/// grow with it), running the request like `SignInWithAppleButton` does.
+struct MacAppleSignInButton: NSViewRepresentable {
+    let isDark: Bool
+    let onRequest: (ASAuthorizationAppleIDRequest) -> Void
+    let onCompletion: (Result<ASAuthorization, any Error>) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> ASAuthorizationAppleIDButton {
+        let button = ASAuthorizationAppleIDButton(
+            authorizationButtonType: .continue,
+            authorizationButtonStyle: isDark ? .white : .black
+        )
+        button.cornerRadius = WrTheme.Radius.md
+        button.target = context.coordinator
+        button.action = #selector(Coordinator.signIn(_:))
+        return button
+    }
+
+    func updateNSView(_ button: ASAuthorizationAppleIDButton, context: Context) {
+        context.coordinator.parent = self
+        button.isEnabled = context.environment.isEnabled
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: ASAuthorizationAppleIDButton, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 280, height: proposal.height ?? WrTheme.Size.controlLg)
+    }
+
+    final class Coordinator: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+        var parent: MacAppleSignInButton
+        /// Kept until Apple's sheet answers: the controller doesn't keep itself.
+        private var controller: ASAuthorizationController?
+        private weak var window: NSWindow?
+
+        init(_ parent: MacAppleSignInButton) {
+            self.parent = parent
+        }
+
+        @objc func signIn(_ sender: NSView) {
+            window = sender.window
+            let request = ASAuthorizationAppleIDProvider().createRequest()
+            parent.onRequest(request)
+            let controller = ASAuthorizationController(authorizationRequests: [request])
+            controller.delegate = self
+            controller.presentationContextProvider = self
+            self.controller = controller
+            controller.performRequests()
+        }
+
+        func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+            self.controller = nil
+            parent.onCompletion(.success(authorization))
+        }
+
+        func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: any Error) {
+            self.controller = nil
+            parent.onCompletion(.failure(error))
+        }
+
+        func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+            window ?? NSApplication.shared.keyWindow ?? ASPresentationAnchor()
+        }
+    }
+}
+#endif
