@@ -88,6 +88,33 @@ private func job(_ status: String, presentation: Bool = false, error: String? = 
         #expect(clock.waits == 4)
     }
 
+    @Test func aBriefStartsItsOwnJobInTheFolderAndIsFollowedTheSameWay() async throws {
+        let transport = ScriptedTransport([
+            .json(202, job("queued")),
+            .json(200, job("done", presentation: true)),
+        ])
+        var stages: [String] = []
+
+        let page = try await api(transport).generatePresentation(
+            title: "Q3", brief: "Eight slides for the board.", folderId: "f1"
+        ) { stages.append($0) }
+
+        #expect(page.url == "https://pages.test/p1")
+        #expect(stages == ["queued", "done"])
+        let start = try #require(transport.requests.first)
+        #expect("\(start.httpMethod!) \(start.url!.path())" == "POST /api/docs/workspace/w1/web-presentations/generate")
+        let body = try JSONSerialization.jsonObject(with: try #require(start.httpBody)) as? [String: String]
+        #expect(body == ["title": "Q3", "brief": "Eight slides for the board.", "folderId": "f1"])
+    }
+
+    @Test func aBriefOverTheDailyLimitSaysSo() async {
+        let transport = ScriptedTransport([.json(429, "")])
+
+        await #expect(throws: WebPresentationError("You reached today's limit of presentations. Try again tomorrow.")) {
+            try await api(transport).generatePresentation(title: "Q3", brief: "A deck", folderId: nil) { _ in }
+        }
+    }
+
     @Test func aFailedJobGivesItsReason() async {
         let transport = ScriptedTransport([
             .json(202, job("queued")),

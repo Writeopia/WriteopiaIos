@@ -11,6 +11,7 @@
 		A10000000000000000001001 /* WrDesign in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002001 /* WrDesign */; };
 		A10000000000000000001002 /* AuthFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002002 /* AuthFeature */; };
 		A10000000000000000001003 /* DocumentsFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002003 /* DocumentsFeature */; };
+		A10000000000000000001C2E /* PresentationAssistantFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002C2E /* PresentationAssistantFeature */; };
 		A10000000000000000001004 /* SearchFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002004 /* SearchFeature */; };
 		A10000000000000000001005 /* SettingsFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002005 /* SettingsFeature */; };
 		A10000000000000000001006 /* WrNavigation in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002006 /* WrNavigation */; };
@@ -76,6 +77,7 @@
 				A10000000000000000001001 /* WrDesign in Frameworks */,
 				A10000000000000000001002 /* AuthFeature in Frameworks */,
 				A10000000000000000001003 /* DocumentsFeature in Frameworks */,
+				A10000000000000000001C2E /* PresentationAssistantFeature in Frameworks */,
 				A10000000000000000001004 /* SearchFeature in Frameworks */,
 				A10000000000000000001005 /* SettingsFeature in Frameworks */,
 				A10000000000000000001C1D /* ClaudeCodeFeature in Frameworks */,
@@ -152,6 +154,7 @@
 				A10000000000000000002001 /* WrDesign */,
 				A10000000000000000002002 /* AuthFeature */,
 				A10000000000000000002003 /* DocumentsFeature */,
+				A10000000000000000002C2E /* PresentationAssistantFeature */,
 				A10000000000000000002004 /* SearchFeature */,
 				A10000000000000000002005 /* SettingsFeature */,
 				A10000000000000000002C1D /* ClaudeCodeFeature */,
@@ -622,6 +625,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
 			productName = DocumentsFeature;
+		};
+		A10000000000000000002C2E /* PresentationAssistantFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
+			productName = PresentationAssistantFeature;
 		};
 		A10000000000000000002004 /* SearchFeature */ = {
 			isa = XCSwiftPackageProductDependency;

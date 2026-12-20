@@ -1,19 +1,9 @@
 import Foundation
+@_exported import WrInterview
 
 // The messages of `POST /api/ai/workspace-interview/next` and `/workspace`, the same as
 // `io.writeopia.app.dto.ai.WorkspaceInterview` of the Compose app. Lists the backend leaves out
 // read as empty.
-
-/// One question of the workspace interview and what the person answered.
-public struct InterviewAnswer: Codable, Equatable, Sendable {
-    public let question: String
-    public let answer: String
-
-    public init(question: String, answer: String) {
-        self.question = question
-        self.answer = answer
-    }
-}
 
 /// The interview so far, and the person's languages (BCP 47, preferred first) so the AI asks in them.
 struct WorkspaceInterviewRequest: Encodable {
@@ -141,17 +131,6 @@ public enum InterviewStatus: String, Codable, Sendable {
     case inProgress = "IN_PROGRESS"
     case skipped = "SKIPPED"
     case completed = "COMPLETED"
-}
-
-/// A question of the interview and its options, the free-text option aside (the screen adds it).
-public struct InterviewQuestion: Codable, Equatable, Sendable {
-    public let text: String
-    public let options: [String]
-
-    public init(text: String, options: [String]) {
-        self.text = text
-        self.options = options
-    }
 }
 
 /// The workspace interview as kept on the device: the questions answered so far, the question

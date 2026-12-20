@@ -43,6 +43,8 @@ let package = Package(
         .library(name: "SettingsFeature", targets: ["SettingsFeature"]),
         .library(name: "ClaudeCodeFeature", targets: ["ClaudeCodeFeature"]),
         .library(name: "WorkspaceAssistantFeature", targets: ["WorkspaceAssistantFeature"]),
+        .library(name: "PresentationAssistantFeature", targets: ["PresentationAssistantFeature"]),
+        .library(name: "AssistantUI", targets: ["AssistantUI"]),
     ],
     dependencies: [
         .package(path: "../Core"),
@@ -198,9 +200,48 @@ let package = Package(
         ),
         // The AI interview that proposes the folders and templates of a new workspace, like
         // `features/workspace_assistant` of the Compose app.
+        // The views every AI interview screen is drawn with (`AssistantUi.kt` of the Compose app).
+        .target(
+            name: "AssistantUI",
+            dependencies: [
+                .product(name: "WrInterview", package: "Core"),
+                .product(name: "WrDesign", package: "Core"),
+                .product(name: "WrTheme", package: "Core"),
+            ],
+            swiftSettings: mainActorByDefault
+        ),
+        // "+ → Presentation" of the documents menu: an AI interview about the presentation the
+        // person wants, then the cloud AI makes it (`features/presentation_assistant` in Kotlin).
+        .target(
+            name: "PresentationAssistantFeature",
+            dependencies: [
+                "AssistantUI",
+                .product(name: "WrInterview", package: "Core"),
+                .product(name: "WrModels", package: "Core"),
+                .product(name: "WrNetwork", package: "Core"),
+                .product(name: "WrPresentations", package: "Core"),
+                .product(name: "WrDesign", package: "Core"),
+                .product(name: "WrTheme", package: "Core"),
+            ],
+            swiftSettings: mainActorByDefault
+        ),
+        .testTarget(
+            name: "PresentationAssistantFeatureTests",
+            dependencies: [
+                "PresentationAssistantFeature",
+                .product(name: "WrInterview", package: "Core"),
+                .product(name: "WrModels", package: "Core"),
+                .product(name: "WrNetwork", package: "Core"),
+                .product(name: "WrPresentations", package: "Core"),
+                .product(name: "WrStorage", package: "Core"),
+            ],
+            swiftSettings: mainActorByDefault
+        ),
         .target(
             name: "WorkspaceAssistantFeature",
             dependencies: [
+                "AssistantUI",
+                .product(name: "WrInterview", package: "Core"),
                 .product(name: "WrNetwork", package: "Core"),
                 .product(name: "WrStorage", package: "Core"),
                 .product(name: "WrDesign", package: "Core"),
@@ -241,6 +282,7 @@ let package = Package(
             dependencies: [
                 "EditorFeature",
                 "PresentationsFeature",
+                "PresentationAssistantFeature",
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrNetwork", package: "Core"),
                 .product(name: "WrPersistenceCore", package: "Core"),

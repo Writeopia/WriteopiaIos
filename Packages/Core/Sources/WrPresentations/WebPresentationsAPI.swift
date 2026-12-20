@@ -83,6 +83,18 @@ public extension WebPresentationGenerating {
     }
 }
 
+/// Makes a presentation from a brief, with no document behind it: what the presentation
+/// assistant concluded (`POST .../web-presentations/generate`, `generateFromBrief` in Kotlin).
+public protocol BriefPresentationGenerating: AnyObject {
+    /// The published page, in `folderId` (the top level when nil).
+    func generatePresentation(
+        title: String,
+        brief: String,
+        folderId: String?,
+        onStage: @escaping (String) -> Void
+    ) async throws -> WebPresentation
+}
+
 /// The making of a presentation by the cloud AI, as the backend reports it (`WebPresentationJobApi`
 /// in Kotlin): `presentation` is set once it is `done`, `error` once it `failed`.
 public struct WebPresentationJob: Decodable, Equatable, Sendable {
@@ -124,7 +136,7 @@ public struct WebPresentationJob: Decodable, Equatable, Sendable {
 /// The presentations written as web pages of an online workspace: the backend puts each page in a
 /// public bucket and answers with its link. Mirrors `WebPresentationsApi.kt`: the errors read the
 /// same, since Claude Code is told them.
-public final class WebPresentationsAPI: WebPresentationPublishing, WebPresentationGenerating, WebPresentationEditing {
+public final class WebPresentationsAPI: WebPresentationPublishing, WebPresentationGenerating, BriefPresentationGenerating, WebPresentationEditing {
     private let client: APIClient
     private let workspaceId: String
     /// Waits between two reads of a job; replaced in tests so they don't wait.
@@ -197,6 +209,36 @@ public final class WebPresentationsAPI: WebPresentationPublishing, WebPresentati
                 .post,
                 "\(base)/document/\(documentId)/web-presentations/generate",
                 body: GenerateBody(folderId: nil)
+            )
+        } catch let error as APIError {
+            throw Self.translateGeneration(error)
+        }
+
+        let presentation = try await follow(job, onStage: onStage)
+        NotificationCenter.default.post(name: .webPresentationsChanged, object: nil)
+        return presentation
+    }
+
+    private struct BriefBody: Encodable {
+        var title: String
+        var brief: String
+        var folderId: String?
+    }
+
+    /// Starts the job of a presentation made from a brief and follows it like
+    /// `generatePresentation(documentId:onStage:)`; it counts in the same daily limit.
+    public func generatePresentation(
+        title: String,
+        brief: String,
+        folderId: String?,
+        onStage: @escaping (String) -> Void
+    ) async throws -> WebPresentation {
+        var job: WebPresentationJob
+        do {
+            job = try await client.send(
+                .post,
+                "\(base)/web-presentations/generate",
+                body: BriefBody(title: title, brief: brief, folderId: folderId)
             )
         } catch let error as APIError {
             throw Self.translateGeneration(error)
