@@ -42,14 +42,13 @@ public struct PresentationAssistantView: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: WrTheme.Space.s300) {
-                AssistantHeader("Presentation assistant")
-                content
+        Group {
+            if case .ready = viewModel.state {
+                // The brief takes the whole height, so a long one reads without scrolling the screen.
+                card.frame(maxHeight: .infinity, alignment: .top)
+            } else {
+                ScrollView { card }
             }
-            .frame(maxWidth: 560, alignment: .leading)
-            .padding(WrTheme.Space.s300)
-            .frame(maxWidth: .infinity)
         }
         .background(WrTheme.Colors.bgCanvas)
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -67,6 +66,16 @@ public struct PresentationAssistantView: View {
         #if os(macOS)
         .frame(minWidth: 560, minHeight: 560)
         #endif
+    }
+
+    private var card: some View {
+        VStack(alignment: .leading, spacing: WrTheme.Space.s300) {
+            AssistantHeader("Presentation assistant")
+            content
+        }
+        .frame(maxWidth: 560, alignment: .leading)
+        .padding(WrTheme.Space.s300)
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
@@ -169,13 +178,8 @@ private struct BriefForm: View {
             Text("What it will cover")
                 .wrTextStyle(.labelMedium)
                 .foregroundStyle(WrTheme.Colors.textSecondary)
-            DescriptionField(
-                text: $brief,
-                placeholder: "What it will cover",
-                identifier: "presentationAssistant.brief",
-                minLines: 5
-            )
-            .onChange(of: brief) { invalid = false }
+            BriefEditor(text: $brief)
+                .onChange(of: brief) { invalid = false }
 
             if invalid {
                 WrErrorText(String(localized: "Write a title and a description"))
@@ -189,5 +193,28 @@ private struct BriefForm: View {
             WrButton("Start over", kind: .ghost, size: .large, fillsWidth: true, action: onStartOver)
                 .accessibilityIdentifier("presentationAssistant.startOver")
         }
+    }
+}
+
+/// The brief: as tall as the screen leaves it, scrolling inside when it is longer.
+private struct BriefEditor: View {
+    @Binding var text: String
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        TextEditor(text: $text)
+            .scrollContentBackground(.hidden)
+            .wrTextStyle(.bodyLarge)
+            .foregroundStyle(WrTheme.Colors.textPrimary)
+            .focused($isFocused)
+            .padding(WrTheme.Space.s100)
+            .frame(minHeight: 120, maxHeight: .infinity)
+            .background(WrTheme.Colors.bgRaised, in: RoundedRectangle(cornerRadius: WrTheme.Radius.md))
+            .overlay {
+                RoundedRectangle(cornerRadius: WrTheme.Radius.md)
+                    .strokeBorder(isFocused ? WrTheme.Colors.accent : WrTheme.Colors.borderDefault, lineWidth: isFocused ? 1.5 : 1)
+            }
+            .accessibilityLabel(Text("What it will cover"))
+            .accessibilityIdentifier("presentationAssistant.brief")
     }
 }
