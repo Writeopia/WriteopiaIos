@@ -141,16 +141,6 @@ private struct SpaceChoiceLayout: View {
             #endif
         }
         #if os(iOS)
-        // There is no navigation bar here: a band of material under the status bar keeps the
-        // scrolled title from running under the time.
-        .safeAreaInset(edge: .top, spacing: 0) {
-            Color.clear
-                .frame(height: 0)
-                .background(.ultraThinMaterial, ignoresSafeAreaEdges: .top)
-                // The material keeps the system's light look; in the dark room the band goes
-                // so the dark stays even.
-                .opacity(hovered == .privateSpace ? 0 : 1)
-        }
         // While the dark room is held the whole window goes dark, so the status bar turns
         // light with it. Hiding the bar instead would shrink the safe area on iPad and make
         // the content jump.
