@@ -22,8 +22,9 @@ import WrModels
         editors.endWriting(ticket)
         #expect(editors.mode == .waiting)
 
-        // Polled rather than one fixed sleep, so a busy machine doesn't fail the test.
-        let deadline = ContinuousClock.now + .seconds(3)
+        // Polled rather than one fixed sleep, so a busy machine doesn't fail the test. The timer
+        // runs on the main actor, which the parallel tests keep busy on CI: 3 s wasn't enough there.
+        let deadline = ContinuousClock.now + .seconds(30)
         while editors.mode != .off, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(20))
         }

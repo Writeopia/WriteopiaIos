@@ -4,6 +4,7 @@ import DocumentsFeature
 import DocumentsGraphFeature
 import EditorFeature
 import GlobalShellFeature
+import PresentationAssistantFeature
 import SearchFeature
 import SettingsFeature
 import SwiftUI
@@ -122,6 +123,7 @@ struct AppContainer {
             presentationCards: presentationCards,
             presentationEditor: webPresentations as? WebPresentationEditing,
             aiTasks: session.aiTasks,
+            presentationAssistant: presentationAssistant,
             documentScreen: { destination, rootTitle in documentScreen(destination, rootTitle: rootTitle) },
             graphScreen: { router in graphScreen(router: router) }
         )
@@ -200,6 +202,12 @@ extension AppContainer {
     }
 
     /// The presentations written as web pages and published; the backend keeps the pages.
+    /// "+ → Presentation" of the documents menu: only in an online workspace.
+    var presentationAssistant: PresentationAssistantDependencies? {
+        guard let generator = webPresentations as? BriefPresentationGenerating else { return nil }
+        return PresentationAssistantDependencies(client: session.client, generator: generator)
+    }
+
     var webPresentations: WebPresentationPublishing? {
         session.onlineWorkspaceId.map { WebPresentationsAPI(client: session.client, workspaceId: $0) }
     }

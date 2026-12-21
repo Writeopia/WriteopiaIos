@@ -23,6 +23,7 @@ let package = Package(
         .library(name: "WrLocalAI", targets: ["WrLocalAI"]),
         .library(name: "WrGenAI", targets: ["WrGenAI"]),
         .library(name: "WrPresentations", targets: ["WrPresentations"]),
+        .library(name: "WrInterview", targets: ["WrInterview"]),
         .library(name: "WrDocuments", targets: ["WrDocuments"]),
         .library(name: "WrSession", targets: ["WrSession"]),
         .library(name: "WrTheme", targets: ["WrTheme"]),
@@ -81,6 +82,9 @@ let package = Package(
         ),
         // The web presentations published from documents: generating, editing and the local
         // copies of their cards.
+        // The question logic of the AI interviews (workspace and presentation assistants).
+        .target(name: "WrInterview", swiftSettings: mainActorByDefault),
+        .testTarget(name: "WrInterviewTests", dependencies: ["WrInterview"], swiftSettings: mainActorByDefault),
         .target(name: "WrPresentations", dependencies: ["WrModels", "WrNetwork", "WrPersistenceCore"], swiftSettings: mainActorByDefault),
         // What every AI answers to (`AiStreaming`), the commands and providers, and the AI tasks
         // running in the background, like `core/ai` of the Compose app. The clients implement it

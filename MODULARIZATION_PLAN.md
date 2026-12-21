@@ -151,7 +151,8 @@ App ─► Flows ─► Features ─► Core ─► (Editor SDK)
 1. `Core` targets never import a `Feature` or `Flow`.
 2. A `Feature` imports only `Core` targets and the SDK, except for these allowed edges (same as Compose):
    - `EditorFeature` → `DrawingFeature`, `WritingAgentFeature`, `PresentationsFeature`
-   - `DocumentsFeature` → `PresentationsFeature`
+   - `DocumentsFeature` → `PresentationsFeature`, `PresentationAssistantFeature` ("+" → Presentation opens the assistant, like Compose's `note_menu` → `presentation_assistant`)
+   - `WorkspaceAssistantFeature`, `PresentationAssistantFeature` → `AssistantUI` (the screens both AI interviews share, Compose's `core/ai_interview`)
    - `GlobalShellFeature` → none (receives what it shows through `WrNavigation`)
    - `AuthFeature` → `WorkspaceAssistantFeature` ("New workspace" opens the assistant, like Compose's `auth` → `workspace_assistant`)
 3. Features navigate through `WrNavigation` routes; only `Flows` and the app map routes to screens.

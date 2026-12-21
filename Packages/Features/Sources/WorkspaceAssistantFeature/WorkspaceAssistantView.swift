@@ -1,5 +1,7 @@
+import AssistantUI
 import SwiftUI
 import WrDesign
+import WrInterview
 import WrTheme
 
 /// The workspace assistant, like `WorkspaceAssistantScreen` of the Compose app: an AI that writes to
@@ -18,7 +20,7 @@ public struct WorkspaceAssistantView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: WrTheme.Space.s300) {
-            AssistantHeader()
+            AssistantHeader("Workspace assistant")
 
             switch viewModel.state {
             case .loading, .thinking:
@@ -31,16 +33,18 @@ public struct WorkspaceAssistantView: View {
                 )
 
             case let .asking(question, number):
-                Asking(question: question) { answer in
+                InterviewAsking(question: question, prefix: "workspaceAssistant") { answer in
                     Task { await viewModel.answer(answer) }
                 }
                 // A new question starts typed out again, with its own free text.
                 .id("\(number).\(question.text)")
 
             case .failed:
-                Failed(
+                InterviewFailed(
+                    message: String(localized: "The assistant couldn't answer. Check your connection and try again."),
+                    secondaryTitle: "Skip",
                     onRetry: { Task { await viewModel.retry() } },
-                    onSkip: viewModel.skip
+                    onSecondary: viewModel.skip
                 )
 
             case let .proposal(proposal):
@@ -70,72 +74,6 @@ public struct WorkspaceAssistantView: View {
                 String(localized: "Diary"),
             ]
         )
-    }
-}
-
-private let typingInterval = Duration.milliseconds(18)
-
-private struct AssistantHeader: View {
-    var body: some View {
-        HStack(spacing: WrTheme.Space.s150) {
-            Image(systemName: "sparkles")
-                .font(.system(size: WrTheme.Size.iconSm))
-                .foregroundStyle(WrTheme.Colors.ai)
-                .frame(width: WrTheme.Size.controlMd, height: WrTheme.Size.controlMd)
-                .background(WrTheme.Colors.aiSubtle, in: Circle())
-                .accessibilityHidden(true)
-            Text("Workspace assistant")
-                .textCase(.uppercase)
-                .wrTextStyle(.overline)
-                .foregroundStyle(WrTheme.Colors.ai)
-        }
-    }
-}
-
-/// `text` written out a character at a time, like someone typing; `onDone` once it is all there.
-/// Screen readers get the whole text at once.
-private struct TypedText: View {
-    let text: String
-    let style: WrTextStyle
-    var onDone: () -> Void = {}
-    @State private var shown = 0
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            // The whole text, invisible, holds the final height so nothing below jumps as it types.
-            Text(text).hidden()
-            Text(String(text.prefix(shown)))
-                .foregroundStyle(WrTheme.Colors.textPrimary)
-        }
-        .wrTextStyle(style)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text)
-        .accessibilityAddTraits(.isHeader)
-        .task(id: text) {
-            shown = 0
-            while shown < text.count {
-                try? await Task.sleep(for: typingInterval)
-                if Task.isCancelled { return }
-                shown += 1
-            }
-            onDone()
-        }
-    }
-}
-
-/// Fades and slides in once `visible`.
-private struct Revealed<Content: View>: View {
-    let visible: Bool
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        if visible {
-            VStack(alignment: .leading, spacing: WrTheme.Space.s150) {
-                content
-            }
-            .transition(.opacity.combined(with: .offset(y: 8)))
-        }
     }
 }
 
@@ -196,123 +134,6 @@ private struct Asking: View {
                 .disabled(description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier("workspaceAssistant.send")
             }
-        }
-    }
-}
-
-/// One answer to pick: a bordered row, the accent when hovered or chosen.
-private struct AnswerOption: View {
-    let title: String
-    var systemImage: String?
-    let isSelected: Bool
-    let action: () -> Void
-    @State private var isHovered = false
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: WrTheme.Space.s150) {
-                if let systemImage {
-                    Image(systemName: systemImage)
-                        .font(.system(size: WrTheme.Size.iconSm))
-                        .foregroundStyle(WrTheme.Colors.iconSecondary)
-                }
-                Text(title)
-                    .wrTextStyle(.labelLarge)
-                    .foregroundStyle(WrTheme.Colors.textPrimary)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(WrTheme.Colors.iconTertiary)
-            }
-            .padding(.horizontal, WrTheme.Space.s200)
-            .padding(.vertical, WrTheme.Space.s150)
-            .frame(minHeight: 44)
-            .background(
-                isSelected ? WrTheme.Colors.accentSubtle : WrTheme.Colors.bgRaised,
-                in: RoundedRectangle(cornerRadius: WrTheme.Radius.lg)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: WrTheme.Radius.lg)
-                    .strokeBorder(borderColor, lineWidth: isSelected ? 1.5 : 1)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: WrTheme.Radius.lg))
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
-        .animation(.easeOut(duration: 0.15), value: isHovered)
-    }
-
-    private var borderColor: Color {
-        if isSelected { return WrTheme.Colors.accent }
-        return isHovered ? WrTheme.Colors.borderStrong : WrTheme.Colors.borderDefault
-    }
-}
-
-/// The free-text answer: three lines tall, growing with the text.
-private struct DescriptionField: View {
-    @Binding var text: String
-    @FocusState private var isFocused: Bool
-
-    var body: some View {
-        TextField("Tell me in your own words", text: $text, axis: .vertical)
-            .lineLimit(3...8)
-            .textFieldStyle(.plain)
-            .wrTextStyle(.bodyLarge)
-            .foregroundStyle(WrTheme.Colors.textPrimary)
-            .focused($isFocused)
-            .padding(WrTheme.Space.s150)
-            .background(WrTheme.Colors.bgRaised, in: RoundedRectangle(cornerRadius: WrTheme.Radius.md))
-            .overlay {
-                RoundedRectangle(cornerRadius: WrTheme.Radius.md)
-                    .strokeBorder(isFocused ? WrTheme.Colors.accent : WrTheme.Colors.borderDefault, lineWidth: isFocused ? 1.5 : 1)
-            }
-            .accessibilityIdentifier("workspaceAssistant.description")
-            .onAppear { isFocused = true }
-    }
-}
-
-/// Three dots rising in turn while the AI decides what comes next.
-private struct ThinkingDots: View {
-    var body: some View {
-        HStack(spacing: WrTheme.Space.s100) {
-            TimelineView(.animation) { context in
-                let time = context.date.timeIntervalSinceReferenceDate
-                HStack(spacing: WrTheme.Space.s100) {
-                    ForEach(0..<3, id: \.self) { index in
-                        Circle()
-                            .fill(WrTheme.Colors.ai)
-                            .frame(width: 8, height: 8)
-                            .opacity(Self.opacity(time: time, index: index))
-                    }
-                }
-            }
-            Text("Thinking…")
-                .wrTextStyle(.bodySmall)
-                .foregroundStyle(WrTheme.Colors.textTertiary)
-                .padding(.leading, WrTheme.Space.s50)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("workspaceAssistant.thinking")
-    }
-
-    /// From 0.25 to 1 and back each second, each dot 0.16 s after the one before.
-    private static func opacity(time: TimeInterval, index: Int) -> Double {
-        let phase = (time - Double(index) * 0.16).truncatingRemainder(dividingBy: 1.0)
-        let rising = phase < 0.5 ? phase / 0.5 : (1 - phase) / 0.5
-        return 0.25 + 0.75 * max(0, rising)
-    }
-}
-
-private struct Failed: View {
-    let onRetry: () -> Void
-    let onSkip: () -> Void
-
-    var body: some View {
-        WrErrorText(String(localized: "The assistant couldn't answer. Check your connection and try again."))
-        VStack(spacing: WrTheme.Space.s100) {
-            WrButton("Try again", kind: .primary, size: .large, fillsWidth: true, action: onRetry)
-            WrButton("Skip", kind: .ghost, size: .large, fillsWidth: true, action: onSkip)
         }
     }
 }

@@ -1,4 +1,5 @@
 import EditorFeature
+import PresentationAssistantFeature
 import SwiftUI
 import WrAI
 import WrDesign
@@ -18,6 +19,10 @@ struct FolderContentsView: View {
     private let presentationEditor: WebPresentationEditing?
     /// The AI work running in the background, for the indicator of the toolbar.
     private let aiTasks: AiTasks
+    /// The "+ → Presentation" assistant; nil outside an online workspace.
+    private let presentationAssistant: PresentationAssistantDependencies?
+    /// The presentation assistant open over the folder.
+    @State private var openAssistant: PresentationAssistantViewModel?
     @Environment(\.openURL) private var openURL
     @Binding private var path: [DocumentsRoute]
     /// Set on the Mac, where each window is a tab: Cmd+click and the right-click menu use it.
@@ -66,9 +71,11 @@ struct FolderContentsView: View {
         transitionNamespace: Namespace.ID? = nil,
         presentations: WebPresentationsRepository? = nil,
         presentationEditor: WebPresentationEditing? = nil,
-        aiTasks: AiTasks = AiTasks()
+        aiTasks: AiTasks = AiTasks(),
+        presentationAssistant: PresentationAssistantDependencies? = nil
     ) {
         self.presentationEditor = presentationEditor
+        self.presentationAssistant = presentationAssistant
         self.aiTasks = aiTasks
         _viewModel = State(
             initialValue: FolderContentsViewModel(
@@ -201,6 +208,7 @@ struct FolderContentsView: View {
             }
             .wrSheetSize(width: 440, height: 520)
         }
+        .modifier(PresentationAssistantHost(viewModel: $openAssistant))
         .sheet(isPresented: $showsNewFolder) {
             FolderEditSheet(folder: nil) { title, icon in
                 Task { await viewModel.createFolder(title: title, icon: icon) }
@@ -268,6 +276,14 @@ struct FolderContentsView: View {
                         showsNewFolder = true
                     } label: {
                         Label("New folder", systemImage: "folder.badge.plus")
+                    }
+                    if let presentationAssistant {
+                        Button {
+                            openAssistant = presentationAssistant.viewModel(folderId: viewModel.folderId)
+                        } label: {
+                            Label("Presentation", systemImage: "rectangle.on.rectangle.angled")
+                        }
+                        .accessibilityIdentifier("documents.add.presentation")
                     }
                 } label: {
                     Label("Add", systemImage: "plus")
@@ -699,5 +715,24 @@ private struct TagHeaderView: View {
         .padding(.horizontal)
         .padding(.top, 12)
         .accessibilityIdentifier("tagHeader")
+    }
+}
+
+/// The presentation assistant over the folder it was opened from: the whole screen on iOS, a
+/// sheet on the Mac.
+private struct PresentationAssistantHost: ViewModifier {
+    @Binding var viewModel: PresentationAssistantViewModel?
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.fullScreenCover(item: $viewModel) { assistant in
+            PresentationAssistantView(viewModel: assistant) { viewModel = nil }
+        }
+        #else
+        content.sheet(item: $viewModel) { assistant in
+            PresentationAssistantView(viewModel: assistant) { viewModel = nil }
+                .wrSheetSize(width: 640, height: 680)
+        }
+        #endif
     }
 }
