@@ -63,6 +63,10 @@ package struct PresentationsSheet: View {
                 Spacer()
                 Button("Cancel") { viewModel.cancel() }
                     .accessibilityIdentifier("presentations.cancel")
+                // Only closes the sheet: the view model goes on (on iOS 26, also once the person
+                // leaves the app).
+                Button("Do in background") { dismiss() }
+                    .accessibilityIdentifier("presentations.inBackground")
             }
         } else {
             WrSheetRow("Create presentation", systemImage: "sparkles", tint: WrTheme.Colors.accent) {
