@@ -17,6 +17,32 @@ public final class BillingAPI {
         try await client.get("api/auth/subscription")
     }
 
+    /// Who pays the subscription and whether it renews, its day written by the server for
+    /// `languages` (most preferred first) in `timeZone` (an IANA id).
+    public func billingSubscription(languages: [String], timeZone: String) async throws -> BillingSubscription {
+        try await client.get("api/billing/subscription", query: Self.dateQuery(languages, timeZone))
+    }
+
+    /// What the user paid with Stripe, newest first, written like `billingSubscription`.
+    public func payments(languages: [String], timeZone: String) async throws -> [BillingPayment] {
+        let answer: BillingPayments = try await client.get("api/billing/payments", query: Self.dateQuery(languages, timeZone))
+        return answer.payments
+    }
+
+    /// The Stripe page where the user changes the card, sees the invoices and cancels, to open in
+    /// the browser. "app": the page has no link to the web app, where the browser isn't signed in.
+    public func portalURL() async throws -> URL {
+        struct Body: Encodable { let returnTo: String }
+        struct Answer: Decodable { let url: URL }
+        let answer: Answer = try await client.send(.post, "api/billing/portal", body: Body(returnTo: "app"))
+        return answer.url
+    }
+
+    private static func dateQuery(_ languages: [String], _ timeZone: String) -> [URLQueryItem] {
+        let zone = URLQueryItem(name: "timeZone", value: timeZone)
+        return languages.isEmpty ? [zone] : [URLQueryItem(name: "languages", value: languages.joined(separator: ",")), zone]
+    }
+
     /// The price of the monthly subscription in each currency, as Stripe has it, and the currency
     /// to show for `languages` (the device languages, most preferred first, e.g. "pt-BR"): the
     /// server decides it, so every app shows the same one. Public.

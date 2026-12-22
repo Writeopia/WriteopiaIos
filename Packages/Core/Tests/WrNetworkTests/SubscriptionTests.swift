@@ -53,6 +53,27 @@ import WrStorage
         #expect(transport.requests[0].value(forHTTPHeaderField: "Authorization") == nil)
     }
 
+    @Test func theSubscriptionThePaymentsAndTheStripePageAreAskedFromBilling() async throws {
+        let transport = StubTransport([
+            { _ in (200, #"{"source":"stripe","renews":true,"periodEnd":1800000000000,"periodEndText":"January 15, 2027"}"#) },
+            { _ in (200, #"{"payments":[{"id":"in_1","amountCents":500,"currency":"USD","amountText":"$5.00","paidAt":1800000000000,"paidAtText":"January 15, 2027"}]}"#) },
+            { _ in (200, #"{"url":"https://billing.stripe.com/p/session/1"}"#) },
+        ])
+        let tokens = InMemoryTokenStore(accessToken: "abc")
+        let api = BillingAPI(client: APIClient(transport: transport, tokenStore: tokens, baseURL: baseURL))
+
+        let subscription = try await api.billingSubscription(languages: ["en-US"], timeZone: "UTC")
+        let payments = try await api.payments(languages: ["en-US"], timeZone: "UTC")
+        let portal = try await api.portalURL()
+
+        #expect(subscription == BillingSubscription(source: "stripe", renews: true, periodEndText: "January 15, 2027"))
+        #expect(payments == [BillingPayment(id: "in_1", amountText: "$5.00", paidAtText: "January 15, 2027")])
+        #expect(portal.absoluteString == "https://billing.stripe.com/p/session/1")
+        #expect(transport.requests.map { $0.url?.path() } == ["/api/billing/subscription", "/api/billing/payments", "/api/billing/portal"])
+        #expect(transport.requests[1].url?.query() == "languages=en-US&timeZone=UTC")
+        #expect(transport.requests[2].httpBody.map { String(decoding: $0, as: UTF8.self) } == #"{"returnTo":"app"}"#)
+    }
+
     @Test func thePriceShownIsTheOneInTheSuggestedCurrency() {
         let prices = BillingPrices(defaultCurrency: "USD", suggestedCurrency: "EUR", prices: [
             BillingPrice(currency: "EUR", monthlyAmountCents: 500, formatted: "5,00 €"),
