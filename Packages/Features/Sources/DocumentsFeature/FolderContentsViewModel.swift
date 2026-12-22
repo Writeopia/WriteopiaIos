@@ -1,4 +1,5 @@
 import EditorFeature
+import PresentationsFeature
 import SwiftUI
 import WrAI
 import WrDocuments
@@ -217,15 +218,9 @@ final class FolderContentsViewModel {
         }
     }
 
-    /// Makes the presentation public at its link, or private again. Needs the network.
-    func setPublished(id: String, published: Bool) async {
-        guard let cards else { return }
-        do {
-            try await cards.setPublished(id: id, published: published)
-        } catch {
-            actionError = error.localizedDescription
-        }
-        await loadLocal()
+    /// What the share sheet of the presentation shows; nil outside an online workspace.
+    func sharing(_ presentation: WebPresentation) -> ShareViewModel? {
+        cards?.sharing.map { ShareViewModel(presentation: presentation, api: $0) }
     }
 
     /// Deletes the presentations: public links stop working. Needs the network.

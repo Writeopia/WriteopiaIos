@@ -1,5 +1,6 @@
 import EditorFeature
 import PresentationAssistantFeature
+import PresentationsFeature
 import SwiftUI
 import WrAI
 import WrDesign
@@ -11,8 +12,10 @@ import WrTheme
 
 struct FolderContentsView: View {
     @State private var viewModel: FolderContentsViewModel
-    /// Publishing, unpublishing or deleting a presentation, waiting for a confirmation.
-    @State private var presentationChange: PresentationChange?
+    /// The presentation to delete, waiting for a confirmation.
+    @State private var deletingPresentation: WebPresentation?
+    /// Who can open a presentation ("Share" in the menu of its card).
+    @State private var sharingPresentation: ShareViewModel?
     /// The presentation whose texts are being edited ("Edit" in the menu of its card).
     @State private var editingPresentation: WebPresentation?
     /// Edits the texts of the presentations; nil outside an online workspace.
@@ -511,11 +514,12 @@ struct FolderContentsView: View {
         }
     }
 
-    /// Publishing, deleting and editing the presentations, outside of `body` so it type-checks in time.
+    /// Sharing, deleting and editing the presentations, outside of `body` so it type-checks in time.
     private var presentationSheets: PresentationChanges {
         PresentationChanges(
             viewModel: viewModel,
-            pending: $presentationChange,
+            deleting: $deletingPresentation,
+            sharing: $sharingPresentation,
             editing: $editingPresentation,
             editor: presentationEditor,
             aiTasks: aiTasks
@@ -527,7 +531,8 @@ struct FolderContentsView: View {
         PresentationActions(
             open: openPresentation,
             edit: presentationEditor.map { _ in { presentation in editingPresentation = presentation } },
-            change: { presentationChange = PresentationChange(kind: $1, presentation: $0) }
+            share: { sharingPresentation = viewModel.sharing($0) },
+            delete: { deletingPresentation = $0 }
         )
     }
 

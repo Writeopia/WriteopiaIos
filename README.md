@@ -51,7 +51,7 @@ WriteopiaIos/
     │   │                     cards to select them: copy, favorite, AI summary, delete),
     │   │                     new folder/document; documents open in the EditorFeature
     │   ├── DocumentsGraphFeature  The graph of the documents around their folders or tags
-    │   ├── PresentationsFeature   Making a web presentation of a document, editing its slides
+    │   ├── PresentationsFeature   Making a web presentation of a document, editing its slides, sharing it
     │   ├── GlobalShellFeature     Side menu of the wide layouts, folder tree of the iPad sidebar
     │   ├── SearchFeature     Debounced search (backend or local files)
     │   └── SettingsFeature   General (color theme, folder on Mac), Teams, AI (provider, local AI,

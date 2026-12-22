@@ -129,21 +129,9 @@ public final class WebPresentationsRepository {
         return try await api.link(for: presentation)
     }
 
-    /// Makes the presentation public at its link, or private again. Needs the network.
-    public func setPublished(id: String, published: Bool) async throws {
-        guard let api else { throw WebPresentationError("This app can't publish presentations.") }
-        let presentation = try await api.setPublished(id: id, published: published)
-        try Self.locked {
-            // Only the link and what goes with it: a move or a favorite made here may be pending.
-            guard let stored = try store.storedWebPresentations(workspaceId: workspaceId)
-                .first(where: { $0.presentation.id == id }) else { return }
-            var copy = stored
-            copy.presentation = presentation
-            if stored.pendingFolder { copy.presentation.folderId = stored.presentation.folderId }
-            if stored.pendingFavorite { copy.presentation.favorite = stored.presentation.favorite }
-            try store.storeWebPresentations([copy])
-        }
-    }
+    /// Who may open the presentations; nil without a backend. Making one public or private says
+    /// `webPresentationsChanged`, and the screens then `sync`.
+    public var sharing: WebPresentationSharing? { api }
 
     /// Deletes the presentations on the backend and their cards here. Needs the network: the ones
     /// that could not be deleted stay, and the first reason is thrown.

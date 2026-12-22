@@ -118,21 +118,6 @@ private final class FakePresentationsBackend: @MainActor WebPresentationPublishi
         #expect(Set(cards().keys) == ["p1"])
     }
 
-    @Test func unpublishingTakesTheLinkOffTheCardAndKeepsAPendingMove() async throws {
-        await repository.sync()
-        repository.move(ids: ["p1"], to: "talks")
-
-        try await repository.setPublished(id: "p1", published: false)
-        let hidden = try #require(repository.presentations().first { $0.id == "p1" })
-        #expect(!hidden.isPublished)
-        #expect(hidden.folderId == "talks")
-        #expect(try await repository.link(for: hidden) == "https://signed.test/p1")
-
-        try await repository.setPublished(id: "p1", published: true)
-        let shown = try #require(repository.presentations().first { $0.id == "p1" })
-        #expect(try await repository.link(for: shown) == "https://slides.test/p1")
-    }
-
     @Test func deletingNeedsTheBackend() async {
         await repository.sync()
         backend.online = false

@@ -80,6 +80,32 @@ private let presentationJSON =
         #expect(transport.requests.first?.httpBody.map { String(decoding: $0, as: UTF8.self) } == #"{"published":true}"#)
     }
 
+    @Test func sharingSendsTheEmailAndAnswersWhoMayOpenIt() async throws {
+        let json = #"{"visibility":"workspace","link":"https://app.test/p1","people":[{"id":"a1","email":"bob@example.com","createdAt":1}]}"#
+        let transport = ScriptedTransport([.json(200, json), .json(200, json)])
+        let api = api(transport)
+
+        let access = try await api.share(id: "p1", email: "bob@example.com")
+        _ = try await api.removeAccess(id: "p1", personId: "a1")
+
+        #expect(!access.isPublic)
+        #expect(access.people == [ItemAccess.Person(id: "a1", email: "bob@example.com")])
+        #expect(transport.requests.map(\.httpMethod) == ["POST", "DELETE"])
+        #expect(transport.requests.map { $0.url?.path } == [
+            "/api/docs/workspace/w1/web-presentation/p1/access",
+            "/api/docs/workspace/w1/web-presentation/p1/access/a1",
+        ])
+        #expect(transport.requests[0].httpBody.map { String(decoding: $0, as: UTF8.self) } == #"{"email":"bob@example.com"}"#)
+    }
+
+    @Test func aRefusedEmailSaysWhy() async {
+        let transport = ScriptedTransport([.json(400, #"{"error":"Enter a valid email address."}"#)])
+
+        await #expect(throws: WebPresentationError("Enter a valid email address.")) {
+            try await api(transport).share(id: "p1", email: "bob")
+        }
+    }
+
     @Test func updatesTheTextsAndAnswersThePresentation() async throws {
         let transport = ScriptedTransport([.json(200, #"{"editable":true,"content":\#(contentJSON),"presentation":\#(presentationJSON)}"#)])
         var content = try JSONDecoder().decode(WebPresentationContent.self, from: Data(contentJSON.utf8))

@@ -5,11 +5,12 @@ import WrPresentations
 import WrTheme
 
 /// The presentation of the document, opened from the menus: the cloud AI writes a slide deck and
-/// the backend keeps it as a web page, private until published, which then lives in the documents menu.
+/// the backend keeps it as a web page, private until shared, which then lives in the documents menu.
 package struct PresentationsSheet: View {
     let viewModel: PresentationsViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @State private var sharing: ShareViewModel?
 
     package init(viewModel: PresentationsViewModel) {
         self.viewModel = viewModel
@@ -19,7 +20,7 @@ package struct PresentationsSheet: View {
         NavigationStack {
             WrSheetList {
                 Section {
-                    Text("The AI writes a slide deck of this document as a web page. It shows in the documents menu, in the folder of this document. Only the members of the workspace can open it, until you publish it.")
+                    Text("The AI writes a slide deck of this document as a web page. It shows in the documents menu, in the folder of this document. Only the members of the workspace can open it, until you share it.")
                         .foregroundStyle(.secondary)
                 }
 
@@ -49,6 +50,7 @@ package struct PresentationsSheet: View {
                 Text(viewModel.error ?? "")
             }
         }
+        .sheet(item: $sharing) { ShareSheet(viewModel: $0) }
         .presentationDetents([.medium, .large])
         .tint(WrTheme.Colors.accent)
     }
@@ -76,7 +78,7 @@ package struct PresentationsSheet: View {
         }
     }
 
-    /// The page just made: the title opens it in the browser. It can be published, then its link copied.
+    /// The page just made: the title opens it in the browser. It can be shared.
     private func createdRow(_ presentation: WebPresentation) -> some View {
         HStack(spacing: 12) {
             Button {
@@ -87,13 +89,7 @@ package struct PresentationsSheet: View {
                         .frame(width: 22)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: presentation.title)
-                        Group {
-                            if presentation.isPublished {
-                                Text(verbatim: presentation.url)
-                            } else {
-                                Text("Only the members of the workspace can open it")
-                            }
-                        }
+                        Text("Only the members of the workspace can open it")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -108,32 +104,9 @@ package struct PresentationsSheet: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("presentations.published")
 
-            if presentation.isPublished {
-                Button {
-                    copyLink(presentation.url)
-                } label: {
-                    Image(systemName: "link")
-                        .frame(width: 22)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Copy link")
-                .accessibilityLabel("Copy link")
-            } else {
-                Button("Publish to web") { Task { await viewModel.publishCreated() } }
-                    .disabled(viewModel.isPublishing)
-                    .accessibilityIdentifier("presentations.publish")
-            }
+            Button("Share") { sharing = viewModel.sharing(presentation) }
+                .accessibilityIdentifier("presentations.share")
         }
-    }
-
-    private func copyLink(_ url: String) {
-        #if os(macOS)
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(url, forType: .string)
-        #else
-        UIPasteboard.general.string = url
-        #endif
     }
 
     private func open(_ presentation: WebPresentation) {
