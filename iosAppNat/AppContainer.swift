@@ -102,6 +102,7 @@ struct AppContainer {
             session: session,
             dependencies: SettingsDependencies(
                 authAPI: session.authAPI,
+                billingAPI: session.billingAPI,
                 workspacesAPI: session.workspacesAPI,
                 aiAPI: session.aiAPI,
                 headerImages: headerImages

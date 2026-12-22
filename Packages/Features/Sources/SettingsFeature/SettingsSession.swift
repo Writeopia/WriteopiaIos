@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import WrAI
 import WrAuthCore
+import WrBilling
 import WrDocuments
 import WrGenAI
 import WrLocalAI
@@ -46,14 +47,23 @@ public protocol SettingsSession: AnyObject, Observable {
 /// The backend services the settings call, built by the app.
 public struct SettingsDependencies {
     public let authAPI: AuthAPI
+    /// The subscription and the payments, in the account settings.
+    public let billingAPI: BillingAPI
     public let workspacesAPI: WorkspacesAPI
     /// The usage of the cloud AI.
     public let aiAPI: AiAPI
     /// The header pictures of the workspace; nil outside an online workspace.
     public let headerImages: HeaderImagesAPI?
 
-    public init(authAPI: AuthAPI, workspacesAPI: WorkspacesAPI, aiAPI: AiAPI, headerImages: HeaderImagesAPI?) {
+    public init(
+        authAPI: AuthAPI,
+        billingAPI: BillingAPI,
+        workspacesAPI: WorkspacesAPI,
+        aiAPI: AiAPI,
+        headerImages: HeaderImagesAPI?
+    ) {
         self.authAPI = authAPI
+        self.billingAPI = billingAPI
         self.workspacesAPI = workspacesAPI
         self.aiAPI = aiAPI
         self.headerImages = headerImages

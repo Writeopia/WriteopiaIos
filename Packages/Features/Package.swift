@@ -332,6 +332,7 @@ let package = Package(
                 .product(name: "WrNetwork", package: "Core"),
                 .product(name: "WrPersistenceCore", package: "Core"),
                 .product(name: "WrAuthCore", package: "Core"),
+                .product(name: "WrBilling", package: "Core"),
                 .product(name: "WrAI", package: "Core"),
                 .product(name: "WrLocalAI", package: "Core"),
                 .product(name: "WrGenAI", package: "Core"),

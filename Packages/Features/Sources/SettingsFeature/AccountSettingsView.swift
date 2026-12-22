@@ -87,6 +87,9 @@ final class AccountSettingsViewModel {
 
 struct AccountSettingsView: View {
     @State private var viewModel: AccountSettingsViewModel
+    @State private var subscription: ManageSubscriptionModel
+    @State private var showManageSubscription = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showDeleteConfirmation = false
     @State private var showDeleteWorkspaceConfirmation = false
     @State private var showChangePassword = false
@@ -94,6 +97,7 @@ struct AccountSettingsView: View {
 
     init(session: any SettingsSession, dependencies: SettingsDependencies) {
         _viewModel = State(initialValue: AccountSettingsViewModel(session: session, dependencies: dependencies))
+        _subscription = State(initialValue: ManageSubscriptionModel(source: dependencies.billingAPI))
     }
 
     private var session: any SettingsSession { viewModel.session }
@@ -120,6 +124,16 @@ struct AccountSettingsView: View {
             async let user: Void = viewModel.refreshUser()
             async let workspace: Void = viewModel.refreshWorkspace()
             _ = await (user, workspace)
+        }
+        .task(id: session.isOnline) {
+            if session.isOnline { await subscription.load() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await subscription.refreshAfterManaging() } }
+        }
+        .sheet(isPresented: $showManageSubscription) {
+            ManageSubscriptionSheet(model: subscription)
+                .wrSheetSize(width: 440, height: 480)
         }
         .sheet(isPresented: $showDeleteConfirmation) {
             DeleteAccountSheet(email: session.user?.email ?? "") {
@@ -168,6 +182,8 @@ struct AccountSettingsView: View {
             }
             .accessibilityIdentifier("account.plan")
         }
+
+        SubscriptionSection(model: subscription) { showManageSubscription = true }
 
         Section {
             LabeledContent("Workspace", value: session.workspace?.name ?? "—")
