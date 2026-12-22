@@ -5,3 +5,5 @@ DerivedData/
 *.xcresult
 .DS_Store
 build/
+# The Firebase configuration of the iOS app: goes in iosAppNat/, see README.md
+GoogleService-Info.plist
