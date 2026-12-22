@@ -10,10 +10,22 @@ import WrTheme
 
 @main
 struct WriteopiaNativeApp: App {
-    @State private var session = WriteopiaNativeApp.makeSession()
+    @State private var session: AppSession
 
-    #if os(macOS)
+    #if os(iOS)
+    /// Crash reports, only while a connected workspace is open: nothing is sent from the private
+    /// space, nor before a space is chosen or after signing out.
+    private let crashReports = CrashReportsGate(reporter: FirebaseCrashReporter())
+
     init() {
+        let session = Self.makeSession()
+        _session = State(initialValue: session)
+        // Here and not only when the workspace changes, to catch a crash of the first screen.
+        crashReports.setAllowed(session.onlineWorkspaceId != nil)
+    }
+    #else
+    init() {
+        _session = State(initialValue: Self.makeSession())
         // The tabs come back at the next launch. The system setting "Close windows when quitting
         // an application" is on by default and would drop them; registered as a default, this
         // only applies until the person picks otherwise for the app.
@@ -43,6 +55,9 @@ struct WriteopiaNativeApp: App {
             RootView()
                 .environment(session)
                 .colorTheme(session.colorTheme)
+                .onChange(of: session.onlineWorkspaceId != nil) { _, isConnected in
+                    crashReports.setAllowed(isConnected)
+                }
         }
         #endif
     }

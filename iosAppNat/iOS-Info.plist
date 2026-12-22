@@ -8,5 +8,8 @@
 	<array>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER).presentation.*</string>
 	</array>
+	<!-- Crash reports are off until a connected workspace is selected (CrashReporting). -->
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<false/>
 </dict>
 </plist>

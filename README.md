@@ -4,7 +4,7 @@ A SwiftUI version of the Writeopia app for iOS and, from the same target, macOS.
 
 This app lived in the `iosAppNat` folder of the Writeopia repository until December 2026 (the Xcode project and its target keep that name). The Kotlin classes, the Compose app and the backend named in this file are in that repository.
 
-Requirements: Xcode 26+ (Swift 6.2 toolchain). Deployment targets iOS 17 and macOS 26. No third-party dependencies.
+Requirements: Xcode 26+ (Swift 6.2 toolchain). Deployment targets iOS 17 and macOS 26. The iOS app uses Firebase Crashlytics (see [Crash reports](#crash-reports)).
 
 ```
 WriteopiaIos/
@@ -62,6 +62,15 @@ WriteopiaIos/
         └── CompactFlow       iPhone and iPad (MainTabView): the tabs, the iPad's sidebar with
                               the folder tree
 ```
+
+## Crash reports
+
+The iOS app sends crash reports to Firebase Crashlytics, only while a connected workspace is open. The Mac app doesn't have it.
+
+- Nothing is sent from the private space, before a space is chosen or after signing out: `CrashReportsGate` (`WrSession`) doesn't even start Firebase until `AppSession.onlineWorkspaceId` is set, turns the collection off when it goes away, and deletes the crashes kept on the device meanwhile. The Android app has the same gate.
+- Firebase stays in the app target (`FirebaseCrashReporter`), linked on iOS only. The packages know the `CrashReporter` protocol.
+- The configuration isn't in the repository. Download `GoogleService-Info.plist` of the iOS app (`io.writeopia.WriteopiaNative`) from the Firebase console into `iosAppNat/`. Without it the app builds and works, with no crash reports. Debug builds never send them.
+- The TestFlight workflow takes the file from the secret `GOOGLE_SERVICE_INFO_PLIST_BASE64` and uploads the dSYMs, so the reports are readable. Archives made by hand from Xcode need their dSYMs uploaded in the Firebase console.
 
 ## Flow
 
