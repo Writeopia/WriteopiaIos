@@ -50,10 +50,13 @@ struct AppContainer {
         GlobalShellDependencies(
             workspaceName: session.workspace?.name,
             documents: session.documents,
-            contentLoad: session.contentLoad
-        ) { [self] in
-            presentationCards?.presentations() ?? []
-        }
+            contentLoad: session.contentLoad,
+            presentations: { [self] in presentationCards?.presentations() ?? [] },
+            presentationLink: { [self] presentation in
+                guard let presentationCards else { return presentation.url }
+                return try await presentationCards.link(for: presentation)
+            }
+        )
     }
 
     // MARK: - Claude Code
@@ -201,18 +204,18 @@ extension AppContainer {
         session.onlineWorkspaceId.map { PublishingAPI(client: session.client, workspaceId: $0) }
     }
 
-    /// The presentations written as web pages and published; the backend keeps the pages.
     /// "+ → Presentation" of the documents menu: only in an online workspace.
     var presentationAssistant: PresentationAssistantDependencies? {
         guard let generator = webPresentations as? BriefPresentationGenerating else { return nil }
         return PresentationAssistantDependencies(client: session.client, generator: generator)
     }
 
+    /// The presentations written as web pages; the backend keeps the pages, private until published.
     var webPresentations: WebPresentationPublishing? {
         session.onlineWorkspaceId.map { WebPresentationsAPI(client: session.client, workspaceId: $0) }
     }
 
-    /// The cards of the published presentations in the documents menu: a copy in the
+    /// The cards of the presentations in the documents menu: a copy in the
     /// workspace's own cache, synced with the backend, so they show offline. Nil unless the
     /// documents are the synced ones of a workspace of the open space.
     var presentationCards: WebPresentationsRepository? {

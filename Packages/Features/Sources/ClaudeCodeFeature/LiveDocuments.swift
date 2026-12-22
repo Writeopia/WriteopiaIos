@@ -6,7 +6,7 @@ import WrPersistenceCore
 import WrPresentations
 
 /// What Claude Code writes through, read again at each call: the documents of the open
-/// workspace, and where its presentations are published (nil offline).
+/// workspace, and where its presentations are kept (nil offline).
 public struct ClaudeCodeDependencies {
     public let documents: DocumentsRepository
     public let webPresentations: WebPresentationPublishing?
@@ -352,21 +352,22 @@ public final class LiveDocuments: LiveDocumentsWriting {
         }
     }
 
-    /// Publishes `html`, a presentation of the document written as one web page, and answers with
-    /// its public link. With `presentationId`, the page replaces that presentation's (the link stays
-    /// the same). Nothing is written in the document, so no AI mode: the editor stays free.
+    /// Saves `html`, a presentation of the document written as one web page, private to the workspace
+    /// unless `makePublic`. With `presentationId`, the page replaces that presentation's (a public one
+    /// keeps its link). Nothing is written in the document, so no AI mode: the editor stays free.
     public func publishPresentation(
         documentId: String?,
         title: String,
         html: String,
         presentationId: String?,
-        folderId: String?
+        folderId: String?,
+        makePublic: Bool
     ) async -> LiveOutcome {
         if editors.isRecentlyStopped { return .stopped }
         let size = html.utf8.count
         guard size <= Self.maxPresentationBytes else {
             return .failed(
-                "The page has \(size) bytes; at most \(Self.maxPresentationBytes) can be published. Link big pictures " +
+                "The page has \(size) bytes; at most \(Self.maxPresentationBytes) are accepted. Link big pictures " +
                     "from https addresses instead of putting them inside the page."
             )
         }
@@ -375,26 +376,36 @@ public final class LiveDocuments: LiveDocumentsWriting {
         let previous = presentationId?.trimmingCharacters(in: .whitespaces).nonEmpty
         let folder = folderId?.trimmingCharacters(in: .whitespaces).nonEmpty
         if let folder, !(await folderExists(folder, in: workspace)) { return Self.noFolder(folder) }
-        // A new presentation goes next to its document; one published before keeps its folder.
+        // A new presentation goes next to its document; one made before keeps its folder.
         let target: String? = if let folder { folder } else if previous == nil { await folderOf(document, in: workspace) } else { nil }
         // The folder lookups suspend: the person may have pressed Stop meanwhile.
         if editors.isRecentlyStopped { return .stopped }
 
         do {
-            let presentation = try await publisher.publish(
+            var presentation = try await publisher.publish(
                 documentId: document,
                 title: title.trimmingCharacters(in: .whitespacesAndNewlines),
                 html: html,
                 presentationId: previous,
                 folderId: target
             )
+            if makePublic, !presentation.isPublished {
+                do {
+                    presentation = try await publisher.setPublished(id: presentation.id, published: true)
+                } catch {
+                    return .failed(
+                        "The page was saved (presentation_id: \(presentation.id)) but making it public failed, so it may still be private: " +
+                            error.localizedDescription
+                    )
+                }
+            }
             return .presentationPublished(presentation, replaced: previous != nil)
         } catch {
             return .failed(error.localizedDescription)
         }
     }
 
-    /// The presentations of the document published so far. Only reads: no AI mode.
+    /// The presentations of the document. Only reads: no AI mode.
     public func listPresentations(documentId: String?) async -> LiveOutcome {
         guard let document = documentFor(documentId) else { return Self.noDocument }
         guard let publisher = currentWorkspace()?.webPresentations else { return .failed(Self.offline) }
@@ -424,8 +435,8 @@ public final class LiveDocuments: LiveDocumentsWriting {
 
     /// Word for word `ApiLivePresentations.OFFLINE` of the Compose app.
     static let offline =
-        "Presentations are published by the Writeopia cloud: the person must sign in to an online " +
-        "workspace (premium) in the app. The offline workspace can't publish."
+        "Presentations are kept by the Writeopia cloud: the person must sign in to an online " +
+        "workspace (premium) in the app. The offline workspace can't have presentations."
 
     /// What the backend takes; the page is sent whole, in one request.
     static let maxPresentationBytes = 3 * 1024 * 1024

@@ -140,8 +140,8 @@ private struct PresentationEditStatus: View {
                     .font(.callout)
                     .foregroundStyle(WrTheme.Colors.textSecondary)
                 Spacer()
-                if let url = viewModel.url {
-                    Button("Open") { open(url) }
+                Button("Open") {
+                    Task { if let url = await viewModel.link() { open(url) } }
                 }
             }
         }

@@ -12,8 +12,8 @@ import WrNetwork
 
     @Test func theErrorsReadLikeTheComposeApp() {
         #expect(message(.unauthorized) == "The Writeopia session ended. Sign in again in the app.")
-        #expect(message(.forbidden("premium")) == "Publishing presentations needs a premium account in an online workspace.")
-        #expect(message(.unexpectedStatus(413)) == "The page is too large to publish (at most 3 MB).")
+        #expect(message(.forbidden("premium")) == "Presentations need a premium account in an online workspace.")
+        #expect(message(.unexpectedStatus(413)) == "The page is too large (at most 3 MB).")
         #expect(message(.badRequest("The title is required.")) == "The title is required.")
         #expect(message(.notFound, presentationId: "p9") == "No presentation with the id p9 in this workspace.")
     }
@@ -25,7 +25,7 @@ import WrNetwork
         #expect(generating(.unexpectedStatus(503)) == "The cloud AI is not available right now.")
         #expect(generating(.unexpectedStatus(504)) == "The AI took too long to write the slides. Please try again.")
         #expect(generating(.unexpectedStatus(500)) == "The AI could not make the presentation. Please try again.")
-        #expect(generating(.forbidden(nil)) == "Publishing presentations needs a premium account in an online workspace.")
+        #expect(generating(.forbidden(nil)) == "Presentations need a premium account in an online workspace.")
         #expect(generating(.quotaExceeded) == "You reached today's limit of presentations. Try again tomorrow.")
     }
 

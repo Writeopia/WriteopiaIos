@@ -198,20 +198,41 @@ final class FolderContentsViewModel {
         clearSelection()
         folders.removeAll { ids.contains($0.id) }
         documents.removeAll { ids.contains($0.id) }
-        // Deleting a published presentation unpublishes it: its link stops working.
         if !published.isEmpty {
-            await unpublish(ids: Array(published))
+            await deletePresentations(ids: Array(published))
         }
         if !ids.isEmpty {
             await perform { try await self.repository.deleteItems(ids: Array(ids)) }
         }
     }
 
-    /// Takes the presentations' pages down. Needs the network.
-    func unpublish(ids: [String]) async {
+    /// Where to open the presentation; nil when it failed, with the reason in `actionError`.
+    func link(for presentation: WebPresentation) async -> URL? {
+        guard let cards else { return URL(string: presentation.url) }
+        do {
+            return URL(string: try await cards.link(for: presentation))
+        } catch {
+            actionError = error.localizedDescription
+            return nil
+        }
+    }
+
+    /// Makes the presentation public at its link, or private again. Needs the network.
+    func setPublished(id: String, published: Bool) async {
         guard let cards else { return }
         do {
-            try await cards.unpublish(ids: ids)
+            try await cards.setPublished(id: id, published: published)
+        } catch {
+            actionError = error.localizedDescription
+        }
+        await loadLocal()
+    }
+
+    /// Deletes the presentations: public links stop working. Needs the network.
+    func deletePresentations(ids: [String]) async {
+        guard let cards else { return }
+        do {
+            try await cards.delete(ids: ids)
         } catch {
             actionError = error.localizedDescription
         }
@@ -443,8 +464,7 @@ final class FolderContentsViewModel {
         }
     }
 
-    /// Reads the published presentations again from the backend and shows them, e.g. after this
-    /// app published or unpublished one.
+    /// Reads the presentations again from the backend and shows them, e.g. after this app changed one.
     func refreshPresentations() async {
         guard let cards else { return }
         await cards.sync()

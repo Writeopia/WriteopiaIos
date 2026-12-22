@@ -212,7 +212,7 @@ private func job(_ status: String, presentation: Bool = false, error: String? = 
         #expect(WebPresentationJob.stageText("writing") == "Writing the page…")
         #expect(WebPresentationJob.stageText("checking") == "Checking how it looks…")
         #expect(WebPresentationJob.stageText("fixing") == "Fixing what didn't look right…")
-        #expect(WebPresentationJob.stageText("publishing") == "Publishing…")
+        #expect(WebPresentationJob.stageText("publishing") == "Saving…")
         #expect(WebPresentationJob.stageText("something new") == "Working…")
     }
 }
@@ -271,7 +271,7 @@ private func job(_ status: String, presentation: Bool = false, error: String? = 
         #expect(await refusal(400, #"{"error":"A presentation needs at least one slide."}"#) == "A presentation needs at least one slide.")
         #expect(await refusal(429) == "You reached today's limit of slide changes. Try again tomorrow.")
         #expect(await refusal(503) == "The cloud AI is not available right now.")
-        #expect(await refusal(404) == "The presentation was not found. It may have been unpublished.")
+        #expect(await refusal(404) == "The presentation was not found. It may have been deleted.")
     }
 
     @Test func aFailedJobSaysWhy() async {

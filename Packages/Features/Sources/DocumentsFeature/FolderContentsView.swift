@@ -11,8 +11,8 @@ import WrTheme
 
 struct FolderContentsView: View {
     @State private var viewModel: FolderContentsViewModel
-    /// The published presentation whose unpublishing waits for a confirmation.
-    @State private var unpublishing: WebPresentation?
+    /// Publishing, unpublishing or deleting a presentation, waiting for a confirmation.
+    @State private var presentationChange: PresentationChange?
     /// The presentation whose texts are being edited ("Edit" in the menu of its card).
     @State private var editingPresentation: WebPresentation?
     /// Edits the texts of the presentations; nil outside an online workspace.
@@ -492,7 +492,7 @@ struct FolderContentsView: View {
         .accessibilityIdentifier("documents.folderMenu")
     }
 
-    /// A folder or a document pushes its screen; a published presentation opens in the browser
+    /// A folder or a document pushes its screen; a presentation opens in the browser
     /// (or is selected, while selecting).
     @ViewBuilder
     private func opener<Label: View>(of item: FolderItem, @ViewBuilder label: () -> Label) -> some View {
@@ -511,11 +511,11 @@ struct FolderContentsView: View {
         }
     }
 
-    /// Unpublishing and editing the presentations, outside of `body` so it type-checks in time.
-    private var presentationSheets: PresentationUnpublishing {
-        PresentationUnpublishing(
+    /// Publishing, deleting and editing the presentations, outside of `body` so it type-checks in time.
+    private var presentationSheets: PresentationChanges {
+        PresentationChanges(
             viewModel: viewModel,
-            unpublishing: $unpublishing,
+            pending: $presentationChange,
             editing: $editingPresentation,
             editor: presentationEditor,
             aiTasks: aiTasks
@@ -527,12 +527,14 @@ struct FolderContentsView: View {
         PresentationActions(
             open: openPresentation,
             edit: presentationEditor.map { _ in { presentation in editingPresentation = presentation } },
-            unpublish: { unpublishing = $0 }
+            change: { presentationChange = PresentationChange(kind: $1, presentation: $0) }
         )
     }
 
     private func openPresentation(_ presentation: WebPresentation) {
-        if let url = URL(string: presentation.url) { openURL(url) }
+        Task {
+            if let url = await viewModel.link(for: presentation) { openURL(url) }
+        }
     }
 
     private func folderOf(_ item: FolderItem) -> Folder? {

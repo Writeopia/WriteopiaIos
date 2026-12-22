@@ -12,7 +12,7 @@ private let document = WrDocument(id: "d", title: "Sky", workspaceId: "w", conte
 ])
 
 /// Publishes and generates, like `WebPresentationsAPI` in an online workspace.
-final class FakeWebPresentations: WebPresentationPublishing, WebPresentationGenerating {
+final class FakeWebPresentations: @MainActor WebPresentationPublishing, @MainActor WebPresentationGenerating {
     func publish(documentId: String, title: String, html: String, presentationId: String?, folderId: String?) async throws -> WebPresentation {
         WebPresentation(id: presentationId ?? "wp", documentId: documentId, title: title, url: "https://pages.test/wp", updatedAt: 1)
     }
@@ -20,7 +20,7 @@ final class FakeWebPresentations: WebPresentationPublishing, WebPresentationGene
     func presentations(ofDocument documentId: String) async throws -> [WebPresentation] { [] }
     func workspacePresentations() async throws -> [WebPresentation] { [] }
     func update(id: String, folderId: String?, favorite: Bool?) async throws -> WebPresentation { throw APIError.notFound }
-    func unpublish(id: String) async throws {}
+    func delete(id: String) async throws {}
 
     func generatePresentation(documentId: String, onStage: @escaping (String) -> Void) async throws -> WebPresentation {
         WebPresentation(id: "wp2", documentId: documentId, title: "Sky", url: "https://pages.test/wp2", updatedAt: 5)

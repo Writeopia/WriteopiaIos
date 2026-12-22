@@ -115,8 +115,17 @@ final class PresentationEditViewModel {
     /// Slides added or removed: the AI changes the page. Otherwise only texts, put in without the AI.
     var changesSlides: Bool { slides.map(\.id) != original.map(\.id) }
 
-    /// The link to open after an update: the republished one, else the one shown.
-    var url: URL? { URL(string: (updated ?? presentation).url) }
+    /// Where to open the presentation after an update; nil when it failed, with the reason in `error`.
+    func link() async -> URL? {
+        do {
+            return URL(string: try await api.link(for: updated ?? presentation))
+        } catch {
+            self.error = (error as? WebPresentationError)?.message ?? Self.openFailedMessage
+            return nil
+        }
+    }
+
+    static let openFailedMessage = "The presentation could not be opened. Please try again."
 
     func load() async {
         error = nil

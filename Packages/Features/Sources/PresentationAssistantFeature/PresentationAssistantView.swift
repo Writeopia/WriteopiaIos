@@ -35,6 +35,7 @@ public struct PresentationAssistantView: View {
     private let viewModel: PresentationAssistantViewModel
     private let onClose: () -> Void
     @Environment(\.openURL) private var openURL
+    @State private var failedToOpen = false
 
     public init(viewModel: PresentationAssistantViewModel, onClose: @escaping () -> Void) {
         self.viewModel = viewModel
@@ -129,9 +130,18 @@ public struct PresentationAssistantView: View {
             Text(presentation.title)
                 .wrTextStyle(.labelLarge)
                 .foregroundStyle(WrTheme.Colors.textPrimary)
+            Group {
+                if failedToOpen {
+                    Text("The presentation could not be opened. Please try again.")
+                } else if !presentation.isPublished {
+                    Text("Only the members of the workspace can open it, until you publish it from the documents menu.")
+                }
+            }
+            .wrTextStyle(.bodyMedium)
+            .foregroundStyle(WrTheme.Colors.textSecondary)
             VStack(spacing: WrTheme.Space.s100) {
                 WrButton("Open presentation", systemImage: "arrow.up.right.square", kind: .primary, size: .large, fillsWidth: true) {
-                    if let url = URL(string: presentation.url) { openURL(url) }
+                    Task { await open(presentation) }
                 }
                 .accessibilityIdentifier("presentationAssistant.open")
                 WrButton("Done", kind: .ghost, size: .large, fillsWidth: true, action: onClose)
@@ -139,9 +149,18 @@ public struct PresentationAssistantView: View {
             }
             .task(id: presentation.id) {
                 // Opened once, like the other apps; the buttons stay to open it again.
-                if let url = URL(string: presentation.url) { openURL(url) }
+                await open(presentation)
             }
         }
+    }
+}
+
+extension PresentationAssistantView {
+    /// A private presentation opens with a temporary link, asked for each time.
+    private func open(_ presentation: WebPresentation) async {
+        let url = await viewModel.link(for: presentation)
+        failedToOpen = url == nil
+        if let url { openURL(url) }
     }
 }
 
