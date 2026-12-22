@@ -7,7 +7,7 @@ import WrPresentations
 
 /// Answers like the backend: the texts of the presentation, or nothing (not editable), and keeps
 /// what was sent.
-final class FakePresentationEditing: WebPresentationEditing {
+final class FakePresentationEditing: @MainActor WebPresentationEditing {
     var content: WebPresentationContent?
     var readError: Error?
     var updateError: Error?

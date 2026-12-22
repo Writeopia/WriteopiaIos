@@ -22,7 +22,7 @@ private final class FakeInterview: PresentationInterviewAPI {
     }
 }
 
-private final class FakeGenerator: BriefPresentationGenerating {
+private final class FakeGenerator: @MainActor BriefPresentationGenerating {
     var results: [Result<WebPresentation, Error>]
     var made: [(title: String, brief: String, folderId: String?)] = []
 

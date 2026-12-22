@@ -7,7 +7,7 @@ import WrPresentations
 import WrStorage
 
 /// The backend's generate route: has the AI write a page and publishes it.
-final class FakeWebGenerator: WebPresentationGenerating {
+final class FakeWebGenerator: @MainActor WebPresentationGenerating {
     var error: Error?
     /// The stages the job goes through before it ends.
     var stages: [String] = []
@@ -28,7 +28,7 @@ final class FakeWebGenerator: WebPresentationGenerating {
 
 /// A job the backend took that goes on until cancelled; `release` lets the backend answer the
 /// start request (the job is told only then).
-final class HoldingGenerator: WebPresentationGenerating {
+final class HoldingGenerator: @MainActor WebPresentationGenerating {
     private(set) var cancelled: [String] = []
     private(set) var started = false
     /// The start request is on its way.

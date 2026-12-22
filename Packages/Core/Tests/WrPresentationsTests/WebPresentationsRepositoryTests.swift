@@ -22,7 +22,7 @@ private final class MemoryPresentationStore: WebPresentationStoring {
     }
 }
 
-private final class FakePresentationsBackend: WebPresentationPublishing {
+private final class FakePresentationsBackend: @MainActor WebPresentationPublishing {
     var online = true
     var remote: [WebPresentation] = [
         WebPresentation(id: "p1", documentId: "d", title: "p1", url: "https://slides.test/p1", updatedAt: 2),
