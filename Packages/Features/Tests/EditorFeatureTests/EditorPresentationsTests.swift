@@ -20,7 +20,7 @@ final class FakeWebPresentations: WebPresentationPublishing, WebPresentationGene
     func presentations(ofDocument documentId: String) async throws -> [WebPresentation] { [] }
     func workspacePresentations() async throws -> [WebPresentation] { [] }
     func update(id: String, folderId: String?, favorite: Bool?) async throws -> WebPresentation { throw APIError.notFound }
-    func unpublish(id: String) async throws {}
+    func delete(id: String) async throws {}
 
     func generatePresentation(documentId: String, onStage: @escaping (String) -> Void) async throws -> WebPresentation {
         WebPresentation(id: "wp2", documentId: documentId, title: "Sky", url: "https://pages.test/wp2", updatedAt: 5)

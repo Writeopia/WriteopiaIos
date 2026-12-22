@@ -22,19 +22,23 @@ public struct GlobalShellDependencies {
     public let documents: DocumentsRepository
     /// Shows the spinner by "Folders" while a folder loads from the backend.
     public let contentLoad: ContentLoadActivity
-    /// The presentations published in the workspace, shown in the folders they were published into.
+    /// The presentations of the workspace, shown in their folders.
     public let presentations: () -> [WebPresentation]
+    /// Where to open one of them: its public link, or a temporary one while it is private.
+    public let presentationLink: (WebPresentation) async throws -> String
 
     public init(
         workspaceName: String?,
         documents: DocumentsRepository,
         contentLoad: ContentLoadActivity,
-        presentations: @escaping () -> [WebPresentation]
+        presentations: @escaping () -> [WebPresentation],
+        presentationLink: @escaping (WebPresentation) async throws -> String = { $0.url }
     ) {
         self.workspaceName = workspaceName
         self.documents = documents
         self.contentLoad = contentLoad
         self.presentations = presentations
+        self.presentationLink = presentationLink
     }
 }
 
@@ -166,6 +170,7 @@ public struct SidebarFolders: View {
     private let onOpen: () -> Void
     private let dependencies: GlobalShellDependencies
     @State private var newFolderTitle = ""
+    @State private var presentationError: String?
     @State private var asksNewFolderTitle = false
 
     public init(router: DocumentsRouter, dependencies: GlobalShellDependencies, onOpen: @escaping () -> Void) {
@@ -209,6 +214,14 @@ public struct SidebarFolders: View {
             FolderTreeLevel(parentId: Folder.rootId, depth: 0, router: router, dependencies: dependencies, open: open)
                 .padding(.leading, SideMenuStyle.treeInset)
         }
+        .alert(
+            "Could not open the presentation",
+            isPresented: Binding(get: { presentationError != nil }, set: { if !$0 { presentationError = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(presentationError ?? "")
+        }
         .alert("New folder", isPresented: $asksNewFolderTitle) {
             TextField("Title", text: $newFolderTitle)
             Button("Cancel", role: .cancel) {}
@@ -224,7 +237,17 @@ public struct SidebarFolders: View {
         case .document(let document):
             router.open(document: document)
         case .presentation(let presentation):
-            if let url = URL(string: presentation.url) { openURL(url) }
+            open(presentation)
+        }
+    }
+
+    private func open(_ presentation: WebPresentation) {
+        Task {
+            do {
+                if let url = URL(string: try await dependencies.presentationLink(presentation)) { openURL(url) }
+            } catch {
+                presentationError = error.localizedDescription
+            }
         }
     }
 
@@ -270,7 +293,7 @@ private struct FolderTreeLevel: View {
     /// Set on the Mac, where each window is a tab: Cmd+click and the right-click menu use it.
     @Environment(\.openInNewTab) private var openInNewTab
     @State private var contents = FolderContents()
-    /// The presentations Claude Code published into this folder.
+    /// The presentations of this folder.
     @State private var presentations: [WebPresentation] = []
     @State private var expanded: Set<String> = []
     /// Counts the loads of this level: only the latest one may show what it read.

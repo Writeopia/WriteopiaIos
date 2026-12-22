@@ -5,13 +5,14 @@ import WrNetwork
 import WrPresentations
 
 /// The presentation button of the editor: the cloud AI writes a slide deck of the document as a
-/// web page and the backend publishes it. The presentation then lives in the documents menu, as a
+/// web page and the backend keeps it, private until the person publishes it. The presentation then lives in the documents menu, as a
 /// card in the folder of the document; this only shows the one just made.
 @Observable
 public final class PresentationsViewModel {
     /// The page made last from here, opened in the browser and shown in the sheet with its link.
     public private(set) var created: WebPresentation?
     public private(set) var isGenerating = false
+    public private(set) var isPublishing = false
     /// What the backend is doing while it makes the presentation ("Writing the page…"); nil when
     /// nothing is being made.
     public private(set) var stage: String?
@@ -38,7 +39,7 @@ public final class PresentationsViewModel {
         self.beforeGenerate = beforeGenerate
     }
 
-    /// Has the cloud AI write and publish a presentation of the document. Nil when it failed or
+    /// Has the cloud AI write a presentation of the document. Nil when it failed or
     /// was cancelled, with the reason in `error`.
     @discardableResult
     public func generate() async -> WebPresentation? {
@@ -90,8 +91,32 @@ public final class PresentationsViewModel {
         return page
     }
 
-    /// Stops the presentation: the backend stops making it too. A page it was already publishing
-    /// still ends published: it shows in the documents menu.
+    /// Where to open the presentation just made; nil when it failed, with the reason in `error`.
+    func link(for presentation: WebPresentation) async -> URL? {
+        do {
+            return URL(string: try await generator.link(for: presentation))
+        } catch {
+            self.error = (error as? WebPresentationError)?.message ?? error.userMessage
+            return nil
+        }
+    }
+
+    /// Makes the presentation just made public, so anyone with its link opens it.
+    public func publishCreated() async {
+        guard let presentation = created, !isPublishing else { return }
+        isPublishing = true
+        defer { isPublishing = false }
+        do {
+            let published = try await generator.setPublished(id: presentation.id, published: true)
+            // Unless another one was made meanwhile.
+            if created?.id == published.id { created = published }
+        } catch {
+            self.error = (error as? WebPresentationError)?.message ?? error.userMessage
+        }
+    }
+
+    /// Stops the presentation: the backend stops making it too. A page it was already saving
+    /// still ends made: it shows in the documents menu.
     public func cancel() {
         cancelRequested = true
         generationTask?.cancel()

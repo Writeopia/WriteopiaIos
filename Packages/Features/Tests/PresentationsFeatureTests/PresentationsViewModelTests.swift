@@ -92,7 +92,7 @@ private func eventually(_ condition: () -> Bool) async {
 
         #expect(shown == [
             "Starting…", "Planning the presentation…", "Writing the page…", "Checking how it looks…",
-            "Fixing what didn't look right…", "Publishing…", "Working…",
+            "Fixing what didn't look right…", "Saving…", "Working…",
         ])
         #expect(viewModel.stage == nil, "no stage once it is made")
     }

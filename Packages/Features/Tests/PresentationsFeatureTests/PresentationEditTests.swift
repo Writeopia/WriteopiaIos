@@ -80,7 +80,7 @@ final class FakePresentationEditing: WebPresentationEditing {
         #expect(api.sent.single?.slides[0].fields[0].text == "Start your club")
         #expect(api.sent.single?.slides[1] == content.slides[1])
         #expect(viewModel.updated?.updatedAt == 9)
-        #expect(viewModel.url?.absoluteString == "https://pages.test/p1?v=2")
+        #expect(await viewModel.link()?.absoluteString == "https://pages.test/p1?v=2")
         // What was sent is now the reference: nothing left to update.
         #expect(!viewModel.hasChanges)
         #expect(!viewModel.canUpdate)
@@ -97,12 +97,12 @@ final class FakePresentationEditing: WebPresentationEditing {
 
     @Test func aFailedReadCanBeTriedAgain() async {
         let api = FakePresentationEditing(content: content)
-        api.readError = WebPresentationError("The presentation was not found. It may have been unpublished.")
+        api.readError = WebPresentationError("The presentation was not found. It may have been deleted.")
         let viewModel = PresentationEditViewModel(presentation: presentation, api: api, aiTasks: AiTasks())
 
         await viewModel.load()
         #expect(viewModel.phase == .failed)
-        #expect(viewModel.error == "The presentation was not found. It may have been unpublished.")
+        #expect(viewModel.error == "The presentation was not found. It may have been deleted.")
 
         api.readError = nil
         await viewModel.load()

@@ -5,7 +5,7 @@ import WrPresentations
 import WrTheme
 
 /// The presentation of the document, opened from the menus: the cloud AI writes a slide deck and
-/// publishes it as a web page, which then lives in the documents menu.
+/// the backend keeps it as a web page, private until published, which then lives in the documents menu.
 package struct PresentationsSheet: View {
     let viewModel: PresentationsViewModel
     @Environment(\.dismiss) private var dismiss
@@ -19,7 +19,7 @@ package struct PresentationsSheet: View {
         NavigationStack {
             WrSheetList {
                 Section {
-                    Text("The AI writes a slide deck of this document and publishes it as a web page. It shows in the documents menu, in the folder of this document, and anyone with the link can open it.")
+                    Text("The AI writes a slide deck of this document as a web page. It shows in the documents menu, in the folder of this document. Only the members of the workspace can open it, until you publish it.")
                         .foregroundStyle(.secondary)
                 }
 
@@ -41,7 +41,7 @@ package struct PresentationsSheet: View {
                 }
             }
             .alert(
-                "Could not create the presentation",
+                "Something went wrong",
                 isPresented: Binding(get: { viewModel.error != nil }, set: { if !$0 { viewModel.error = nil } })
             ) {
                 Button("OK", role: .cancel) {}
@@ -76,7 +76,7 @@ package struct PresentationsSheet: View {
         }
     }
 
-    /// The page just published: the title opens it in the browser, the link can be copied.
+    /// The page just made: the title opens it in the browser. It can be published, then its link copied.
     private func createdRow(_ presentation: WebPresentation) -> some View {
         HStack(spacing: 12) {
             Button {
@@ -87,7 +87,13 @@ package struct PresentationsSheet: View {
                         .frame(width: 22)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: presentation.title)
-                        Text(verbatim: presentation.url)
+                        Group {
+                            if presentation.isPublished {
+                                Text(verbatim: presentation.url)
+                            } else {
+                                Text("Only the members of the workspace can open it")
+                            }
+                        }
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -102,16 +108,22 @@ package struct PresentationsSheet: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("presentations.published")
 
-            Button {
-                copyLink(presentation.url)
-            } label: {
-                Image(systemName: "link")
-                    .frame(width: 22)
-                    .contentShape(Rectangle())
+            if presentation.isPublished {
+                Button {
+                    copyLink(presentation.url)
+                } label: {
+                    Image(systemName: "link")
+                        .frame(width: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Copy link")
+                .accessibilityLabel("Copy link")
+            } else {
+                Button("Publish to web") { Task { await viewModel.publishCreated() } }
+                    .disabled(viewModel.isPublishing)
+                    .accessibilityIdentifier("presentations.publish")
             }
-            .buttonStyle(.plain)
-            .help("Copy link")
-            .accessibilityLabel("Copy link")
         }
     }
 
@@ -125,11 +137,13 @@ package struct PresentationsSheet: View {
     }
 
     private func open(_ presentation: WebPresentation) {
-        if let url = URL(string: presentation.url) { openURL(url) }
+        Task {
+            if let url = await viewModel.link(for: presentation) { openURL(url) }
+        }
     }
 
     /// The generation goes on if the sheet closes meanwhile: the view model outlives it. The page
-    /// opens in the browser and stays here, with its link.
+    /// opens in the browser and stays here.
     private func generate() {
         Task {
             if let page = await viewModel.generate() {

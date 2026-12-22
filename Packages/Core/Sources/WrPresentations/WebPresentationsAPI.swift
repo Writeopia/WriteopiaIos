@@ -2,12 +2,33 @@ import Foundation
 import WrModels
 import WrNetwork
 
-/// Publishing the presentations Claude Code writes as web pages. Abstracted so Claude Code's tools
+/// Opening a presentation, and who can: only the members of its workspace, until it is published.
+public protocol WebPresentationSharing: AnyObject {
+    /// Where to open the presentation: its public link, or while it is private a temporary one,
+    /// for this person only and not to be kept.
+    func link(for presentation: WebPresentation) async throws -> String
+    /// Makes the presentation public at its link, or private again.
+    func setPublished(id: String, published: Bool) async throws -> WebPresentation
+}
+
+public extension WebPresentationSharing {
+    /// What an API without a backend can do: open a public presentation.
+    func link(for presentation: WebPresentation) async throws -> String {
+        guard presentation.isPublished else { throw WebPresentationError("The presentation could not be opened. Please try again.") }
+        return presentation.url
+    }
+
+    func setPublished(id: String, published: Bool) async throws -> WebPresentation {
+        throw WebPresentationError("The presentation could not be changed.")
+    }
+}
+
+/// Keeping the presentations Claude Code writes as web pages. Abstracted so Claude Code's tools
 /// can be tested offline.
-public protocol WebPresentationPublishing: AnyObject {
-    /// Publishes `html`; with `presentationId`, replaces that presentation's page and keeps its
-    /// link. `folderId` is the folder whose documents menu shows it; nil keeps the folder of a
-    /// presentation published before (the top level for a new one).
+public protocol WebPresentationPublishing: WebPresentationSharing {
+    /// Saves `html`, private; with `presentationId`, replaces that presentation's page, which stays
+    /// private or public at the same link. `folderId` is the folder whose documents menu shows it; nil keeps the folder of a
+    /// presentation made before (the top level for a new one).
     func publish(documentId: String, title: String, html: String, presentationId: String?, folderId: String?) async throws -> WebPresentation
     func presentations(ofDocument documentId: String) async throws -> [WebPresentation]
     /// Every presentation of the workspace, for the documents menu.
@@ -15,13 +36,13 @@ public protocol WebPresentationPublishing: AnyObject {
     /// Moves the presentation to `folderId` and/or sets the person's `favorite`, without its page.
     /// Throws `APIError.notFound` when the workspace has no such presentation.
     func update(id: String, folderId: String?, favorite: Bool?) async throws -> WebPresentation
-    /// Takes the page down: its link stops working.
-    func unpublish(id: String) async throws
+    /// Deletes the presentation: a public link stops working.
+    func delete(id: String) async throws
 }
 
 /// Editing the texts of a presentation made by the cloud AI: its page keeps them in a content
 /// block, so changing them only replaces that block and republishes the page at the same link.
-public protocol WebPresentationEditing: AnyObject {
+public protocol WebPresentationEditing: WebPresentationSharing {
     /// The texts of the presentation; nil when its page can't be edited in the app (written by
     /// Claude Code, or made before editing existed).
     func content(id: String) async throws -> WebPresentationContent?
@@ -70,10 +91,10 @@ public struct EditedSlide: Encodable, Equatable, Sendable {
 }
 
 /// The presentation button of the editor with the cloud AI: the backend has the AI write a deck of
-/// the document as a web page and publishes it, in the folder of the document. It works in the
+/// the document as a web page and keeps it, private, in the folder of the document. It works in the
 /// background (a job), and `onStage` is told each stage it goes through (`WebPresentationJob.Status`).
-public protocol WebPresentationGenerating: AnyObject {
-    /// The published page. The document must be on the backend (synced).
+public protocol WebPresentationGenerating: WebPresentationSharing {
+    /// The page made, private. The document must be on the backend (synced).
     func generatePresentation(documentId: String, onStage: @escaping (String) -> Void) async throws -> WebPresentation
 
     /// The same, telling `onStarted` the id of the job once the backend took it, so it can be
@@ -84,7 +105,7 @@ public protocol WebPresentationGenerating: AnyObject {
         onStage: @escaping (String) -> Void
     ) async throws -> WebPresentation
 
-    /// Asks the backend to stop the job: it publishes nothing, unless it was publishing already.
+    /// Asks the backend to stop the job: it leaves nothing, unless it was saving the page already.
     func cancelPresentationJob(id: String) async throws
 }
 
@@ -106,8 +127,8 @@ public extension WebPresentationGenerating {
 
 /// Makes a presentation from a brief, with no document behind it: what the presentation
 /// assistant concluded (`POST .../web-presentations/generate`, `generateFromBrief` in Kotlin).
-public protocol BriefPresentationGenerating: AnyObject {
-    /// The published page, in `folderId` (the top level when nil).
+public protocol BriefPresentationGenerating: WebPresentationSharing {
+    /// The page made, private, in `folderId` (the top level when nil).
     func generatePresentation(
         title: String,
         brief: String,
@@ -148,14 +169,14 @@ public struct WebPresentationJob: Decodable, Equatable, Sendable {
         case Status.writing: "Writing the page…"
         case Status.checking: "Checking how it looks…"
         case Status.fixing: "Fixing what didn't look right…"
-        case Status.publishing: "Publishing…"
+        case Status.publishing: "Saving…"
         default: "Working…"
         }
     }
 }
 
-/// The presentations written as web pages of an online workspace: the backend puts each page in a
-/// public bucket and answers with its link. Mirrors `WebPresentationsApi.kt`: the errors read the
+/// The presentations written as web pages of an online workspace: the backend keeps each
+/// page private, and public too while it is published. Mirrors `WebPresentationsApi.kt`: the errors read the
 /// same, since Claude Code is told them.
 public final class WebPresentationsAPI: WebPresentationPublishing, WebPresentationGenerating, BriefPresentationGenerating, WebPresentationEditing {
     private let client: APIClient
@@ -210,7 +231,7 @@ public final class WebPresentationsAPI: WebPresentationPublishing, WebPresentati
             )
         }
         guard let presentation = response.presentation else {
-            throw WebPresentationError(response.error ?? "The presentation could not be published.")
+            throw WebPresentationError(response.error ?? "The presentation could not be saved.")
         }
         NotificationCenter.default.post(name: .webPresentationsChanged, object: nil)
         return presentation
@@ -283,7 +304,7 @@ public final class WebPresentationsAPI: WebPresentationPublishing, WebPresentati
     }
 
     /// Stops the job on the backend (`POST …/web-presentation-job/{id}/cancel`). A job already
-    /// publishing still ends published, and its card comes with the next listing.
+    /// saving its page still ends made, and its card comes with the next listing.
     public func cancelPresentationJob(id: String) async throws {
         let job: WebPresentationJob = try await translated(presentationId: nil) {
             try await client.send(.post, "\(base)/web-presentation-job/\(id)/cancel", body: EmptyBody())
@@ -442,7 +463,7 @@ public final class WebPresentationsAPI: WebPresentationPublishing, WebPresentati
     static func translateEditing(_ error: APIError) -> Error {
         switch error {
         case .notFound:
-            WebPresentationError("The presentation was not found. It may have been unpublished.")
+            WebPresentationError("The presentation was not found. It may have been deleted.")
         case .badRequest(let message):
             WebPresentationError(message ?? updateFailed)
         case .unauthorized, .forbidden, .unexpectedStatus(413):
@@ -474,6 +495,38 @@ public final class WebPresentationsAPI: WebPresentationPublishing, WebPresentati
         return presentation
     }
 
+    private struct PublishedBody: Encodable {
+        var published: Bool
+    }
+
+    public func setPublished(id: String, published: Bool) async throws -> WebPresentation {
+        let response: PublishResponse
+        do {
+            response = try await client.send(.put, "\(base)/web-presentation/\(id)", body: PublishedBody(published: published))
+        } catch let error as APIError {
+            throw Self.translateEditing(error)
+        }
+        guard let presentation = response.presentation else {
+            throw WebPresentationError(response.error ?? "The presentation could not be changed.")
+        }
+        NotificationCenter.default.post(name: .webPresentationsChanged, object: nil)
+        return presentation
+    }
+
+    private struct LinkResponse: Decodable {
+        var url: String
+    }
+
+    public func link(for presentation: WebPresentation) async throws -> String {
+        if presentation.isPublished { return presentation.url }
+        do {
+            let response: LinkResponse = try await client.get("\(base)/web-presentation/\(presentation.id)/link")
+            return response.url
+        } catch let error as APIError {
+            throw Self.translateEditing(error)
+        }
+    }
+
     public func workspacePresentations() async throws -> [WebPresentation] {
         let response: ListResponse = try await translated(presentationId: nil) {
             try await client.get("\(base)/web-presentations")
@@ -481,13 +534,13 @@ public final class WebPresentationsAPI: WebPresentationPublishing, WebPresentati
         return response.presentations
     }
 
-    public func unpublish(id: String) async throws {
+    public func delete(id: String) async throws {
         do {
             try await translated(presentationId: nil) {
                 try await client.perform(.delete, "\(base)/web-presentation/\(id)")
             }
         } catch APIError.notFound {
-            // Already gone is as good as unpublished.
+            // Already gone is as good as deleted.
         }
         NotificationCenter.default.post(name: .webPresentationsChanged, object: nil)
     }
@@ -505,9 +558,9 @@ public final class WebPresentationsAPI: WebPresentationPublishing, WebPresentati
         case .unauthorized:
             WebPresentationError("The Writeopia session ended. Sign in again in the app.")
         case .forbidden:
-            WebPresentationError("Publishing presentations needs a premium account in an online workspace.")
+            WebPresentationError("Presentations need a premium account in an online workspace.")
         case .unexpectedStatus(413):
-            WebPresentationError("The page is too large to publish (at most 3 MB).")
+            WebPresentationError("The page is too large (at most 3 MB).")
         case .notFound where presentationId != nil:
             WebPresentationError("No presentation with the id \(presentationId ?? "") in this workspace.")
         case .badRequest(let message):

@@ -22,7 +22,7 @@ public enum PresentationAssistantState: Equatable {
 /// The presentation assistant, like `PresentationAssistantViewModel` of the Compose app: the
 /// person explains the presentation they want, the AI asks what it still needs with the shared
 /// question logic (`InterviewFlow`, like the workspace assistant), then sums it up as a title and
-/// a brief, which the cloud AI turns into a published presentation in `folderId`. Kept in memory
+/// a brief, which the cloud AI turns into a presentation in `folderId`. Kept in memory
 /// only: closing the screen forgets it.
 @Observable
 public final class PresentationAssistantViewModel {
@@ -114,6 +114,12 @@ public final class PresentationAssistantViewModel {
                 ?? String(localized: "Something went wrong. Please try again.")
             generation = .failed(brief, message: message)
         }
+    }
+
+    /// Where to open the presentation just made; nil when it can't be opened now (offline).
+    func link(for presentation: WebPresentation) async -> URL? {
+        guard let link = try? await generator.link(for: presentation) else { return nil }
+        return URL(string: link)
     }
 
     /// Back to the first question, everything forgotten.

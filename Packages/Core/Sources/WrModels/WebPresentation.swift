@@ -1,7 +1,7 @@
 import Foundation
 
-/// A presentation Claude Code wrote as a web page and published: `url` opens it, for anyone with
-/// the link. Mirrors `WebPresentation` of the Compose app.
+/// A presentation written as a web page, private to its workspace unless published. `url` is its
+/// public link, empty while it is private (`WebPresentationSharing.link` opens it then). Mirrors `WebPresentation` of the Compose app.
 public struct WebPresentation: Codable, Equatable, Sendable, Identifiable {
     public static let rootFolder = "root"
 
@@ -15,6 +15,9 @@ public struct WebPresentation: Codable, Equatable, Sendable, Identifiable {
     /// Whether the person marked it as a favorite (favorites are per person).
     public var favorite: Bool
     public let createdAt: Int64
+
+    /// Whether anyone with the link can open it.
+    public var isPublished: Bool { !url.isEmpty }
 
     public init(
         id: String,
@@ -53,7 +56,7 @@ public struct WebPresentation: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
-/// The local copy of a published presentation: its card, never its page. `pendingFolder` /
+/// The local copy of a presentation: its card, never its page. `pendingFolder` /
 /// `pendingFavorite`: changed on this device and not yet sent to the backend.
 public struct StoredWebPresentation: Equatable, Sendable {
     public var presentation: WebPresentation
@@ -70,12 +73,12 @@ public struct StoredWebPresentation: Equatable, Sendable {
 }
 
 public extension Notification.Name {
-    /// A presentation was published or unpublished from this app (by Claude Code or in a menu):
+    /// A presentation was made, changed or deleted from this app (by Claude Code or in a menu):
     /// the screens that show them read them again.
     static let webPresentationsChanged = Notification.Name("io.writeopia.webPresentationsChanged")
 }
 
-/// Why a presentation could not be published, in the words Claude Code reads.
+/// Why something could not be done with a presentation, in the words Claude Code reads.
 public struct WebPresentationError: LocalizedError, Equatable {
     public let message: String
 
