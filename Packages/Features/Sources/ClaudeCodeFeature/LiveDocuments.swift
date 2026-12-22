@@ -394,7 +394,7 @@ public final class LiveDocuments: LiveDocumentsWriting {
                     presentation = try await publisher.setPublished(id: presentation.id, published: true)
                 } catch {
                     return .failed(
-                        "The page was saved (presentation_id: \(presentation.id)) but is still private, publishing it failed: " +
+                        "The page was saved (presentation_id: \(presentation.id)) but making it public failed, so it may still be private: " +
                             error.localizedDescription
                     )
                 }
