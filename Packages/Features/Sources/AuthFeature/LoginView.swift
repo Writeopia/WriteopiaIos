@@ -17,6 +17,8 @@ final class LoginViewModel {
     private(set) var errorMessage: String?
     /// The first sign-in with Google or Apple, asking for a username and the Terms.
     var externalSignUp: ExternalSignUpViewModel?
+    /// The Terms of Service, opened from the notice under the sign-in buttons.
+    var legalDocument: LegalDocumentRoute?
     /// The nonce of the Sign in with Apple request on screen, checked by the backend after.
     private var appleNonce: AppleSignInNonce?
 
@@ -37,6 +39,10 @@ final class LoginViewModel {
 
     var canLogIn: Bool {
         FieldValidator.isValidEmail(email) && !password.isEmpty && !isBusy
+    }
+
+    func loadLegalDocument(_ type: String) async throws -> LegalDocument {
+        try await dependencies.authAPI.legalDocument(type)
     }
 
     func logIn() async {
@@ -294,6 +300,8 @@ struct LoginView: View {
                     }
                 }
 
+                legalNotice
+
                 HStack(spacing: WrTheme.Space.s50) {
                     Text("New to Writeopia?")
                         .foregroundStyle(WrTheme.Colors.textTertiary)
@@ -306,6 +314,33 @@ struct LoginView: View {
                 .wrTextStyle(.bodySmall)
                 .frame(maxWidth: .infinity)
                 .padding(.top, WrTheme.Space.s100)
+            }
+    }
+
+    /// "By continuing, you acknowledge… our Terms of Service and Privacy Policy." The links are
+    /// markdown in the translated string: the Terms open in a sheet, the Privacy Policy on
+    /// writeopia.io in the browser.
+    private var legalNotice: some View {
+        Text("By continuing, you acknowledge that you have read and agree to our [Terms of Service](writeopia://legal/terms) and [Privacy Policy](https://writeopia.io/privacy).")
+            .wrTextStyle(.bodySmall)
+            .foregroundStyle(WrTheme.Colors.textTertiary)
+            .tint(WrTheme.Colors.textLink)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.top, WrTheme.Space.s100)
+            .environment(\.openURL, OpenURLAction { url in
+                guard url.scheme == "writeopia", url.host == "legal",
+                      let route = LegalDocumentRoute(type: url.lastPathComponent) else {
+                    return .systemAction
+                }
+                viewModel.legalDocument = route
+                return .handled
+            })
+            .accessibilityIdentifier("login.legalNotice")
+            .sheet(item: $viewModel.legalDocument) { route in
+                LegalDocumentView(type: route.type) { type in
+                    try await viewModel.loadLegalDocument(type)
+                }
             }
     }
 

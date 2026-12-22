@@ -6572,6 +6572,71 @@
         }
       }
     },
+    "By continuing, you acknowledge that you have read and agree to our [Terms of Service](writeopia://legal/terms) and [Privacy Policy](https://writeopia.io/privacy)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indem du fortfährst, bestätigst du, dass du unsere [Nutzungsbedingungen](writeopia://legal/terms) und unsere [Datenschutzerklärung](https://writeopia.io/privacy) gelesen hast und ihnen zustimmst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al continuar, confirmas que has leído y aceptas nuestros [Términos del Servicio](writeopia://legal/terms) y nuestra [Política de Privacidad](https://writeopia.io/privacy)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En continuant, vous reconnaissez avoir lu et accepté nos [Conditions d'utilisation](writeopia://legal/terms) et notre [Politique de confidentialité](https://writeopia.io/privacy)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuando, confermi di aver letto e accettato i nostri [Termini di servizio](writeopia://legal/terms) e la nostra [Informativa sulla privacy](https://writeopia.io/privacy)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "続行すると、[利用規約](writeopia://legal/terms)と[プライバシーポリシー](https://writeopia.io/privacy)を読み、同意したものとみなされます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계속하면 [서비스 약관](writeopia://legal/terms) 및 [개인정보 처리방침](https://writeopia.io/privacy)을(를) 읽고 동의한 것으로 간주됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Door verder te gaan, bevestig je dat je onze [Servicevoorwaarden](writeopia://legal/terms) en ons [Privacybeleid](https://writeopia.io/privacy) hebt gelezen en ermee akkoord gaat."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao continuar, você confirma que leu e concorda com os nossos [Termos de Serviço](writeopia://legal/terms) e a nossa [Política de Privacidade](https://writeopia.io/privacy)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжая, вы подтверждаете, что прочитали и принимаете наши [Условия использования](writeopia://legal/terms) и [Политику конфиденциальности](https://writeopia.io/privacy)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续即表示您已阅读并同意我们的[服务条款](writeopia://legal/terms)和[隐私政策](https://writeopia.io/privacy)。"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "extractionState" : "stale",
       "localizations" : {
