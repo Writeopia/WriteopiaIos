@@ -9,6 +9,11 @@ public protocol WebPresentationSharing: AnyObject {
     func link(for presentation: WebPresentation) async throws -> String
     /// Makes the presentation public at its link, or private again.
     func setPublished(id: String, published: Bool) async throws -> WebPresentation
+    /// Who may open the presentation. The two changes answer it as it is afterwards.
+    func access(id: String) async throws -> ItemAccess
+    /// Shares it with the person of `email`, outside the workspace, who gets an invitation.
+    func share(id: String, email: String) async throws -> ItemAccess
+    func removeAccess(id: String, personId: String) async throws -> ItemAccess
 }
 
 public extension WebPresentationSharing {
@@ -20,6 +25,18 @@ public extension WebPresentationSharing {
 
     func setPublished(id: String, published: Bool) async throws -> WebPresentation {
         throw WebPresentationError("The presentation could not be changed.")
+    }
+
+    func access(id: String) async throws -> ItemAccess {
+        throw WebPresentationError("The presentation could not be shared. Please try again.")
+    }
+
+    func share(id: String, email: String) async throws -> ItemAccess {
+        throw WebPresentationError("The presentation could not be shared. Please try again.")
+    }
+
+    func removeAccess(id: String, personId: String) async throws -> ItemAccess {
+        throw WebPresentationError("The presentation could not be shared. Please try again.")
     }
 }
 
@@ -511,6 +528,39 @@ public final class WebPresentationsAPI: WebPresentationPublishing, WebPresentati
         }
         NotificationCenter.default.post(name: .webPresentationsChanged, object: nil)
         return presentation
+    }
+
+    private struct ShareBody: Encodable {
+        var email: String
+    }
+
+    public func access(id: String) async throws -> ItemAccess {
+        try await sharing { try await client.get("\(base)/web-presentation/\(id)/access") }
+    }
+
+    public func share(id: String, email: String) async throws -> ItemAccess {
+        try await sharing {
+            try await client.send(.post, "\(base)/web-presentation/\(id)/access", body: ShareBody(email: email))
+        }
+    }
+
+    public func removeAccess(id: String, personId: String) async throws -> ItemAccess {
+        try await sharing {
+            try await client.send(
+                .delete, "\(base)/web-presentation/\(id)/access/\(personId)", body: Optional<EmptyBody>.none
+            )
+        }
+    }
+
+    private func sharing(_ call: () async throws -> ItemAccess) async throws -> ItemAccess {
+        do {
+            return try await call()
+        } catch APIError.quotaExceeded {
+            // The backend's daily limit of invitations (429), whose body APIClient drops.
+            throw WebPresentationError("You sent too many invitations today. Try again tomorrow.")
+        } catch let error as APIError {
+            throw Self.translateEditing(error)
+        }
     }
 
     private struct LinkResponse: Decodable {

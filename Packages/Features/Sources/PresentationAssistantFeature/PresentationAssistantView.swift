@@ -134,7 +134,7 @@ public struct PresentationAssistantView: View {
                 if failedToOpen {
                     Text("The presentation could not be opened. Please try again.")
                 } else if !presentation.isPublished {
-                    Text("Only the members of the workspace can open it, until you publish it from the documents menu.")
+                    Text("Only the members of the workspace can open it, until you share it from the documents menu.")
                 }
             }
             .wrTextStyle(.bodyMedium)

@@ -5,14 +5,13 @@ import WrNetwork
 import WrPresentations
 
 /// The presentation button of the editor: the cloud AI writes a slide deck of the document as a
-/// web page and the backend keeps it, private until the person publishes it. The presentation then lives in the documents menu, as a
+/// web page and the backend keeps it, private until the person shares it. The presentation then lives in the documents menu, as a
 /// card in the folder of the document; this only shows the one just made.
 @Observable
 public final class PresentationsViewModel {
     /// The page made last from here, opened in the browser and shown in the sheet with its link.
     public private(set) var created: WebPresentation?
     public private(set) var isGenerating = false
-    public private(set) var isPublishing = false
     /// What the backend is doing while it makes the presentation ("Writing the page…"); nil when
     /// nothing is being made.
     public private(set) var stage: String?
@@ -101,18 +100,9 @@ public final class PresentationsViewModel {
         }
     }
 
-    /// Makes the presentation just made public, so anyone with its link opens it.
-    public func publishCreated() async {
-        guard let presentation = created, !isPublishing else { return }
-        isPublishing = true
-        defer { isPublishing = false }
-        do {
-            let published = try await generator.setPublished(id: presentation.id, published: true)
-            // Unless another one was made meanwhile.
-            if created?.id == published.id { created = published }
-        } catch {
-            self.error = (error as? WebPresentationError)?.message ?? error.userMessage
-        }
+    /// Who may open the presentation just made, for its share sheet.
+    func sharing(_ presentation: WebPresentation) -> ShareViewModel {
+        ShareViewModel(presentation: presentation, api: generator)
     }
 
     /// Stops the presentation: the backend stops making it too. A page it was already saving
