@@ -568,12 +568,16 @@ public final class WebPresentationsAPI: WebPresentationPublishing, WebPresentati
     }
 
     public func link(for presentation: WebPresentation) async throws -> String {
-        if presentation.isPublished { return presentation.url }
         do {
+            // Asked even with a public link kept here, which another member may have unpublished.
             let response: LinkResponse = try await client.get("\(base)/web-presentation/\(presentation.id)/link")
             return response.url
-        } catch let error as APIError {
-            throw Self.translateEditing(error)
+        } catch APIError.notFound {
+            throw Self.translateEditing(.notFound)
+        } catch {
+            // The kept link is only used when the backend doesn't answer.
+            if presentation.isPublished, !(error is CancellationError), !Task.isCancelled { return presentation.url }
+            throw (error as? APIError).map(Self.translateEditing) ?? error
         }
     }
 
