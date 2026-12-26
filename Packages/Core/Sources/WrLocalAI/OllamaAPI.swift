@@ -1,4 +1,5 @@
 import Foundation
+import WrAI
 import WrNetwork
 
 /// A model installed in Ollama (or llmman, which serves the same API).
@@ -134,6 +135,52 @@ public final class OllamaAPI {
             }
             return chunk.done == true
         }
+    }
+
+    // MARK: - Structured answers
+
+    /// Enough for a presentation's source and one answer. Set because Ollama silently drops the
+    /// start of a prompt that doesn't fit.
+    static let structuredContext = 8192
+
+    private struct ChatResponse: Decodable {
+        struct Message: Decodable { let content: String }
+        let message: Message
+        let doneReason: String?
+
+        private enum CodingKeys: String, CodingKey {
+            case message
+            case doneReason = "done_reason"
+        }
+    }
+
+    /// One JSON answer of the shape of `request.schema`. Thinking is off: it would take longer than the answer.
+    public func chat(model: String, request structured: StructuredRequest) async throws -> Data {
+        let text = JSONSchema.quoted
+        var request = request(.post, "api/chat")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // By hand, to keep the order of the schema's properties.
+        request.httpBody = Data("""
+        {"model":\(text(model)),"stream":false,"think":false,"keep_alive":"10m",\
+        "options":{"num_ctx":\(Self.structuredContext),"num_predict":\(structured.maxTokens),"temperature":0.4},\
+        "messages":[{"role":"system","content":\(text(structured.system))},{"role":"user","content":\(text(structured.prompt))}],\
+        "format":\(structured.schema.json)}
+        """.utf8)
+        let answer = try decoder.decode(ChatResponse.self, from: try await data(for: request))
+        if answer.doneReason == "length" { throw StructuredAnswerError("The answer was too long.") }
+        return Data(answer.message.content.utf8)
+    }
+
+    private struct LoadBody: Encodable {
+        struct Options: Encodable { let num_ctx: Int }
+        let model: String
+        let keep_alive = "10m"
+        let options = Options(num_ctx: OllamaAPI.structuredContext)
+    }
+
+    /// Loads `model` without asking it anything.
+    public func load(model: String) async throws {
+        _ = try await data(for: request(.post, "api/generate", body: LoadBody(model: model)))
     }
 
     // MARK: - Requests

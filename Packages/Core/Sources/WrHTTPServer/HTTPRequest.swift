@@ -1,25 +1,32 @@
 import Foundation
 
-/// An HTTP/1.1 request read off a socket, enough for the MCP server: the method, the path, the
+/// An HTTP/1.1 request read off a socket, enough for the servers of the app: the method, the path, the
 /// headers (names in lowercase) and the body, which `Content-Length` says the size of.
-struct HTTPRequest: Equatable {
-    let method: String
-    let path: String
-    let headers: [String: String]
-    let body: Data
+public struct HTTPRequest: Equatable {
+    public let method: String
+    public let path: String
+    public let headers: [String: String]
+    public let body: Data
+
+    public init(method: String, path: String, headers: [String: String], body: Data = Data()) {
+        self.method = method
+        self.path = path
+        self.headers = headers
+        self.body = body
+    }
 
     /// Requests larger than this are refused. A presentation is sent whole (up to 3 MB of page,
     /// escaped in the JSON), like the 8 MB of the Compose server.
     static let maxSize = 8 * 1024 * 1024
 
-    enum Parse: Equatable {
+    public enum Parse: Equatable {
         /// More bytes are needed.
         case incomplete
         case request(HTTPRequest)
         case invalid
     }
 
-    static func parse(_ data: Data) -> Parse {
+    public static func parse(_ data: Data) -> Parse {
         let separator = Data("\r\n\r\n".utf8)
         guard let headEnd = data.range(of: separator) else {
             return data.count > maxSize ? .invalid : .incomplete
@@ -55,7 +62,7 @@ struct HTTPRequest: Equatable {
 }
 
 /// The bytes of an HTTP/1.1 answer that closes the connection.
-func httpResponse(status: Int, body: Data? = nil) -> Data {
+public func httpResponse(status: Int, body: Data? = nil, contentType: String = "application/json", headers: [String: String] = [:]) -> Data {
     let reason = switch status {
     case 200: "OK"
     case 202: "Accepted"
@@ -68,7 +75,8 @@ func httpResponse(status: Int, body: Data? = nil) -> Data {
     default: "Error"
     }
     var head = "HTTP/1.1 \(status) \(reason)\r\nConnection: close\r\nContent-Length: \(body?.count ?? 0)\r\n"
-    if body != nil { head += "Content-Type: application/json\r\n" }
+    if body != nil { head += "Content-Type: \(contentType)\r\n" }
+    for (name, value) in headers.sorted(by: { $0.key < $1.key }) { head += "\(name): \(value)\r\n" }
     head += "\r\n"
     return Data(head.utf8) + (body ?? Data())
 }

@@ -23,6 +23,8 @@ let package = Package(
         .library(name: "WrLocalAI", targets: ["WrLocalAI"]),
         .library(name: "WrGenAI", targets: ["WrGenAI"]),
         .library(name: "WrPresentations", targets: ["WrPresentations"]),
+        .library(name: "WrLocalPresentations", targets: ["WrLocalPresentations"]),
+        .library(name: "WrHTTPServer", targets: ["WrHTTPServer"]),
         .library(name: "WrInterview", targets: ["WrInterview"]),
         .library(name: "WrDocuments", targets: ["WrDocuments"]),
         .library(name: "WrSession", targets: ["WrSession"]),
@@ -86,6 +88,21 @@ let package = Package(
         .target(name: "WrInterview", swiftSettings: mainActorByDefault),
         .testTarget(name: "WrInterviewTests", dependencies: ["WrInterview"], swiftSettings: mainActorByDefault),
         .target(name: "WrPresentations", dependencies: ["WrModels", "WrNetwork", "WrPersistenceCore"], swiftSettings: mainActorByDefault),
+        // Reading requests and writing answers for the small servers of the Mac app.
+        .target(name: "WrHTTPServer", swiftSettings: mainActorByDefault),
+        // Presentations made by a model on this Mac and shown in the browser. Resources/Slides is
+        // a build of the WriteopiaSlides repository: see scripts/update-slides.sh.
+        .target(
+            name: "WrLocalPresentations",
+            dependencies: ["WrAI", "WrHTTPServer"],
+            resources: [.copy("Resources/Slides")],
+            swiftSettings: mainActorByDefault
+        ),
+        .testTarget(
+            name: "WrLocalPresentationsTests",
+            dependencies: ["WrLocalPresentations", "WrAI", "WrLocalAI", "WrHTTPServer"],
+            swiftSettings: mainActorByDefault
+        ),
         // What every AI answers to (`AiStreaming`), the commands and providers, and the AI tasks
         // running in the background, like `core/ai` of the Compose app. The clients implement it
         // elsewhere: the cloud in WrGenAI, Apple Intelligence and Ollama in WrLocalAI.
@@ -108,7 +125,7 @@ let package = Package(
             name: "WrSession",
             dependencies: [
                 "WrModels", "WrNetwork", "WrStorage", "WrPersistenceCore", "WrPersistence",
-                "WrAuthCore", "WrBilling", "WrDocuments", "WrAI", "WrGenAI", "WrLocalAI",
+                "WrAuthCore", "WrBilling", "WrDocuments", "WrAI", "WrGenAI", "WrLocalAI", "WrLocalPresentations",
             ],
             swiftSettings: mainActorByDefault
         ),

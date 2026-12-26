@@ -145,3 +145,30 @@ private final class FakeLines: LineStreamingTransport {
         #expect(LocalAiAutoConfig.fallback.defaultTier?.type == .medium)
     }
 }
+
+@Suite struct OllamaStructuredTests {
+    private let request = StructuredRequest(
+        system: "Be \"short\"", prompt: "Line\nbreak",
+        schema: .object([.init("zeta", .string), .init("alpha", .array(of: .choice(["a"]), count: 1...2))]), maxTokens: 50
+    )
+
+    private func api(_ body: String) -> (OllamaStructured, FakeTransport) {
+        let transport = FakeTransport([(200, body)])
+        return (OllamaStructured(api: OllamaAPI(baseURL: OllamaAPI.defaultURL, transport: transport), model: "m"), transport)
+    }
+
+    @Test func asksWithTheSchemaInOrder() async throws {
+        let (ai, transport) = api(#"{"message":{"content":"{}"},"done_reason":"stop"}"#)
+        #expect(try await ai.generate(request) == Data("{}".utf8))
+        let body = try #require(transport.requests[0].httpBody)
+        let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+        #expect(json["think"] as? Bool == false)
+        #expect((json["messages"] as? [[String: String]])?.map { $0["content"] } == ["Be \"short\"", "Line\nbreak"])
+        #expect(String(decoding: body, as: UTF8.self).contains(#""required":["zeta","alpha"]"#))
+    }
+
+    @Test func aCutAnswerIsWorthAskingAgain() async {
+        let (ai, _) = api(#"{"message":{"content":"{"},"done_reason":"length"}"#)
+        await #expect(throws: StructuredAnswerError.self) { try await ai.generate(request) }
+    }
+}

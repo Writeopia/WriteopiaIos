@@ -128,6 +128,8 @@ struct AppContainer {
             presentationEditor: webPresentations as? WebPresentationEditing,
             aiTasks: session.aiTasks,
             presentationAssistant: presentationAssistant,
+            localPresentations: session.localPresentations,
+            localPresentationsAi: session.localPresentationsAi,
             documentScreen: { destination, rootTitle in documentScreen(destination, rootTitle: rootTitle) },
             graphScreen: { router in graphScreen(router: router) }
         )

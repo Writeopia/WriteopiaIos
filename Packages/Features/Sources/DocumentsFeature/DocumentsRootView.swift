@@ -1,6 +1,7 @@
 import PresentationAssistantFeature
 import SwiftUI
 import WrAI
+import WrLocalPresentations
 import WrModels
 import WrNavigation
 import WrPersistenceCore
@@ -24,6 +25,9 @@ public struct DocumentsDependencies<DocumentScreen: View, GraphScreen: View> {
     public let aiTasks: AiTasks
     /// The "+ → Presentation" assistant; nil outside an online workspace.
     public let presentationAssistant: PresentationAssistantDependencies?
+    /// The presentations made on this Mac, and the model that makes them (nil until one is set up).
+    public let localPresentations: LocalPresentations?
+    public let localPresentationsAi: (any StructuredGenerating)?
     /// The editor of a document; `rootTitle` names the root folder in it.
     public let documentScreen: (_ destination: DocumentDestination, _ rootTitle: String) -> DocumentScreen
     /// The graph of the workspace, opening what is picked in the router.
@@ -40,6 +44,8 @@ public struct DocumentsDependencies<DocumentScreen: View, GraphScreen: View> {
         presentationEditor: WebPresentationEditing?,
         aiTasks: AiTasks,
         presentationAssistant: PresentationAssistantDependencies? = nil,
+        localPresentations: LocalPresentations? = nil,
+        localPresentationsAi: (any StructuredGenerating)? = nil,
         documentScreen: @escaping (_ destination: DocumentDestination, _ rootTitle: String) -> DocumentScreen,
         graphScreen: @escaping (DocumentsRouter) -> GraphScreen
     ) {
@@ -53,6 +59,8 @@ public struct DocumentsDependencies<DocumentScreen: View, GraphScreen: View> {
         self.presentationEditor = presentationEditor
         self.aiTasks = aiTasks
         self.presentationAssistant = presentationAssistant
+        self.localPresentations = localPresentations
+        self.localPresentationsAi = localPresentationsAi
         self.documentScreen = documentScreen
         self.graphScreen = graphScreen
     }
@@ -139,7 +147,9 @@ private struct DocumentsNavigation<DocumentScreen: View, GraphScreen: View>: Vie
             presentations: dependencies.presentationCards,
             presentationEditor: dependencies.presentationEditor,
             aiTasks: dependencies.aiTasks,
-            presentationAssistant: dependencies.presentationAssistant
+            presentationAssistant: dependencies.presentationAssistant,
+            localPresentations: dependencies.localPresentations,
+            localPresentationsAi: dependencies.localPresentationsAi
         )
         // Shown again when the person comes back to it: the last one shown is the one open.
         .onAppear { router.folderShown(id, isFolder: isFolder) }

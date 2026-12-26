@@ -288,6 +288,7 @@ let package = Package(
                 .product(name: "WrPersistenceCore", package: "Core"),
                 .product(name: "WrStorage", package: "Core"),
                 .product(name: "WrAI", package: "Core"),
+                .product(name: "WrLocalPresentations", package: "Core"),
                 .product(name: "WrPresentations", package: "Core"),
                 .product(name: "WrDocuments", package: "Core"),
                 .product(name: "WrNavigation", package: "Core"),
@@ -316,6 +317,7 @@ let package = Package(
         .target(
             name: "ClaudeCodeFeature",
             dependencies: [
+                .product(name: "WrHTTPServer", package: "Core"),
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrPersistenceCore", package: "Core"),
                 .product(name: "WrPresentations", package: "Core"),
@@ -359,6 +361,7 @@ let package = Package(
         .testTarget(
             name: "ClaudeCodeFeatureTests",
             dependencies: ["ClaudeCodeFeature"] + coreProducts + [
+                .product(name: "WrHTTPServer", package: "Core"),
                 .product(name: "Writeopia", package: "Editor"),
                 .product(name: "WriteopiaUI", package: "Editor"),
             ],

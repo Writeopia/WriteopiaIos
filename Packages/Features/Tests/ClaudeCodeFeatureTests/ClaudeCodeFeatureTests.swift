@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import WrHTTPServer
 @testable import ClaudeCodeFeature
 
 private final class FakeDocuments: LiveDocumentsWriting {

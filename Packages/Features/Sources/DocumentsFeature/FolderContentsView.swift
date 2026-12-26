@@ -4,6 +4,7 @@ import PresentationsFeature
 import SwiftUI
 import WrAI
 import WrDesign
+import WrLocalPresentations
 import WrModels
 import WrNavigation
 import WrPersistenceCore
@@ -24,6 +25,10 @@ struct FolderContentsView: View {
     private let aiTasks: AiTasks
     /// The "+ → Presentation" assistant; nil outside an online workspace.
     private let presentationAssistant: PresentationAssistantDependencies?
+    /// "+ → Presentation on this Mac"; nil where there is no local AI (iOS).
+    private let localPresentations: LocalPresentations?
+    private let localPresentationsAi: (any StructuredGenerating)?
+    @State private var showsLocalPresentations = false
     /// The presentation assistant open over the folder.
     @State private var openAssistant: PresentationAssistantViewModel?
     @Environment(\.openURL) private var openURL
@@ -75,10 +80,14 @@ struct FolderContentsView: View {
         presentations: WebPresentationsRepository? = nil,
         presentationEditor: WebPresentationEditing? = nil,
         aiTasks: AiTasks = AiTasks(),
-        presentationAssistant: PresentationAssistantDependencies? = nil
+        presentationAssistant: PresentationAssistantDependencies? = nil,
+        localPresentations: LocalPresentations? = nil,
+        localPresentationsAi: (any StructuredGenerating)? = nil
     ) {
         self.presentationEditor = presentationEditor
         self.presentationAssistant = presentationAssistant
+        self.localPresentations = localPresentations
+        self.localPresentationsAi = localPresentationsAi
         self.aiTasks = aiTasks
         _viewModel = State(
             initialValue: FolderContentsViewModel(
@@ -212,6 +221,7 @@ struct FolderContentsView: View {
             .wrSheetSize(width: 440, height: 520)
         }
         .modifier(PresentationAssistantHost(viewModel: $openAssistant))
+        .modifier(LocalPresentationsHost(isPresented: $showsLocalPresentations, library: localPresentations, ai: localPresentationsAi))
         .sheet(isPresented: $showsNewFolder) {
             FolderEditSheet(folder: nil) { title, icon in
                 Task { await viewModel.createFolder(title: title, icon: icon) }
@@ -287,6 +297,14 @@ struct FolderContentsView: View {
                             Label("Presentation", systemImage: "rectangle.on.rectangle.angled")
                         }
                         .accessibilityIdentifier("documents.add.presentation")
+                    }
+                    if localPresentations != nil {
+                        Button {
+                            showsLocalPresentations = true
+                        } label: {
+                            Label("Presentation on this Mac", systemImage: "desktopcomputer")
+                        }
+                        .accessibilityIdentifier("documents.add.localPresentation")
                     }
                 } label: {
                     Label("Add", systemImage: "plus")
@@ -740,6 +758,26 @@ private struct PresentationAssistantHost: ViewModifier {
             PresentationAssistantView(viewModel: assistant) { viewModel = nil }
                 .wrSheetSize(width: 640, height: 680)
         }
+        #endif
+    }
+}
+
+/// The sheet of the presentations made on this Mac.
+private struct LocalPresentationsHost: ViewModifier {
+    @Binding var isPresented: Bool
+    let library: LocalPresentations?
+    let ai: (any StructuredGenerating)?
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.sheet(isPresented: $isPresented) {
+            if let library {
+                LocalPresentationsSheet(library: library, ai: ai)
+                    .wrSheetSize(width: 520, height: 560)
+            }
+        }
+        #else
+        content
         #endif
     }
 }
