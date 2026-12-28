@@ -3,6 +3,7 @@ import Foundation
 import Testing
 import WrAI
 import WrHTTPServer
+import WrInterview
 import WrLocalAI
 @testable import WrLocalPresentations
 
@@ -23,14 +24,15 @@ private final class FakeModel: StructuredGenerating {
 }
 
 private let outline = """
-{"language":"pt","title":"Horta","theme":"mono","s1":{"layout":"cover","title":"Uma horta"},\
-"s2":{"layout":"timeline","title":"O plano"},"s3":{"layout":"timeline","title":"As pessoas"},\
-"s4":{"layout":"closing","title":"Vamos"}}
+{"language":"pt","title":"Horta","theme":"mono","cover":{"layout":"cover","title":"Uma horta"},\
+"slides":[{"layout":"timeline","title":"O plano"},{"layout":"timeline","title":"As pessoas"}],\
+"closing":{"layout":"closing","title":"Vamos"}}
 """
+private let noCount = #"{"slides":"none"}"#
 private let steps = """
 {"step":[{"label":"Um","text":"Cavar"},{"label":"Dois","text":"Semear"},{"label":"Três","text":"Regar"}]}
 """
-private let request = PresentationRequest(source: "Uma horta na escola", slideCount: 4)
+private let request = PresentationRequest(source: "Uma horta na escola")
 private let catalog = try! SlidesFramework.bundled.catalog()
 
 private func texts(_ slide: Slide) -> [String: String] {
@@ -58,20 +60,27 @@ private func texts(_ slide: Slide) -> [String: String] {
 
 @Suite struct GeneratorTests {
     @Test func theSchemaFixesTheFirstAndLastSlides() async throws {
-        let model = FakeModel([.success(outline)])
+        let model = FakeModel([.success(noCount), .success(outline)])
         let deck = try await PresentationGenerator(ai: model, catalog: catalog).outline(request, id: "d")
 
-        let schema = model.requests[0].schema.json
-        #expect(schema.contains(#""s1":{"type":"object","properties":{"layout":{"type":"string","enum":["cover"]}"#))
-        #expect(schema.contains(#""s4":{"type":"object","properties":{"layout":{"type":"string","enum":["closing"]}"#))
+        let schema = model.requests[1].schema.json
+        #expect(schema.contains(#""cover":{"type":"object","properties":{"layout":{"type":"string","enum":["cover"]}"#))
+        #expect(schema.contains(#""closing":{"type":"object","properties":{"layout":{"type":"string","enum":["closing"]}"#))
         #expect(deck.language == "pt")
         #expect(deck.theme.id == "mono")
         #expect(deck.slides.map(\.layout) == ["cover", "timeline", "bullets", "closing"], "the same layout twice in a row is changed")
         #expect(deck.slides.allSatisfy { $0.status == .pending })
     }
 
+    @Test func aNumberOfSlidesAskedForIsInTheSchema() async throws {
+        let model = FakeModel([.success(#"{"slides":"4"}"#), .success(outline)])
+        let deck = try await PresentationGenerator(ai: model, catalog: catalog).outline(request, id: "d")
+        #expect(deck.slides.count == 4)
+        #expect(model.requests[1].schema.json.contains(#""slides":{"type":"array","minItems":2,"maxItems":2"#))
+    }
+
     @Test func aChosenThemeIsKept() async throws {
-        let model = FakeModel([.success(outline)])
+        let model = FakeModel([.success(noCount), .success(outline)])
         var request = request
         request.theme = "aurora"
         let deck = try await PresentationGenerator(ai: model, catalog: catalog).outline(request, id: "d")
@@ -123,8 +132,71 @@ private func texts(_ slide: Slide) -> [String: String] {
     }
 
     @Test func theSourceSizeIsLimited() {
-        #expect(!PresentationRequest(source: String(repeating: "字", count: 6000), slideCount: 5).isValid)
-        #expect(PresentationRequest(source: String(repeating: "a", count: 6000), slideCount: 5).isValid)
+        #expect(!PresentationRequest(source: String(repeating: "字", count: 6000)).isValid)
+        #expect(PresentationRequest(source: String(repeating: "a", count: 6000)).isValid)
+    }
+}
+
+@Suite struct InterviewTests {
+    private func turn(next: String, question: String = "Para quem é?", options: String = #""Pais","Alunos""#) -> Result<String, Error> {
+        .success(#"{"audienceKnown":"no","next":"\#(next)","question":"\#(question)","options":[\#(options)]}"#)
+    }
+
+    private func start(_ model: FakeModel) async -> InterviewFlow<PresentationRequest> {
+        let flow = LocalPresentationInterview(ai: model).flow(for: request)
+        await flow.resume(InterviewProgress(answers: [InterviewAnswer(question: "?", answer: request.source)]))
+        return flow
+    }
+
+    @Test func asksThenGivesTheRequestWithTheAnswers() async {
+        let model = FakeModel([turn(next: "ask"), turn(next: "create", question: "")])
+        let flow = await start(model)
+        #expect(flow.step == .asking(InterviewQuestion(text: "Para quem é?", options: ["Pais", "Alunos"]), number: 2))
+        await flow.answer("Pais")
+        var expected = request
+        expected.answers = [InterviewAnswer(question: "Para quem é?", answer: "Pais")]
+        #expect(flow.step == .concluded(expected))
+        #expect(model.requests[1].prompt.contains("Para quem é?\n→ Pais"))
+        #expect(expected.context.contains("→ Pais"), "the slides are written with the answers")
+    }
+
+    @Test func stopsAfterTheLastQuestionWithoutAskingTheModel() async {
+        let model = FakeModel((1...5).map { turn(next: "ask", question: "Pergunta \($0)?") })
+        let flow = await start(model)
+        for _ in 1...3 { await flow.answer("sim") }
+        guard case .concluded = flow.step else { return #expect(Bool(false), "\(flow.step)") }
+        #expect(model.requests.count == 3)
+    }
+
+    @Test func theSameQuestionIsNotAskedTwice() async {
+        let flow = await start(FakeModel([turn(next: "ask"), turn(next: "ask")]))
+        await flow.answer("Pais")
+        guard case .concluded = flow.step else { return #expect(Bool(false), "\(flow.step)") }
+    }
+
+    @Test func unreadableAnswersDontStopThePerson() async {
+        let flow = await start(FakeModel([.success("{"), .success("{")]))
+        #expect(flow.step == .concluded(request))
+    }
+
+    @Test func saysWhenTheModelIsAway() async {
+        let flow = await start(FakeModel([]))
+        guard case .failed(let message) = flow.step else { return #expect(Bool(false), "\(flow.step)") }
+        #expect(message?.contains("Ollama") == true)
+    }
+
+    @Test func theLanguageComesFromTheTextOrFromTheMac() {
+        let language = { PresentationRequest.language(of: $0, preferred: ["pt-BR", "en-US"]) }
+        #expect(language("Why small coffee shops should start a loyalty program") == "en")
+        #expect(language("Uma apresentação sobre a horta da escola, para os pais") == "pt")
+        #expect(language("コーヒーショップの会員プログラムについて") == "ja")
+        #expect(language("OKR 2027") == "pt")
+        #expect(PresentationRequest(source: "Why small coffee shops should start a loyalty program").context.contains("Write in English"))
+    }
+
+    @Test func readsTheRequestsSavedBefore() throws {
+        let saved = Data(#"{"source":"Horta","slideCount":8}"#.utf8)
+        #expect(try JSONDecoder().decode(PresentationRequest.self, from: saved) == PresentationRequest(source: "Horta"))
     }
 }
 
@@ -133,14 +205,34 @@ private func texts(_ slide: Slide) -> [String: String] {
 
     private func finish(_ tasks: AiTasks) async { await tasks.waitUntilDone(prefix: LocalPresentations.taskPrefix) }
 
+    @Test(.timeLimit(.minutes(1))) func knowsWhenABrowserShowsIt() async throws {
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let tasks = AiTasks()
+        let library = LocalPresentations(folder: folder, aiTasks: tasks)
+        let model = FakeModel([
+            .success(noCount), .success(outline), .success(#"{"subtitle":"Já"}"#), .success(steps),
+            .success(#"{"point":["a","b","c"]}"#), .success(#"{"text":"Já"}"#),
+        ])
+        var address: URL?
+        let id = try library.create(request, ai: model) { address = $0 }
+        await finish(tasks)
+        #expect(library.failures[id] == nil)
+        let url = try #require(address)
+        #expect(library.shown.isEmpty, "opening the address is not enough")
+        let (bytes, _) = try await URLSession.shared.bytes(from: url.appending(path: "events"))
+        for try await line in bytes.lines where line.hasPrefix("data: ") { break }
+        #expect(library.shown == [id])
+    }
+
     @Test(.timeLimit(.minutes(1))) func goesOnWhereItStopped() async throws {
         defer { try? FileManager.default.removeItem(at: folder) }
         let tasks = AiTasks()
         let library = LocalPresentations(folder: folder, aiTasks: tasks)
         // The model goes away after the first slide.
-        let id = try library.create(request, ai: FakeModel([.success(outline), .success(#"{"subtitle":"Já"}"#)])) { _ in }
+        let id = try library.create(request, ai: FakeModel([.success(noCount), .success(outline), .success(#"{"subtitle":"Já"}"#)])) { _ in }
         await finish(tasks)
         #expect(tasks.tasks.last?.status == .failed)
+        #expect(library.failures[id]?.contains("Ollama") == true)
 
         // As after opening the app again.
         let later = LocalPresentations(folder: folder, aiTasks: tasks)
@@ -218,6 +310,23 @@ private func texts(_ slide: Slide) -> [String: String] {
 }
 #endif
 
+/// Prints how long each call takes and what it answered.
+private final class TimedModel: StructuredGenerating {
+    let ai: OllamaStructured
+
+    init(_ ai: OllamaStructured) { self.ai = ai }
+
+    func generate(_ request: StructuredRequest) async throws -> Data {
+        let start = ContinuousClock.now
+        let answer = try await ai.generate(request)
+        let refused = request.prompt.components(separatedBy: "was refused: ").dropFirst().last.map { " AGAIN: \($0)" } ?? ""
+        print("LIVE   call \(ContinuousClock.now - start), \(answer.count) bytes\(refused)")
+        return answer
+    }
+
+    func prewarm() async { await ai.prewarm() }
+}
+
 /// With a real model: LIVE_OLLAMA_MODEL=gemma4:e4b swift test --filter LiveTests
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["LIVE_OLLAMA_MODEL"] != nil)) struct LiveTests {
     @Test func makesAPresentation() async throws {
@@ -225,8 +334,7 @@ private func texts(_ slide: Slide) -> [String: String] {
         let ai = OllamaStructured(api: OllamaAPI(baseURL: OllamaAPI.defaultURL), model: environment["LIVE_OLLAMA_MODEL"] ?? "")
         let folder = URL(filePath: environment["LIVE_FOLDER"] ?? NSTemporaryDirectory() + "live-presentations")
         let request = PresentationRequest(
-            source: environment["LIVE_SOURCE"] ?? "Why small coffee shops should start a loyalty program. For owners.",
-            slideCount: 8
+            source: environment["LIVE_SOURCE"] ?? "Why small coffee shops should start a loyalty program. For owners."
         )
         let tasks = AiTasks()
         let library = LocalPresentations(folder: folder, aiTasks: tasks)
@@ -243,5 +351,26 @@ private func texts(_ slide: Slide) -> [String: String] {
         print("LIVE deck \(folder.path)/\(id)/deck.json")
         #expect(library[id]?.isFinished == true)
         try library.export(id).write(to: folder.appending(path: "\(id).html"))
+    }
+
+    @Test func asksAndDecidesTheLength() async throws {
+        let ai = TimedModel(OllamaStructured(api: OllamaAPI(baseURL: OllamaAPI.defaultURL), model: ProcessInfo.processInfo.environment["LIVE_OLLAMA_MODEL"] ?? ""))
+        let sources = [
+            "Coffee loyalty program",
+            "Apresentação de 5 slides sobre a horta da escola, para os pais, para conseguir voluntários: precisamos de 20 metros quadrados, 3 voluntários e começar em março.",
+            "Ten slides about sleep for tired students, so they go to bed earlier. Cover phones, caffeine and naps.",
+            "Board review to get approval to hire 5 engineers. Revenue grew 12 percent, churn fell from 4 to 3 percent, the app is 7 weeks late.",
+        ]
+        for source in sources {
+            var request = PresentationRequest(source: source)
+            let start = ContinuousClock.now
+            let turn = try await LocalPresentationInterview(ai: ai).next(request)
+            print("LIVE \(ContinuousClock.now - start) \(source.prefix(30)) -> \(turn)".prefix(420))
+            if case .question(let question) = turn {
+                request.answers = [InterviewAnswer(question: question.text, answer: question.options.first ?? "New customers")]
+            }
+            let deck = try await PresentationGenerator(ai: ai, catalog: catalog).outline(request, id: "d")
+            print("LIVE   \(deck.slides.count) slides: \(deck.slides.map(\.title))")
+        }
     }
 }

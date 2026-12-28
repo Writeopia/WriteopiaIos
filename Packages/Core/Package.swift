@@ -94,13 +94,13 @@ let package = Package(
         // a build of the WriteopiaSlides repository: see scripts/update-slides.sh.
         .target(
             name: "WrLocalPresentations",
-            dependencies: ["WrAI", "WrHTTPServer"],
+            dependencies: ["WrAI", "WrHTTPServer", "WrInterview"],
             resources: [.copy("Resources/Slides")],
             swiftSettings: mainActorByDefault
         ),
         .testTarget(
             name: "WrLocalPresentationsTests",
-            dependencies: ["WrLocalPresentations", "WrAI", "WrLocalAI", "WrHTTPServer"],
+            dependencies: ["WrLocalPresentations", "WrAI", "WrInterview", "WrLocalAI", "WrHTTPServer"],
             swiftSettings: mainActorByDefault
         ),
         // What every AI answers to (`AiStreaming`), the commands and providers, and the AI tasks

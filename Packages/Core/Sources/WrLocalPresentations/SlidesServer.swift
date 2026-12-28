@@ -12,6 +12,8 @@ final class SlidesServer {
 
     private let framework: SlidesFramework
     private let deck: (String) -> Deck?
+    /// Told when a page has loaded a deck and started to follow it.
+    var onShown: (String) -> Void = { _ in }
     let token: String
     /// The port it listens on, once started.
     private(set) var port: UInt16?
@@ -183,6 +185,7 @@ final class SlidesServer {
     private func watch(_ id: String, on connection: NWConnection) {
         let key = ObjectIdentifier(connection)
         watchers[id, default: [:]][key] = connection
+        onShown(id)
         connection.stateUpdateHandler = { [weak self] state in
             switch state {
             case .cancelled, .failed: Task { @MainActor in self?.watchers[id]?[key] = nil }

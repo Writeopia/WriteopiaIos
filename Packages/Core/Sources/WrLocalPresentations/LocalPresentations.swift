@@ -8,6 +8,10 @@ import WrAI
 public final class LocalPresentations {
     public private(set) var presentations: [LocalPresentation] = []
     public let themes: [SlideCatalog.Theme]
+    /// Why the last work on a presentation ended early.
+    public private(set) var failures: [String: String] = [:]
+    /// The presentations a browser has loaded since their last work began.
+    public private(set) var shown: Set<String> = []
 
     @ObservationIgnored private let files: PresentationFiles
     @ObservationIgnored private let framework: SlidesFramework
@@ -15,9 +19,11 @@ public final class LocalPresentations {
     @ObservationIgnored private let aiTasks: AiTasks
     /// The last AI task of each presentation.
     @ObservationIgnored private var tasks: [String: String] = [:]
-    @ObservationIgnored private lazy var server = SlidesServer(framework: framework) { [weak self] id in
-        self?.presentations.first { $0.id == id }?.deck
-    }
+    @ObservationIgnored private lazy var server = {
+        let server = SlidesServer(framework: framework) { [weak self] id in self?[id]?.deck }
+        server.onShown = { [weak self] id in self?.shown.insert(id) }
+        return server
+    }()
 
     public init(folder: URL, aiTasks: AiTasks, framework: SlidesFramework = .bundled) {
         files = PresentationFiles(folder: folder)
@@ -64,21 +70,35 @@ public final class LocalPresentations {
         // A new id each time: a task that just failed stays in the list for a while.
         let task = "\(Self.taskPrefix)\(id)-\(UUID().uuidString)"
         tasks[id] = task
+        failures[id] = nil
+        shown.remove(id)
         aiTasks.enqueue(id: task, description: String(localized: "Creating a presentation")) { [weak self] in
             guard let self else { return nil }
-            do {
-                return try await make(id, ai: ai, open: open) { self.aiTasks.updateDescription(task, $0) }
-            } catch is CancellationError {
-                return nil
-            } catch let error as URLError where error.code == .cancelled {
-                return nil
-            } catch is URLError {
-                return String(localized: "The local AI can't be reached. Is Ollama running?")
-            } catch let error as StructuredAnswerError {
-                return String(localized: "The local AI couldn't plan this presentation. Try again, or with another model.") + " " + error.reason
-            } catch {
-                return error.localizedDescription
-            }
+            let failure = await result(of: id, ai: ai, open: open) { self.aiTasks.updateDescription(task, $0) }
+            failures[id] = failure
+            return failure
+        }
+    }
+
+    /// Why it isn't complete, in words for the person; nil when it is, or was cancelled.
+    private func result(
+        of id: String,
+        ai: any StructuredGenerating,
+        open: (URL) -> Void,
+        progress: (String) -> Void
+    ) async -> String? {
+        do {
+            return try await make(id, ai: ai, open: open, progress: progress)
+        } catch is CancellationError {
+            return nil
+        } catch let error as URLError where error.code == .cancelled {
+            return nil
+        } catch is URLError {
+            return String(localized: "The local AI can't be reached. Is Ollama running?")
+        } catch let error as StructuredAnswerError {
+            return String(localized: "The local AI couldn't plan this presentation. Try again, or with another model.") + " " + error.reason
+        } catch {
+            return error.localizedDescription
         }
     }
 

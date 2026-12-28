@@ -283,6 +283,8 @@ let package = Package(
                 "EditorFeature",
                 "PresentationsFeature",
                 "PresentationAssistantFeature",
+                "AssistantUI",
+                .product(name: "WrInterview", package: "Core"),
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrNetwork", package: "Core"),
                 .product(name: "WrPersistenceCore", package: "Core"),

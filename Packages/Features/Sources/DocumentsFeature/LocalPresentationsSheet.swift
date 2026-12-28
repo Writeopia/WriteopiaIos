@@ -4,6 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import WrAI
 import WrDesign
+import WrInterview
 import WrLocalPresentations
 
 /// "+ → Presentation on this Mac": asks what to present, makes it with the local model, and lists
@@ -15,39 +16,50 @@ struct LocalPresentationsSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
-    @State private var request = PresentationRequest(source: "", slideCount: 8)
+    @State private var request = PresentationRequest(source: "")
+    /// The questions of the model, once the person said what the presentation is about.
+    @State private var questions: InterviewFlow<PresentationRequest>?
+    /// The presentation being made, until the browser shows it.
+    @State private var making: String?
     @State private var error: String?
     @State private var deleting: LocalPresentation?
 
     var body: some View {
         NavigationStack {
-            WrSheetList {
-                if ai == nil {
-                    Section {
-                        Label("Set up the local AI in Settings to create presentations on this Mac.", systemImage: "exclamationmark.triangle")
+            Group {
+                if let making {
+                    LocalPresentationWaiting(library: library, id: making) {
+                        if let ai { library.resume(making, ai: ai) { openURL($0) } }
                     }
+                } else if let questions {
+                    LocalPresentationQuestions(request: request, flow: questions, onCreate: create)
                 } else {
-                    form
-                }
-                if !library.presentations.isEmpty {
-                    Section("On this Mac") {
-                        ForEach(library.presentations) { row($0) }
-                    }
+                    start
                 }
             }
             .navigationTitle("Presentation on this Mac")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    // Closing while it is made leaves it going, in the AI tasks.
+                    if questions == nil || making != nil {
+                        Button("Close") { dismiss() }
+                    } else {
+                        Button("Back") { questions = nil }
+                    }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Create", action: create)
-                        .disabled(ai == nil || !request.isValid)
-                        .accessibilityIdentifier("localPresentation.create")
+                if questions == nil {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Continue", action: ask)
+                            .disabled(ai == nil || !request.isValid)
+                            .accessibilityIdentifier("localPresentation.continue")
+                    }
                 }
             }
         }
         .task { await ai?.prewarm() }
+        .onChange(of: library.shown) { _, shown in
+            if let making, shown.contains(making) { dismiss() }
+        }
         .alert("Something went wrong", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -61,6 +73,24 @@ struct LocalPresentationsSheet: View {
             Button("Delete", role: .destructive) { attempt { try library.delete(presentation.id) } }
         } message: { presentation in
             Text("\"\(presentation.title)\" will be deleted.")
+        }
+    }
+
+    /// What to present, and the presentations made before.
+    private var start: some View {
+        WrSheetList {
+            if ai == nil {
+                Section {
+                    Label("Set up the local AI in Settings to create presentations on this Mac.", systemImage: "exclamationmark.triangle")
+                }
+            } else {
+                form
+            }
+            if !library.presentations.isEmpty {
+                Section("On this Mac") {
+                    ForEach(library.presentations) { row($0) }
+                }
+            }
         }
     }
 
@@ -82,7 +112,6 @@ struct LocalPresentationsSheet: View {
             }
         }
         Section {
-            Stepper("Slides: \(request.slideCount)", value: $request.slideCount, in: PresentationRequest.slideCounts)
             Picker("Theme", selection: $request.theme) {
                 Text("Automatic").tag(String?.none)
                 ForEach(library.themes) { Text($0.id.capitalized).tag(String?.some($0.id)) }
@@ -127,12 +156,15 @@ struct LocalPresentationsSheet: View {
         }
     }
 
-    private func create() {
+    private func ask() {
+        guard let ai, request.isValid else { return }
+        questions = LocalPresentationInterview(ai: ai).flow(for: request)
+    }
+
+    private func create(_ request: PresentationRequest) {
         guard let ai, request.isValid else { return }
         attempt {
-            try library.create(request, ai: ai) { openURL($0) }
-            // The AI tasks show how it goes, and the browser opens with the outline.
-            dismiss()
+            making = try library.create(request, ai: ai) { openURL($0) }
         }
     }
 
