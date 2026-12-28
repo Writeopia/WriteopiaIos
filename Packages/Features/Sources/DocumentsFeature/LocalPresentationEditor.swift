@@ -140,7 +140,7 @@ private struct LocalSlideEditor: View {
         Group {
             ForEach(slide.fields, id: \.key) { field in
                 TextField(
-                    WebPresentationField(key: field.key, text: "").label,
+                    label(field.key),
                     text: Binding(get: { field.text }, set: { library.setText($0, key: field.key, slide: slide.id, of: id) }),
                     axis: .vertical
                 )
@@ -168,6 +168,31 @@ private struct LocalSlideEditor: View {
                 case .failure(let error): onError(error.localizedDescription)
                 }
             }
+    }
+
+    /// The name of a text: `title`, `point2`, `step1Label`.
+    private func label(_ key: String) -> String {
+        guard let match = key.wholeMatch(of: /([a-z]+)(\d+)([A-Z][a-z]+)?/), let number = Int(match.2) else {
+            return switch key {
+            case "title": String(localized: "Title")
+            case "subtitle": String(localized: "Subtitle")
+            case "text": String(localized: "Text")
+            case "number": String(localized: "Number")
+            case "quote": String(localized: "Quote")
+            case "author": String(localized: "Author")
+            default: WebPresentationField(key: key, text: "").label
+            }
+        }
+        return switch (match.1, match.3) {
+        case ("point", nil): String(localized: "Point \(number)")
+        case ("step", "Label"): String(localized: "Step \(number): name")
+        case ("step", "Text"): String(localized: "Step \(number): text")
+        case ("card", "Label"): String(localized: "Card \(number): name")
+        case ("card", "Text"): String(localized: "Card \(number): text")
+        case ("side", "Label"): String(localized: "Side \(number): name")
+        case ("side", "Text"): String(localized: "Side \(number): text")
+        default: WebPresentationField(key: key, text: "").label
+        }
     }
 
     @ViewBuilder

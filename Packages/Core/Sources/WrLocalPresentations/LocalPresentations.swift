@@ -99,8 +99,8 @@ public final class LocalPresentations {
             return nil
         } catch is URLError {
             return String(localized: "The local AI can't be reached. Is Ollama running?")
-        } catch let error as StructuredAnswerError {
-            return String(localized: "The local AI couldn't plan this presentation. Try again, or with another model.") + " " + error.reason
+        } catch is StructuredAnswerError {
+            return String(localized: "The local AI couldn't plan this presentation. Try again, or with another model.")
         } catch {
             return error.localizedDescription
         }
