@@ -4,14 +4,12 @@ import WrLocalPresentations
 
 /// What the sheet of the presentations made on this Mac opens on.
 enum LocalPresentationsPlace: Identifiable, Equatable {
-    case new
     case editing(String)
     /// How the making of one goes, or why it stopped.
     case waiting(String)
 
     var id: String {
         switch self {
-        case .new: "new"
         case .editing(let id): "editing-\(id)"
         case .waiting(let id): "waiting-\(id)"
         }
@@ -55,8 +53,6 @@ struct LocalPresentationsHost: ViewModifier {
     @Binding var deleting: LocalPresentation?
     let library: LocalPresentations?
     let ai: (any StructuredGenerating)?
-    /// Where a new one goes.
-    let folderId: String
     let onDelete: (String) -> Void
 
     func body(content: Content) -> some View {
@@ -64,7 +60,7 @@ struct LocalPresentationsHost: ViewModifier {
         content
             .sheet(item: $place) { place in
                 if let library {
-                    LocalPresentationsSheet(library: library, ai: ai, folderId: folderId, place: place)
+                    LocalPresentationsSheet(library: library, ai: ai, place: place)
                         .wrSheetSize(width: 580, height: 640)
                 }
             }

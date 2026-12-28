@@ -6,8 +6,8 @@ import WrInterview
 /// presentation interview of the cloud. They only make it better: an answer that can't be read ends
 /// the questions instead of stopping the person.
 public struct LocalPresentationInterview {
-    /// Fewer than the cloud's 5: each takes the local model a few seconds.
-    public static let maxQuestions = 3
+    /// The model decides how many it needs, up to this.
+    public static let maxQuestions = 8
 
     private let ai: any StructuredGenerating
 
@@ -29,8 +29,15 @@ public struct LocalPresentationInterview {
         .init("options", .array(of: .string, count: 0...4)),
     ])
 
-    /// One more question, or `request` as it is once the model knows enough.
+    /// One more question or, once the model knows enough, `request` with its title and brief.
     public func next(_ request: PresentationRequest) async throws -> InterviewTurn<PresentationRequest> {
+        switch try await question(request) {
+        case .question(let question): .question(question)
+        case .conclusion(let request): .conclusion(try await understood(request))
+        }
+    }
+
+    private func question(_ request: PresentationRequest) async throws -> InterviewTurn<PresentationRequest> {
         guard request.answers.count < Self.maxQuestions else { return .conclusion(request) }
         let prompt = """
         \(request.context)
@@ -40,6 +47,10 @@ public struct LocalPresentationInterview {
         - When one of them is not known, "next" is "ask": write one question about the most useful one, of at most 15 \
         words, and 2 to 4 short, different answers as options.
         - When all are known, "next" is "create", with an empty question and no options.
+        - Ask as many questions as the presentation really needs, and no more: a clear request may need none, a vague \
+        one several. Each question is about something new. Never ask for details of an earlier answer: you choose those.
+        - When the person doesn't know or doesn't care, that subject is settled: count it as known and choose yourself. \
+        Never ask about it again in other words.
         - Never ask about something already answered, nor about colours, theme, images or the number of slides.
         """
         do {
@@ -49,7 +60,9 @@ public struct LocalPresentationInterview {
                 }
                 let question = ((object["question"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 let asked = request.answers.map { $0.question.lowercased() }
-                guard object["next"] as? String == "ask", !question.isEmpty, !asked.contains(question.lowercased()) else {
+                // A small model goes on into details after it said that it knows enough.
+                let knowsAll = ["audienceKnown", "goalKnown", "pointsKnown"].allSatisfy { object[$0] as? String == "yes" }
+                guard !knowsAll, object["next"] as? String == "ask", !question.isEmpty, !asked.contains(question.lowercased()) else {
                     return .conclusion(request)
                 }
                 var options: [String] = []
@@ -64,16 +77,33 @@ public struct LocalPresentationInterview {
         }
     }
 
-    /// The questions about `request`, for the shared question logic; the first answer is its source.
-    public func flow(for request: PresentationRequest) -> InterviewFlow<PresentationRequest> {
-        InterviewFlow { answers in
-            var request = request
-            request.answers = Array(answers.dropFirst())
-            do {
-                return try await next(request)
-            } catch is URLError {
-                throw InterviewError(message: String(localized: "The local AI can't be reached. Is Ollama running?"))
+    private static let summarySchema = JSONSchema.object([.init("title", .string), .init("brief", .string)])
+
+    /// `request` with a title and what the presentation will cover, for the person to approve.
+    private func understood(_ request: PresentationRequest) async throws -> PresentationRequest {
+        let prompt = """
+        \(request.context)
+        Say which presentation you will make, for the person to approve. "title" is its title, of at most 8 words. \
+        "brief" is 2 to 4 short sentences to the person: who it is for, what it should achieve, and the points it covers, \
+        in order. Keep the figures and the number of slides the person gave, and add none of your own.
+        """
+        var request = request
+        do {
+            (request.title, request.brief) = try await ai.ask(Self.system, prompt, schema: Self.summarySchema, maxTokens: 400) { answer, _ in
+                let object = try? JSONSerialization.jsonObject(with: answer) as? [String: Any]
+                func text(_ key: String) -> String {
+                    ((object?[key] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                }
+                guard !text("title").isEmpty, !text("brief").isEmpty else {
+                    throw StructuredAnswerError("The title or the brief was missing.")
+                }
+                return (text("title").shortened(to: 80), text("brief").shortened(to: 4000))
             }
+        } catch is StructuredAnswerError {
+            // The person can still write it.
+            request.title = request.source.components(separatedBy: .newlines).first { !$0.isEmpty }?.shortened(to: 80)
+            request.brief = request.source.shortened(to: 1000)
         }
+        return request
     }
 }

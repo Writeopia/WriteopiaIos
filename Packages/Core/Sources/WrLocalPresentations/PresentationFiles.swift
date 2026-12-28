@@ -19,7 +19,7 @@ public struct LocalPresentation: Equatable, Sendable, Identifiable {
     public var updatedAt: Date { info.updatedAt ?? info.createdAt }
     public var folderId: String { info.folderId ?? LocalPresentations.rootFolder }
     public var isFavorite: Bool { info.favorite ?? false }
-    public var title: String { deck?.title ?? String(info.request.source.prefix(60)) }
+    public var title: String { deck?.title ?? info.request.title ?? String(info.request.source.prefix(60)) }
     public var isFinished: Bool { deck?.isFinished ?? false }
 }
 

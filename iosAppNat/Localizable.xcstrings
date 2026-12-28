@@ -588,71 +588,6 @@
         }
       }
     },
-    "Automatic" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatisch"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automático"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatique"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatico"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自動"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "자동"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automatisch"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Automático"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Автоматически"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自动"
-          }
-        }
-      }
-    },
     "Behind the text" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1238,71 +1173,6 @@
         }
       }
     },
-    "Describe it, or paste the text to present. It is made with your local AI and stays on this Mac." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beschreibe sie oder füge den Text ein, den du präsentieren möchtest. Sie wird mit deiner lokalen KI erstellt und bleibt auf diesem Mac."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descríbela o pega el texto que quieres presentar. Se hace con tu IA local y se queda en este Mac."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Décrivez-la ou collez le texte à présenter. Elle est créée avec votre IA locale et reste sur ce Mac."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descrivila o incolla il testo da presentare. Viene creata con la tua IA locale e resta su questo Mac."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "内容を説明するか、発表するテキストを貼り付けてください。ローカルAIで作成され、このMacに保存されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "설명하거나 발표할 텍스트를 붙여넣으세요. 로컬 AI로 만들어지며 이 Mac에만 저장됩니다."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beschrijf hem, of plak de tekst die je wilt presenteren. Hij wordt met je lokale AI gemaakt en blijft op deze Mac."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Descreva ou cole o texto a apresentar. A apresentação é feita com a sua IA local e fica neste Mac."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Опишите её или вставьте текст для презентации. Она создаётся вашим локальным ИИ и остаётся на этом Mac."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "描述一下，或粘贴要演示的文字。它由你的本地 AI 制作，并保留在这台 Mac 上。"
-          }
-        }
-      }
-    },
     "Describe the image" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1559,6 +1429,71 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "供看不到图片的人使用"
+          }
+        }
+      }
+    },
+    "It is on this Mac, with your documents. The slides appear in the browser as they are written." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie liegt auf diesem Mac, bei deinen Dokumenten. Die Folien erscheinen im Browser, während sie geschrieben werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está en este Mac, con tus documentos. Las diapositivas aparecen en el navegador a medida que se escriben."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle est sur ce Mac, avec vos documents. Les diapositives apparaissent dans le navigateur au fur et à mesure de leur rédaction."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È su questo Mac, con i tuoi documenti. Le diapositive appaiono nel browser man mano che vengono scritte."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このMacのドキュメントと一緒に保存されています。スライドは作成されるにつれてブラウザに表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac에 문서와 함께 저장되어 있습니다. 슬라이드는 작성되는 대로 브라우저에 나타납니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hij staat op deze Mac, bij je documenten. De dia’s verschijnen in de browser terwijl ze worden geschreven."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ela está neste Mac, com os seus documentos. Os slides aparecem no navegador à medida que são escritos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Она на этом Mac, рядом с вашими документами. Слайды появляются в браузере по мере написания."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它保存在这台 Mac 上，与你的文档在一起。幻灯片会在编写时陆续显示在浏览器中。"
           }
         }
       }
@@ -1884,71 +1819,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "数字"
-          }
-        }
-      }
-    },
-    "On this Mac" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auf diesem Mac"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En este Mac"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sur ce Mac"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Su questo Mac"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このMac内"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 Mac에 저장됨"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Op deze Mac"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neste Mac"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "На этом Mac"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在这台 Mac 上"
           }
         }
       }
@@ -2469,71 +2339,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要点 %lld"
-          }
-        }
-      }
-    },
-    "Presentation on this Mac" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Präsentation auf diesem Mac"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Presentación en este Mac"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Présentation sur ce Mac"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Presentazione su questo Mac"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このMacでプレゼンテーション"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 Mac의 프레젠테이션"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Presentatie op deze Mac"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apresentação neste Mac"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Презентация на этом Mac"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这台 Mac 上的演示文稿"
           }
         }
       }
@@ -4358,67 +4163,67 @@
         }
       }
     },
-    "What is the presentation about?" : {
+    "This text is too long. Shorten it." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Worum geht es in der Präsentation?"
+            "value" : "Dieser Text ist zu lang. Kürze ihn."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿De qué trata la presentación?"
+            "value" : "Este texto es demasiado largo. Acórtalo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De quoi parle la présentation ?"
+            "value" : "Ce texte est trop long. Raccourcissez-le."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Di cosa parla la presentazione?"
+            "value" : "Questo testo è troppo lungo. Accorcialo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "何についてのプレゼンテーションですか？"
+            "value" : "テキストが長すぎます。短くしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "무엇에 관한 프레젠테이션인가요?"
+            "value" : "텍스트가 너무 깁니다. 줄여 주세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Waar gaat de presentatie over?"
+            "value" : "Deze tekst is te lang. Maak hem korter."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sobre o que é a apresentação?"
+            "value" : "Este texto é longo demais. Encurte-o."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "О чём презентация?"
+            "value" : "Текст слишком длинный. Сократите его."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "演示文稿的主题是什么？"
+            "value" : "文本太长，请缩短。"
           }
         }
       }
@@ -26788,6 +26593,71 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在载入你的工作区…"
+          }
+        }
+      }
+    },
+    "Local" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokal"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ローカル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로컬"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokaal"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Локально"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地"
           }
         }
       }

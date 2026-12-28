@@ -217,6 +217,8 @@ let package = Package(
             name: "PresentationAssistantFeature",
             dependencies: [
                 "AssistantUI",
+                .product(name: "WrAI", package: "Core"),
+                .product(name: "WrLocalPresentations", package: "Core"),
                 .product(name: "WrInterview", package: "Core"),
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrNetwork", package: "Core"),
@@ -231,6 +233,8 @@ let package = Package(
             dependencies: [
                 "PresentationAssistantFeature",
                 .product(name: "WrInterview", package: "Core"),
+                .product(name: "WrAI", package: "Core"),
+                .product(name: "WrLocalPresentations", package: "Core"),
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrNetwork", package: "Core"),
                 .product(name: "WrPresentations", package: "Core"),
@@ -284,7 +288,6 @@ let package = Package(
                 "EditorFeature",
                 "PresentationsFeature",
                 "PresentationAssistantFeature",
-                "AssistantUI",
                 .product(name: "WrInterview", package: "Core"),
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrNetwork", package: "Core"),
@@ -353,7 +356,7 @@ let package = Package(
         ),
         .testTarget(
             name: "DocumentsFeatureTests",
-            dependencies: ["DocumentsFeature"] + coreProducts,
+            dependencies: ["DocumentsFeature", .product(name: "WrLocalPresentations", package: "Core")] + coreProducts,
             swiftSettings: mainActorByDefault
         ),
         .testTarget(

@@ -15,13 +15,24 @@ public struct PresentationRequest: Codable, Equatable, Sendable {
     /// What the model asked before making it.
     public var answers: [InterviewAnswer]
 
+    /// What the person approved before it was made.
+    public var title: String?
+    public var brief: String?
+    /// The person wrote the brief, or changed the model's.
+    public var isBriefChanged: Bool?
+
+    /// The answers of an interview: the first is what to present.
+    public init(answers: [InterviewAnswer]) {
+        self.init(source: answers.first?.answer ?? "", answers: Array(answers.dropFirst()))
+    }
+
     public init(source: String, theme: String? = nil, answers: [InterviewAnswer] = []) {
         self.source = source
         self.theme = theme
         self.answers = answers
     }
 
-    private enum CodingKeys: String, CodingKey { case source, theme, answers }
+    private enum CodingKeys: String, CodingKey { case source, theme, answers, title, brief, isBriefChanged }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -29,6 +40,9 @@ public struct PresentationRequest: Codable, Equatable, Sendable {
         theme = try container.decodeIfPresent(String.self, forKey: .theme)
         // The presentations made before the questions have none.
         answers = try container.decodeIfPresent([InterviewAnswer].self, forKey: .answers) ?? []
+        title = try container.decodeIfPresent(String.self, forKey: .title)
+        brief = try container.decodeIfPresent(String.self, forKey: .brief)
+        isBriefChanged = try container.decodeIfPresent(Bool.self, forKey: .isBriefChanged)
     }
 
     public var isTooLong: Bool { source.utf8.count > Self.maxSourceSize }
@@ -38,7 +52,9 @@ public struct PresentationRequest: Codable, Equatable, Sendable {
     }
 
     /// What the person wrote themself.
-    var texts: [String] { [source] + answers.map(\.answer) }
+    var texts: [String] {
+        [source] + answers.map(\.answer) + [isBriefChanged == true ? brief : nil].compactMap(\.self)
+    }
 
     /// The language of the source, or of this Mac when the text is too short to tell.
     var language: String { Self.language(of: source) }
@@ -65,6 +81,10 @@ public struct PresentationRequest: Codable, Equatable, Sendable {
         if !answers.isEmpty {
             context += "What the person answered when asked about the presentation; follow it:\n"
             context += inside("answers", answers.map { "\($0.question)\n→ \($0.answer)" }.joined(separator: "\n"))
+        }
+        if let brief {
+            context += "The presentation the person approved; where it differs from the rest, follow it:\n"
+            context += inside("approved", [title, brief].compactMap(\.self).joined(separator: "\n"))
         }
         // Told by name: a small model guesses wrong from a short text.
         let name = Locale(identifier: "en").localizedString(forIdentifier: language) ?? language

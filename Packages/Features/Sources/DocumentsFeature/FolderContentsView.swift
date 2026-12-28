@@ -25,13 +25,13 @@ struct FolderContentsView: View {
     private let aiTasks: AiTasks
     /// The "+ → Presentation" assistant; nil outside an online workspace.
     private let presentationAssistant: PresentationAssistantDependencies?
-    /// "+ → Presentation on this Mac"; nil where there is no local AI (iOS).
+    /// The presentations made with the local AI; nil where there is none (iOS).
     private let localPresentations: LocalPresentations?
     private let localPresentationsAi: (any StructuredGenerating)?
     /// The sheet of the presentations made on this Mac, and what it opens on.
     @State private var localPresentationsPlace: LocalPresentationsPlace?
     @State private var deletingLocalPresentation: LocalPresentation?
-    /// The presentation assistant open over the folder.
+    /// "+ → Presentation" open over the folder.
     @State private var openAssistant: PresentationAssistantViewModel?
     @Environment(\.openURL) private var openURL
     @Binding private var path: [DocumentsRoute]
@@ -292,21 +292,16 @@ struct FolderContentsView: View {
                     } label: {
                         Label("New folder", systemImage: "folder.badge.plus")
                     }
-                    if let presentationAssistant {
+                    if presentationAssistant != nil || localPresentations != nil {
                         Button {
-                            openAssistant = presentationAssistant.viewModel(folderId: viewModel.folderId)
+                            openAssistant = PresentationAssistantViewModel(
+                                cloud: presentationAssistant, library: localPresentations,
+                                localAi: localPresentationsAi, folderId: viewModel.folderId
+                            )
                         } label: {
                             Label("Presentation", systemImage: "rectangle.on.rectangle.angled")
                         }
                         .accessibilityIdentifier("documents.add.presentation")
-                    }
-                    if localPresentations != nil {
-                        Button {
-                            localPresentationsPlace = .new
-                        } label: {
-                            Label("Presentation on this Mac", systemImage: "desktopcomputer")
-                        }
-                        .accessibilityIdentifier("documents.add.localPresentation")
                     }
                 } label: {
                     Label("Add", systemImage: "plus")
@@ -579,7 +574,6 @@ struct FolderContentsView: View {
             deleting: $deletingLocalPresentation,
             library: localPresentations,
             ai: localPresentationsAi,
-            folderId: viewModel.folderId,
             onDelete: { viewModel.deleteLocalPresentations(ids: [$0]) }
         )
     }

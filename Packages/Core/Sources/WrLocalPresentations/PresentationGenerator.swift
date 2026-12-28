@@ -89,18 +89,20 @@ public struct PresentationGenerator {
                       !heading.isEmpty,
                       let layout = layouts.first(where: { $0.id == item?["layout"] as? String })
                 else { throw StructuredAnswerError("The slide \(id) had no title or layout.") }
-                if heading.count > layout.titleLimit, !isLastTry {
+                // The cover says the title the person approved.
+                let approved = index == 0 ? request.title.flatMap { $0.count <= layout.titleLimit ? $0 : nil } : nil
+                if approved == nil, heading.count > layout.titleLimit, !isLastTry {
                     throw StructuredAnswerError("The title of \(id) was longer than \(layout.titleLimit) characters.")
                 }
                 slides.append(Slide(
                     id: id, layout: layout.id, status: .pending,
-                    fields: [.init(SlideCatalog.titleKey, heading.shortened(to: layout.titleLimit))]
+                    fields: [.init(SlideCatalog.titleKey, approved ?? heading.shortened(to: layout.titleLimit))]
                 ))
             }
             let theme = themes.first { $0 == object["theme"] as? String } ?? themes.first ?? "paper"
             let language = (object["language"] as? String).flatMap { $0.wholeMatch(of: /[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*/) == nil ? nil : $0 }
             return Deck(
-                id: id, title: title.shortened(to: 120), language: language ?? request.language,
+                id: id, title: (request.title ?? title).shortened(to: 120), language: language ?? request.language,
                 theme: .init(id: theme), slides: arranged(slides)
             )
         }

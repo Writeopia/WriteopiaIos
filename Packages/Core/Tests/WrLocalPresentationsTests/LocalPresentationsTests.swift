@@ -190,47 +190,77 @@ private func texts(_ slide: Slide) -> [String: String] {
         .success(#"{"audienceKnown":"no","next":"\#(next)","question":"\#(question)","options":[\#(options)]}"#)
     }
 
+    private let understood = Result<String, Error>.success(#"{"title":"A horta","brief":"Para os pais."}"#)
+
+    /// What the model concludes with.
+    private func approved(_ answers: [InterviewAnswer] = [], title: String = "A horta", brief: String = "Para os pais.") -> PresentationRequest {
+        var expected = request
+        expected.answers = answers
+        expected.title = title
+        expected.brief = brief
+        return expected
+    }
+
     private func start(_ model: FakeModel) async -> InterviewFlow<PresentationRequest> {
-        let flow = LocalPresentationInterview(ai: model).flow(for: request)
+        let flow = InterviewFlow { try await LocalPresentationInterview(ai: model).next(PresentationRequest(answers: $0)) }
         await flow.resume(InterviewProgress(answers: [InterviewAnswer(question: "?", answer: request.source)]))
         return flow
     }
 
     @Test func asksThenGivesTheRequestWithTheAnswers() async {
-        let model = FakeModel([turn(next: "ask"), turn(next: "create", question: "")])
+        let model = FakeModel([turn(next: "ask"), turn(next: "create", question: ""), understood])
         let flow = await start(model)
         #expect(flow.step == .asking(InterviewQuestion(text: "Para quem é?", options: ["Pais", "Alunos"]), number: 2))
         await flow.answer("Pais")
-        var expected = request
-        expected.answers = [InterviewAnswer(question: "Para quem é?", answer: "Pais")]
+        let expected = approved([InterviewAnswer(question: "Para quem é?", answer: "Pais")])
         #expect(flow.step == .concluded(expected))
         #expect(model.requests[1].prompt.contains("Para quem é?\n→ Pais"))
         #expect(expected.context.contains("→ Pais"), "the slides are written with the answers")
     }
 
-    @Test func stopsAfterTheLastQuestionWithoutAskingTheModel() async {
-        let model = FakeModel((1...5).map { turn(next: "ask", question: "Pergunta \($0)?") })
+    @Test func theModelDecidesHowManyQuestionsUpToEight() async {
+        let model = FakeModel((1...LocalPresentationInterview.maxQuestions).map { turn(next: "ask", question: "Pergunta \($0)?") } + [understood])
         let flow = await start(model)
-        for _ in 1...3 { await flow.answer("sim") }
+        for number in 1...LocalPresentationInterview.maxQuestions {
+            guard case .asking(_, number + 1) = flow.step else { return #expect(Bool(false), "\(flow.step)") }
+            await flow.answer("sim")
+        }
         guard case .concluded = flow.step else { return #expect(Bool(false), "\(flow.step)") }
-        #expect(model.requests.count == 3)
+        #expect(model.requests.count == LocalPresentationInterview.maxQuestions + 1, "the questions and the summary")
+    }
+
+    @Test func stopsWhenTheModelSaysItKnowsEnough() async {
+        let sure = #"{"audienceKnown":"yes","goalKnown":"yes","pointsKnown":"yes","next":"ask","question":"Mais?","options":[]}"#
+        let flow = await start(FakeModel([.success(sure), understood]))
+        #expect(flow.step == .concluded(approved()))
     }
 
     @Test func theSameQuestionIsNotAskedTwice() async {
-        let flow = await start(FakeModel([turn(next: "ask"), turn(next: "ask")]))
+        let flow = await start(FakeModel([turn(next: "ask"), turn(next: "ask"), understood]))
         await flow.answer("Pais")
         guard case .concluded = flow.step else { return #expect(Bool(false), "\(flow.step)") }
     }
 
     @Test func unreadableAnswersDontStopThePerson() async {
-        let flow = await start(FakeModel([.success("{"), .success("{")]))
-        #expect(flow.step == .concluded(request))
+        let flow = await start(FakeModel((1...4).map { _ in .success("{") }))
+        #expect(flow.step == .concluded(approved(title: request.source, brief: request.source)), "the person can still write it")
     }
 
     @Test func saysWhenTheModelIsAway() async {
         let flow = await start(FakeModel([]))
-        guard case .failed(let message) = flow.step else { return #expect(Bool(false), "\(flow.step)") }
-        #expect(message?.contains("Ollama") == true)
+        guard case .failed = flow.step else { return #expect(Bool(false), "\(flow.step)") }
+    }
+
+    @Test func thePresentationIsTheOneThePersonApproved() async throws {
+        var approved = approved(title: "Título meu", brief: "Fala de 12 canteiros.")
+        #expect(approved.context.contains("Título meu\nFala de 12 canteiros."))
+        #expect(!approved.texts.contains("Fala de 12 canteiros."), "the figures of the model aren't the person's")
+        approved.isBriefChanged = true
+        #expect(approved.texts.contains("Fala de 12 canteiros."))
+        let deck = try await PresentationGenerator(ai: FakeModel([.success(noCount), .success(outline)]), catalog: catalog)
+            .outline(approved, id: "d")
+        #expect(deck.title == "Título meu" && deck.slides[0].title == "Título meu")
+        #expect(try JSONDecoder().decode(PresentationRequest.self, from: JSONEncoder().encode(approved)) == approved)
     }
 
     @Test func theLanguageComesFromTheTextOrFromTheMac() {
