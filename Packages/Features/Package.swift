@@ -83,6 +83,7 @@ let package = Package(
             name: "GlobalShellFeature",
             dependencies: [
                 "DocumentsFeature",
+                .product(name: "WrLocalPresentations", package: "Core"),
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrDocuments", package: "Core"),
                 .product(name: "WrNavigation", package: "Core"),

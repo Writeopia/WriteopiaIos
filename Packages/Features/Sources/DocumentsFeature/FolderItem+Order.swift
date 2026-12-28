@@ -6,6 +6,7 @@ extension FolderItem {
         case .folder(let folder): folder.title
         case .document(let document): document.title
         case .presentation(let presentation): presentation.title
+        case .localPresentation(let presentation, _): presentation.title
         }
     }
 
@@ -15,6 +16,7 @@ extension FolderItem {
         case .folder(let folder): folder.createdAt?.millis ?? 0
         case .document(let document): document.createdAt
         case .presentation(let presentation): presentation.createdAt
+        case .localPresentation(let presentation, _): presentation.createdAt.millis
         }
     }
 
@@ -23,6 +25,7 @@ extension FolderItem {
         case .folder(let folder): folder.lastUpdatedAt?.millis ?? 0
         case .document(let document): document.lastUpdatedAt
         case .presentation(let presentation): presentation.updatedAt
+        case .localPresentation(let presentation, _): presentation.updatedAt.millis
         }
     }
 }
@@ -52,7 +55,7 @@ extension FolderItem {
     /// Rough height of the card in the staggered grid, to balance its columns.
     var estimatedStaggeredHeight: Int {
         switch self {
-        case .folder, .presentation: 100
+        case .folder, .presentation, .localPresentation: 100
         case .document(let document): 100 + min(document.preview.count, 400) / 2
         }
     }

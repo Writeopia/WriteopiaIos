@@ -5,6 +5,10 @@ public struct LocalPresentation: Equatable, Sendable, Identifiable {
     struct Info: Codable, Equatable, Sendable {
         var request: PresentationRequest
         var createdAt: Date
+        // Optional: the first presentations were saved without these.
+        var updatedAt: Date?
+        var folderId: String?
+        var favorite: Bool?
     }
 
     public let id: String
@@ -12,6 +16,9 @@ public struct LocalPresentation: Equatable, Sendable, Identifiable {
     public internal(set) var deck: Deck?
 
     public var createdAt: Date { info.createdAt }
+    public var updatedAt: Date { info.updatedAt ?? info.createdAt }
+    public var folderId: String { info.folderId ?? LocalPresentations.rootFolder }
+    public var isFavorite: Bool { info.favorite ?? false }
     public var title: String { deck?.title ?? String(info.request.source.prefix(60)) }
     public var isFinished: Bool { deck?.isFinished ?? false }
 }

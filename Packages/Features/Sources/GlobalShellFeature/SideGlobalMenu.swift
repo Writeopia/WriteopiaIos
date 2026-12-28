@@ -2,6 +2,7 @@ import DocumentsFeature
 import SwiftUI
 import WrDocuments
 import WrDesign
+import WrLocalPresentations
 import WrModels
 import WrNavigation
 import WrPersistenceCore
@@ -26,19 +27,23 @@ public struct GlobalShellDependencies {
     public let presentations: () -> [WebPresentation]
     /// Where to open one of them: its public link, or a temporary one while it is private.
     public let presentationLink: (WebPresentation) async throws -> String
+    /// The presentations made on this Mac; nil where there is no local AI.
+    public let localPresentations: LocalPresentations?
 
     public init(
         workspaceName: String?,
         documents: DocumentsRepository,
         contentLoad: ContentLoadActivity,
         presentations: @escaping () -> [WebPresentation],
-        presentationLink: @escaping (WebPresentation) async throws -> String = { $0.url }
+        presentationLink: @escaping (WebPresentation) async throws -> String = { $0.url },
+        localPresentations: LocalPresentations? = nil
     ) {
         self.workspaceName = workspaceName
         self.documents = documents
         self.contentLoad = contentLoad
         self.presentations = presentations
         self.presentationLink = presentationLink
+        self.localPresentations = localPresentations
     }
 }
 
@@ -238,7 +243,21 @@ public struct SidebarFolders: View {
             router.open(document: document)
         case .presentation(let presentation):
             open(presentation)
+        case .localPresentation(let presentation, _):
+            open(presentation)
         }
+    }
+
+    private func open(_ presentation: LocalPresentation) {
+        #if os(macOS)
+        Task {
+            do {
+                if let url = try await dependencies.localPresentations?.url(for: presentation.id) { openURL(url) }
+            } catch {
+                presentationError = error.localizedDescription
+            }
+        }
+        #endif
     }
 
     private func open(_ presentation: WebPresentation) {
@@ -295,6 +314,8 @@ private struct FolderTreeLevel: View {
     @State private var contents = FolderContents()
     /// The presentations of this folder.
     @State private var presentations: [WebPresentation] = []
+    /// Folders of the presentations made on this Mac that were deleted.
+    @State private var missingFolders: Set<String> = []
     @State private var expanded: Set<String> = []
     /// Counts the loads of this level: only the latest one may show what it read.
     @State private var loadGeneration = 0
@@ -338,11 +359,30 @@ private struct FolderTreeLevel: View {
                     open(.presentation(presentation))
                 }
             }
+            ForEach(localPresentations) { presentation in
+                row(
+                    title: presentation.title,
+                    icon: { Image(systemName: "play.rectangle") }
+                ) {
+                    open(.localPresentation(presentation, isBeingWritten: false))
+                }
+            }
         }
         .task(id: router.treeVersion) { await load() }
         .onReceive(NotificationCenter.default.publisher(for: .webPresentationsChanged)) { _ in
             Task { await loadLocal() }
         }
+    }
+
+    /// The ones made on this Mac, once there is something to open.
+    private var localPresentations: [LocalPresentation] {
+        (dependencies.localPresentations?.presentations(inFolder: parentId, missing: missingFolders) ?? [])
+            .filter { $0.deck != nil }
+            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+    }
+
+    private func folderExists(_ id: String) async -> Bool {
+        (try? await dependencies.documents.folder(id: id)).flatMap { $0 }.map { !$0.deleted } ?? false
     }
 
     private var sortedFolders: [Folder] {
@@ -452,13 +492,15 @@ private struct FolderTreeLevel: View {
         let found = await FolderPresentations.of(
             folderId: parentId,
             in: dependencies.presentations(),
-            folderExists: { id in (try? await dependencies.documents.folder(id: id)).flatMap { $0 }.map { !$0.deleted } ?? false }
+            folderExists: folderExists
         )
         .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        let missing = parentId == Folder.rootId ? await dependencies.localPresentations?.missingFolders(exists: folderExists) ?? [] : []
         // A newer load started meanwhile: its result is the one to show.
         guard generation == loadGeneration else { return }
         contents = loaded
         presentations = found
+        missingFolders = missing
     }
 
     /// Shown here right away; the list of the folder reloads to show it on the card too.

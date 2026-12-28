@@ -13,6 +13,10 @@ struct LocalPresentationsSheet: View {
     let library: LocalPresentations
     /// Nil while no local model is set up.
     let ai: (any StructuredGenerating)?
+    /// Where a new presentation goes.
+    let folderId: String
+    /// What the sheet was opened for.
+    let place: LocalPresentationsPlace
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -25,6 +29,15 @@ struct LocalPresentationsSheet: View {
     @State private var making: String?
     @State private var error: String?
     @State private var deleting: LocalPresentation?
+
+    init(library: LocalPresentations, ai: (any StructuredGenerating)?, folderId: String, place: LocalPresentationsPlace) {
+        self.library = library
+        self.ai = ai
+        self.folderId = folderId
+        self.place = place
+        if case .editing(let id) = place { _editing = State(initialValue: id) }
+        if case .waiting(let id) = place { _making = State(initialValue: id) }
+    }
 
     var body: some View {
         NavigationStack {
@@ -45,9 +58,9 @@ struct LocalPresentationsSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     // Closing while it is made leaves it going, in the AI tasks.
-                    if editing != nil {
+                    if editing != nil, place == .new {
                         Button("Back") { editing = nil }
-                    } else if questions == nil || making != nil {
+                    } else if editing != nil || questions == nil || making != nil {
                         Button("Close") { dismiss() }
                     } else {
                         Button("Back") { questions = nil }
@@ -176,7 +189,7 @@ struct LocalPresentationsSheet: View {
     private func create(_ request: PresentationRequest) {
         guard let ai, request.isValid else { return }
         attempt {
-            making = try library.create(request, ai: ai) { openURL($0) }
+            making = try library.create(request, folderId: folderId, ai: ai) { openURL($0) }
         }
     }
 
@@ -187,15 +200,22 @@ struct LocalPresentationsSheet: View {
     }
 
     private func export(_ presentation: LocalPresentation) {
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.html]
-        panel.nameFieldStringValue = presentation.title
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        attempt { try library.export(presentation.id).write(to: url, options: .atomic) }
+        attempt { try library.exportAskingWhere(presentation) }
     }
 
     private func attempt(_ action: () throws -> Void) {
         do { try action() } catch { self.error = error.localizedDescription }
+    }
+}
+
+extension LocalPresentations {
+    /// Asks where to save the presentation as one HTML file.
+    func exportAskingWhere(_ presentation: LocalPresentation) throws {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.html]
+        panel.nameFieldStringValue = presentation.title
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        try export(presentation.id).write(to: url, options: .atomic)
     }
 }
 #endif

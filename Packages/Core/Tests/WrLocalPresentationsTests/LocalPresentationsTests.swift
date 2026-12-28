@@ -246,6 +246,16 @@ private func texts(_ slide: Slide) -> [String: String] {
         let saved = Data(#"{"source":"Horta","slideCount":8}"#.utf8)
         #expect(try JSONDecoder().decode(PresentationRequest.self, from: saved) == PresentationRequest(source: "Horta"))
     }
+
+    @Test func thePresentationsSavedBeforeAreAtTheTopLevel() throws {
+        let folder = URL.temporaryDirectory.appending(path: "local-presentations-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder.appending(path: "old"), withIntermediateDirectories: true)
+        try Data(#"{"request":{"source":"Horta"},"createdAt":1000}"#.utf8).write(to: folder.appending(path: "old/info.json"))
+        let library = LocalPresentations(folder: folder, aiTasks: AiTasks())
+        let old = try #require(library["old"])
+        #expect(old.folderId == LocalPresentations.rootFolder && !old.isFavorite && old.updatedAt == old.createdAt)
+    }
 }
 
 @Suite struct LocalPresentationsLibraryTests {

@@ -49,10 +49,15 @@ public final class LocalPresentations {
     /// Makes a presentation in the background. `open` is given its address once there is an
     /// outline: the page fills in as the slides are written.
     @discardableResult
-    public func create(_ request: PresentationRequest, ai: any StructuredGenerating, open: @escaping (URL) -> Void) throws -> String {
+    public func create(
+        _ request: PresentationRequest,
+        folderId: String = LocalPresentations.rootFolder,
+        ai: any StructuredGenerating,
+        open: @escaping (URL) -> Void
+    ) throws -> String {
         let presentation = LocalPresentation(
             id: UUID().uuidString.lowercased(),
-            info: .init(request: request, createdAt: .now)
+            info: .init(request: request, createdAt: .now, folderId: folderId)
         )
         try files.save(presentation)
         presentations.insert(presentation, at: 0)
@@ -149,9 +154,17 @@ public final class LocalPresentations {
     func update(_ id: String, _ deck: Deck) {
         guard let index = presentations.firstIndex(where: { $0.id == id }) else { return }
         presentations[index].deck = deck
+        presentations[index].info.updatedAt = .now
         // A failed write costs only what is made again after quitting.
         try? files.save(presentations[index])
         server.changed(deck)
+    }
+
+    /// Changes where the presentation is, not what it says.
+    func place(_ id: String, _ change: (inout LocalPresentation.Info) -> Void) {
+        guard let index = presentations.firstIndex(where: { $0.id == id }) else { return }
+        change(&presentations[index].info)
+        try? files.save(presentations[index])
     }
 
     public func delete(_ id: String) throws {

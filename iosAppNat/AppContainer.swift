@@ -55,7 +55,8 @@ struct AppContainer {
             presentationLink: { [self] presentation in
                 guard let presentationCards else { return presentation.url }
                 return try await presentationCards.link(for: presentation)
-            }
+            },
+            localPresentations: session.localPresentations
         )
     }
 
