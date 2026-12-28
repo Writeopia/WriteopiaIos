@@ -89,6 +89,52 @@ private func texts(_ slide: Slide) -> [String: String] {
         #expect(deck.theme.id == "aurora")
     }
 
+    @Test func figuresAndQuotesNeedASourceThatHasThem() {
+        func offered(_ texts: String..., slidesAsked: Int? = nil) -> Set<String> {
+            Set(catalog.layouts(at: .middle, for: SourceText(texts, slidesAsked: slidesAsked)).map(\.id)).intersection(["number", "quote"])
+        }
+        #expect(offered("A garden for the school").isEmpty)
+        #expect(offered("5 slides about the garden", slidesAsked: 5).isEmpty)
+        #expect(offered("5 slides about 5 gardens", slidesAsked: 5) == ["number"])
+        #expect(offered("The \"Green Team\" helps").isEmpty, "a name")
+        #expect(offered("Ana said: “we eat what we plant”") == ["quote"])
+        #expect(offered("A garden", "It grew 12%") == ["number"], "an answer counts too")
+    }
+
+    @Test func whatIsNotInTheSourceIsNoticed() {
+        let source = SourceText(["Revenue grew 12 percent to $1,200. Ana said: “we eat what we plant”."])
+        #expect(source.has("12%", .number) && source.has("$1,200", .number))
+        #expect(!source.has("13%", .number) && !source.has("2%", .number) && !source.has("many", .number))
+        #expect(source.has("“We eat what we plant.”", .words) && source.has("Ana", .words))
+        #expect(!source.has("we eat what we grow", .words) && !source.has("An", .words) && !source.has("”", .words))
+    }
+
+    private func write(layout: String, _ answers: [String]) async throws -> (Slide, FakeModel) {
+        let slide = Slide(id: "s2", layout: layout, status: .pending, fields: [.init("title", "Growth")])
+        let deck = Deck(id: "d", title: "Review", language: "en", theme: .init(id: "mono"), slides: [slide])
+        let model = FakeModel(answers.map { .success($0) })
+        let request = PresentationRequest(source: "Revenue grew 12 percent. Ana said: “we eat what we plant”.")
+        return (try await PresentationGenerator(ai: model, catalog: catalog).write(slide, of: deck, request: request), model)
+    }
+
+    @Test func aMadeUpFigureBecomesAnotherLayout() async throws {
+        let invented = #"{"number":"40%","text":"more revenue"}"#
+        let (slide, model) = try await write(layout: "number", [invented, invented, #"{"point":["a","b","c"]}"#])
+        #expect(model.requests[1].prompt.contains("not in the source"))
+        #expect(slide.layout == "bullets" && slide.status == .ready)
+        #expect(slide.fields.map(\.key) == ["title", "point1", "point2", "point3"])
+
+        let (kept, _) = try await write(layout: "number", [#"{"number":"12%","text":"more revenue"}"#])
+        #expect(kept.layout == "number" && texts(kept)["number"] == "12%")
+    }
+
+    @Test func anUnknownAuthorIsLeftOut() async throws {
+        let (slide, _) = try await write(layout: "quote", [#"{"quote":"We eat what we plant","author":"none"}"#])
+        #expect(slide.status == .ready && slide.fields.map(\.key) == ["title", "quote"])
+        let (signed, _) = try await write(layout: "quote", [#"{"quote":"We eat what we plant","author":"Ana"}"#])
+        #expect(texts(signed)["author"] == "Ana")
+    }
+
     private func write(_ answers: [Result<String, Error>]) async throws -> (Slide, FakeModel) {
         let slide = Slide(id: "s2", layout: "timeline", status: .pending, fields: [.init("title", "O plano")])
         let deck = Deck(id: "d", title: "Horta", language: "pt", theme: .init(id: "mono"), slides: [slide])
@@ -506,6 +552,22 @@ private final class TimedModel: StructuredGenerating {
         print("LIVE deck \(folder.path)/\(id)/deck.json")
         #expect(library[id]?.isFinished == true)
         try library.export(id).write(to: folder.appending(path: "\(id).html"))
+    }
+
+    @Test(arguments: [
+        "Board review to approve hiring 5 engineers, for the board. Revenue grew 12 percent, churn fell from 4 to 3 percent, the app is 7 weeks late. A customer, Marta Dias, told us: \"I would pay double if it worked offline\".",
+        "Why a small bakery should bake at night instead of in the morning, for its owners, to convince them to try it for a month",
+    ]) func usesTheLayouts(source: String) async throws {
+        let ai = OllamaStructured(api: OllamaAPI(baseURL: OllamaAPI.defaultURL), model: ProcessInfo.processInfo.environment["LIVE_OLLAMA_MODEL"] ?? "")
+        let generator = PresentationGenerator(ai: ai, catalog: catalog)
+        let request = PresentationRequest(source: source)
+        let deck = try await generator.outline(request, id: "d")
+        print("LIVE", deck.slides.map { "\($0.layout): \($0.title)" })
+        for slide in deck.slides where !["cover", "bullets", "timeline", "closing"].contains(slide.layout) {
+            let written = try await generator.write(slide, of: deck, request: request)
+            print("LIVE  ", slide.layout, "->", written.layout, written.status, written.fields.dropFirst().map(\.text))
+            #expect(written.status == .ready)
+        }
     }
 
     @Test func rewritesAndAddsASlide() async throws {

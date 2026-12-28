@@ -131,6 +131,7 @@ public final class LocalPresentations {
             guard let place = now.slides.firstIndex(where: { $0.id == written.id }) else { continue }
             // Its title and image may have changed meanwhile.
             now.slides[place].status = written.status
+            now.slides[place].layout = written.layout
             now.slides[place].fields += written.fields.filter { field in !now.slides[place].fields.contains { $0.key == field.key } }
             update(id, now)
         }

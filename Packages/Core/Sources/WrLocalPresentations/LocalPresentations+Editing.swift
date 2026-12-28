@@ -114,6 +114,7 @@ public extension LocalPresentations {
             guard written.status == .ready else { return false }
             library.change(id, slide: slide) {
                 $0.fields = written.fields
+                $0.layout = written.layout
                 $0.status = .ready
             }
             return true

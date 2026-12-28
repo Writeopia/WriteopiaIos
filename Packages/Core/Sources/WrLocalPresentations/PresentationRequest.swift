@@ -37,6 +37,9 @@ public struct PresentationRequest: Codable, Equatable, Sendable {
         !source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isTooLong
     }
 
+    /// What the person wrote themself.
+    var texts: [String] { [source] + answers.map(\.answer) }
+
     /// The language of the source, or of this Mac when the text is too short to tell.
     var language: String { Self.language(of: source) }
 

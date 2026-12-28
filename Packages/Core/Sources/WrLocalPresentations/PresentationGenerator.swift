@@ -47,11 +47,13 @@ public struct PresentationGenerator {
     public func outline(_ request: PresentationRequest, id: String) async throws -> Deck {
         let asked = try await slidesAsked(request)
         let count = asked.map { $0...$0 } ?? Self.slideCounts
+        let source = SourceText(request.texts, slidesAsked: asked)
+        let layouts = SlideCatalog.Layout.Position.allCases.flatMap { catalog.layouts(at: $0, for: source) }
         let themes = request.theme.map { [$0] } ?? catalog.themes.map(\.id)
         // The cover, the middle and the closing are apart in the schema because small models don't
         // follow the order of the layouts when only told.
         func slide(_ position: SlideCatalog.Layout.Position) -> JSONSchema {
-            .object([.init("layout", .choice(catalog.layouts(at: position).map(\.id))), .init("title", .string)])
+            .object([.init("layout", .choice(layouts.filter { $0.position == position }.map(\.id))), .init("title", .string)])
         }
         let schema = JSONSchema.object([
             .init("language", .string), .init("title", .string), .init("theme", .choice(themes)),
@@ -64,9 +66,10 @@ public struct PresentationGenerator {
         Plan the presentation: a cover, the slides between, and a closing. \(asked.map { "It has \($0) slides in all." }
             ?? "Decide how many slides it needs: few for a small subject, more when there is more to say.") One idea in \
         each. For each slide write a title of at most 7 words; the titles alone must tell the story, and no two say the same. \
+        Give each slide the layout that fits what it says, and vary them. \
         "language" is the code of the language you write in, like en or pt.
         Layouts:
-        \(catalog.layouts.map { "- \($0.id): \($0.use)" }.joined(separator: "\n"))
+        \(layouts.map { "- \($0.id): \($0.use)" }.joined(separator: "\n"))
         Themes:
         \(catalog.themes.map { "- \($0.id): \($0.use)" }.joined(separator: "\n"))
         """
@@ -84,7 +87,7 @@ public struct PresentationGenerator {
                 let item = item as? [String: Any]
                 guard let heading = (item?["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
                       !heading.isEmpty,
-                      let layout = catalog.layouts.first(where: { $0.id == item?["layout"] as? String })
+                      let layout = layouts.first(where: { $0.id == item?["layout"] as? String })
                 else { throw StructuredAnswerError("The slide \(id) had no title or layout.") }
                 if heading.count > layout.titleLimit, !isLastTry {
                     throw StructuredAnswerError("The title of \(id) was longer than \(layout.titleLimit) characters.")
@@ -103,12 +106,14 @@ public struct PresentationGenerator {
         }
     }
 
-    /// No special layout twice in a row, and a transition for each slide.
+    /// No layout twice in a row, and a transition for each slide.
     private func arranged(_ slides: [Slide]) -> [Slide] {
-        let plain = catalog.layouts(at: .middle).first?.id
         var slides = slides
         for index in slides.indices {
-            if index > 0, let plain, slides[index].layout == slides[index - 1].layout { slides[index].layout = plain }
+            if index > 0, slides[index].layout == slides[index - 1].layout,
+               let other = catalog.general(besides: slides[index].layout, index + 1 < slides.count ? slides[index + 1].layout : nil) {
+                slides[index].layout = other.id
+            }
             let wanted = index == 0 ? "fade" : index == slides.count - 1 ? "zoom" : "slide"
             slides[index].transition = catalog.transitions.contains(wanted) ? wanted : nil
         }
@@ -130,7 +135,7 @@ public struct PresentationGenerator {
     /// A new slide about `wish`, with its layout and title and no other text; nil when the model
     /// can't plan it.
     func plan(_ wish: String, after previous: String, of deck: Deck, request: PresentationRequest) async throws -> Slide? {
-        let layouts = catalog.layouts(at: .middle)
+        let layouts = catalog.layouts(at: .middle, for: SourceText(request.texts + [wish]))
         let before = deck.slides.first { $0.id == previous }?.title ?? ""
         let prompt = """
         \(request.context)
@@ -165,6 +170,7 @@ public struct PresentationGenerator {
     /// `wish` is what the person asks of this slide.
     public func write(_ slide: Slide, of deck: Deck, request: PresentationRequest, wish: String = "") async throws -> Slide {
         guard let layout = catalog.layouts.first(where: { $0.id == slide.layout }) else { return slide.failed }
+        let source = SourceText(request.texts + [wish])
         // The same start for every slide, so the model reads it only once.
         let prompt = """
         \(request.context)
@@ -176,7 +182,7 @@ public struct PresentationGenerator {
         """
         do {
             let fields = try await ai.ask(Self.system, prompt, schema: layout.schema, maxTokens: 600) { answer, isLastTry in
-                let (fields, tooLong) = try layout.fields(from: answer)
+                let (fields, tooLong) = try layout.fields(from: answer, source: source)
                 if !tooLong.isEmpty, !isLastTry { throw StructuredAnswerError(tooLong.joined(separator: " ")) }
                 return fields
             }
@@ -185,7 +191,13 @@ public struct PresentationGenerator {
             written.status = .ready
             return written
         } catch is StructuredAnswerError {
-            return slide.failed
+            // What it needs from the source isn't there, or the model can't copy it: said in another way.
+            guard layout.fields.contains(where: { $0.fromSource != nil }), let general = catalog.general(besides: slide.layout) else {
+                return slide.failed
+            }
+            var plain = slide
+            plain.layout = general.id
+            return try await write(plain, of: deck, request: request, wish: wish)
         }
     }
 }

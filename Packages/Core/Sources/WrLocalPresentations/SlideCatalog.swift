@@ -7,12 +7,14 @@ public struct SlideCatalog: Decodable, Equatable, Sendable {
     public static let titleKey = "title"
 
     public struct Layout: Decodable, Equatable, Sendable {
-        public enum Position: String, Decodable, Sendable { case first, middle, last }
+        public enum Position: String, Decodable, Sendable, CaseIterable { case first, middle, last }
 
         public let id: String
         public let use: String
         public let position: Position
         public let image: Bool
+        /// Fits any content, so it can replace a layout that repeats or that can't be written.
+        public let general: Bool?
         public let fields: [Field]
     }
 
@@ -26,6 +28,10 @@ public struct SlideCatalog: Decodable, Equatable, Sendable {
         public let key: String
         public let words: Int?
         public let maxChars: Int?
+        /// Must come from the person's own text, or the model would make it up.
+        public let fromSource: SourceKind?
+        /// The slide works without it.
+        public let optional: Bool?
         /// The least and the most items, for a field that repeats.
         public let `repeat`: [Int]?
         /// The texts of each item, when it has several.
@@ -35,6 +41,13 @@ public struct SlideCatalog: Decodable, Equatable, Sendable {
             guard let `repeat`, `repeat`.count == 2, `repeat`[0] <= `repeat`[1] else { return nil }
             return `repeat`[0]...`repeat`[1]
         }
+    }
+
+    public enum SourceKind: String, Decodable, Sendable {
+        /// A figure.
+        case number
+        /// Exact words.
+        case words
     }
 
     public struct Theme: Decodable, Equatable, Sendable, Identifiable {
@@ -48,8 +61,18 @@ public struct SlideCatalog: Decodable, Equatable, Sendable {
     public let themes: [Theme]
     public let transitions: [String]
 
-    func layouts(at position: Layout.Position) -> [Layout] {
-        layouts.filter { $0.position == position }
+    /// The layouts for a position that `source` has what they need for.
+    func layouts(at position: Layout.Position, for source: SourceText) -> [Layout] {
+        layouts.filter { layout in
+            layout.position == position
+                && layout.fields.allSatisfy { $0.optional == true || $0.fromSource.map(source.offers) ?? true }
+        }
+    }
+
+    /// A layout for any content, other than `others` when there is one.
+    func general(besides others: String?...) -> Layout? {
+        let general = layouts.filter { $0.general == true && $0.position == .middle }
+        return general.first { !others.contains($0.id) } ?? general.first
     }
 }
 
@@ -72,16 +95,22 @@ extension SlideCatalog.Layout {
     var instructions: String {
         written.map { field in
             let count = field.count.map { "\($0.lowerBound) to \($0.upperBound) items, each " } ?? ""
+            let origin = switch field.fromSource {
+            case .number: ", only the figure with its unit or currency sign, copied from the source"
+            case .words: field.optional == true
+                ? ", copied from the source, or \"none\" when it isn't there" : ", copied from the source word for word"
+            case nil: ""
+            }
             let size = field.parts.map { parts in
                 parts.map { "\"\($0.name)\" at most \($0.words) words" }.joined(separator: " and ")
             } ?? "at most \(field.words ?? 12) words"
-            return "- \"\(field.key)\": \(count)\(size)"
+            return "- \"\(field.key)\": \(count)\(size)\(origin)"
         }.joined(separator: "\n")
     }
 
     /// The texts in `answer`, keyed as the framework wants them (`point1`, `step2Label`), and what
     /// is wrong with them. Throws when the answer doesn't have the shape of `schema`.
-    func fields(from answer: Data) throws -> (fields: [Slide.Field], tooLong: [String]) {
+    func fields(from answer: Data, source: SourceText) throws -> (fields: [Slide.Field], tooLong: [String]) {
         guard let object = try? JSONSerialization.jsonObject(with: answer) as? [String: Any] else {
             throw StructuredAnswerError("The answer was not a JSON object.")
         }
@@ -104,6 +133,10 @@ extension SlideCatalog.Layout {
 
         for field in written {
             guard let count = field.count else {
+                if let kind = field.fromSource, !source.has(object[field.key] as? String ?? "", kind) {
+                    if field.optional == true { continue }
+                    throw StructuredAnswerError("\"\(field.key)\" was not in the source. Copy it from there.")
+                }
                 try addItem(object[field.key], field, key: field.key)
                 continue
             }
