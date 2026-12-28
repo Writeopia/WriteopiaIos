@@ -1,12 +1,12 @@
 {
   "format": 1,
-  "frameworkVersion": "0.1.0",
+  "frameworkVersion": "0.2.0",
   "layouts": [
     {
       "id": "cover",
       "use": "the opening slide",
       "position": "first",
-      "image": false,
+      "image": true,
       "fields": [
         {
           "key": "title",
@@ -24,7 +24,7 @@
       "id": "bullets",
       "use": "three or four parallel ideas",
       "position": "middle",
-      "image": false,
+      "image": true,
       "fields": [
         {
           "key": "title",
@@ -46,7 +46,7 @@
       "id": "timeline",
       "use": "stages that follow each other in time",
       "position": "middle",
-      "image": false,
+      "image": true,
       "fields": [
         {
           "key": "title",
@@ -78,7 +78,7 @@
       "id": "closing",
       "use": "the last slide: what to do next",
       "position": "last",
-      "image": false,
+      "image": true,
       "fields": [
         {
           "key": "title",

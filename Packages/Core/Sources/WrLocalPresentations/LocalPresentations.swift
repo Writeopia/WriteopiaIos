@@ -13,14 +13,18 @@ public final class LocalPresentations {
     /// The presentations a browser has loaded since their last work began.
     public private(set) var shown: Set<String> = []
 
-    @ObservationIgnored private let files: PresentationFiles
+    /// The slides being rewritten, as `<presentation>/<slide>`.
+    var rewriting: Set<String> = []
+    /// Why the model couldn't write or rewrite a slide, by presentation.
+    public internal(set) var editFailures: [String: String] = [:]
+
+    @ObservationIgnored let files: PresentationFiles
     @ObservationIgnored private let framework: SlidesFramework
-    @ObservationIgnored private let catalog: SlideCatalog?
-    @ObservationIgnored private let aiTasks: AiTasks
-    /// The last AI task of each presentation.
-    @ObservationIgnored private var tasks: [String: String] = [:]
+    @ObservationIgnored let catalog: SlideCatalog?
+    @ObservationIgnored let aiTasks: AiTasks
     @ObservationIgnored private lazy var server = {
         let server = SlidesServer(framework: framework) { [weak self] id in self?[id]?.deck }
+        server.asset = { [weak self] name, id in try? self.map { try Data(contentsOf: $0.files.asset(name, of: id)) } }
         server.onShown = { [weak self] id in self?.shown.insert(id) }
         return server
     }()
@@ -66,29 +70,27 @@ public final class LocalPresentations {
         work(on: id, ai: ai, open: open)
     }
 
+    /// A new id each time: a task that just failed stays in the list for a while.
+    func newTask(for id: String) -> String { "\(Self.taskPrefix)\(id)-\(UUID().uuidString)" }
+
     private func work(on id: String, ai: any StructuredGenerating, open: @escaping (URL) -> Void) {
-        // A new id each time: a task that just failed stays in the list for a while.
-        let task = "\(Self.taskPrefix)\(id)-\(UUID().uuidString)"
-        tasks[id] = task
+        let task = newTask(for: id)
         failures[id] = nil
         shown.remove(id)
         aiTasks.enqueue(id: task, description: String(localized: "Creating a presentation")) { [weak self] in
             guard let self else { return nil }
-            let failure = await result(of: id, ai: ai, open: open) { self.aiTasks.updateDescription(task, $0) }
+            let failure = await Self.failure {
+                try await self.make(id, ai: ai, open: open) { self.aiTasks.updateDescription(task, $0) }
+            }
             failures[id] = failure
             return failure
         }
     }
 
     /// Why it isn't complete, in words for the person; nil when it is, or was cancelled.
-    private func result(
-        of id: String,
-        ai: any StructuredGenerating,
-        open: (URL) -> Void,
-        progress: (String) -> Void
-    ) async -> String? {
+    static func failure(of work: () async throws -> String?) async -> String? {
         do {
-            return try await make(id, ai: ai, open: open, progress: progress)
+            return try await work()
         } catch is CancellationError {
             return nil
         } catch let error as URLError where error.code == .cancelled {
@@ -121,13 +123,16 @@ public final class LocalPresentations {
         if let url = try? await url(for: id) { open(url) }
         #endif
 
-        for index in self[id]?.deck?.slides.indices ?? 0..<0 {
-            // Read again each time: it may have been deleted meanwhile.
-            guard var deck = self[id]?.deck else { return nil }
-            guard deck.slides[index].status == .pending else { continue }
+        // Read again each time, and after each answer: the person may be editing it.
+        while let deck = self[id]?.deck, let index = deck.slides.firstIndex(where: { $0.status == .pending }) {
             progress(String(localized: "Writing slide \(index + 1) of \(deck.slides.count): \(deck.title)"))
-            deck.slides[index] = try await generator.write(deck.slides[index], of: deck, request: request)
-            update(id, deck)
+            let written = try await generator.write(deck.slides[index], of: deck, request: request)
+            guard var now = self[id]?.deck else { return nil }
+            guard let place = now.slides.firstIndex(where: { $0.id == written.id }) else { continue }
+            // Its title and image may have changed meanwhile.
+            now.slides[place].status = written.status
+            now.slides[place].fields += written.fields.filter { field in !now.slides[place].fields.contains { $0.key == field.key } }
+            update(id, now)
         }
         guard let deck = self[id]?.deck, !deck.isFinished else { return nil }
         let failed = deck.slides.filter { $0.status == .failed }.count
@@ -138,7 +143,7 @@ public final class LocalPresentations {
 
     public subscript(id: String) -> LocalPresentation? { presentations.first { $0.id == id } }
 
-    private func update(_ id: String, _ deck: Deck) {
+    func update(_ id: String, _ deck: Deck) {
         guard let index = presentations.firstIndex(where: { $0.id == id }) else { return }
         presentations[index].deck = deck
         // A failed write costs only what is made again after quitting.
@@ -147,7 +152,7 @@ public final class LocalPresentations {
     }
 
     public func delete(_ id: String) throws {
-        if let task = tasks.removeValue(forKey: id) { aiTasks.cancel(task) }
+        for task in aiTasks.tasks where task.id.hasPrefix(Self.taskPrefix + id) { aiTasks.cancel(task.id) }
         try files.delete(id)
         presentations.removeAll { $0.id == id }
     }
@@ -155,7 +160,7 @@ public final class LocalPresentations {
     /// The presentation as one HTML file.
     public func export(_ id: String) throws -> Data {
         guard let deck = self[id]?.deck else { throw CocoaError(.fileNoSuchFile) }
-        return try framework.export(deck)
+        return try framework.export(deck) { try Data(contentsOf: files.asset($0, of: id)) }
     }
 
     #if os(macOS)

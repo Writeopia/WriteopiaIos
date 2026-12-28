@@ -23,8 +23,15 @@ public struct SlidesFramework: Sendable {
         try JSONDecoder().decode(SlideCatalog.self, from: data("catalog.json"))
     }
 
-    /// `deck` as one HTML file that opens anywhere, without the app or the internet.
-    public func export(_ deck: Deck) throws -> Data {
+    /// `deck` as one HTML file that opens anywhere, without the app or the internet. `asset` reads
+    /// the image with a name.
+    public func export(_ deck: Deck, asset: (String) throws -> Data) throws -> Data {
+        var deck = deck
+        for index in deck.slides.indices {
+            guard let image = deck.slides[index].image else { continue }
+            let data = try asset(image.name).base64EncodedString()
+            deck.slides[index].image?.src = "data:\(SlideImageFile.type(of: image.name));base64,\(data)"
+        }
         let page = String(decoding: try data("standalone.html"), as: UTF8.self)
         let place = #"id="writeopia-content">"#
         guard let range = page.range(of: place) else { throw CocoaError(.fileReadCorruptFile) }

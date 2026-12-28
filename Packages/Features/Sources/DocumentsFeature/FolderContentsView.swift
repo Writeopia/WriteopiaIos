@@ -773,7 +773,7 @@ private struct LocalPresentationsHost: ViewModifier {
         content.sheet(isPresented: $isPresented) {
             if let library {
                 LocalPresentationsSheet(library: library, ai: ai)
-                    .wrSheetSize(width: 520, height: 560)
+                    .wrSheetSize(width: 580, height: 640)
             }
         }
         #else

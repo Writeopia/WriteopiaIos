@@ -46,6 +46,20 @@ struct PresentationFiles {
         }
     }
 
+    func asset(_ name: String, of id: String) -> URL {
+        folder.appending(path: id).appending(path: "assets").appending(path: name)
+    }
+
+    func saveAsset(_ data: Data, name: String, of id: String) throws {
+        let file = asset(name, of: id)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: file, options: .atomic)
+    }
+
+    func deleteAsset(_ name: String, of id: String) throws {
+        try FileManager.default.removeItem(at: asset(name, of: id))
+    }
+
     func delete(_ id: String) throws {
         try FileManager.default.removeItem(at: folder.appending(path: id))
     }

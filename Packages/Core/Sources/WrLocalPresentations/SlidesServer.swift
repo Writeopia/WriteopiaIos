@@ -12,6 +12,8 @@ final class SlidesServer {
 
     private let framework: SlidesFramework
     private let deck: (String) -> Deck?
+    /// Reads an image of a deck.
+    var asset: (_ name: String, _ deck: String) -> Data? = { _, _ in nil }
     /// Told when a page has loaded a deck and started to follow it.
     var onShown: (String) -> Void = { _ in }
     let token: String
@@ -55,9 +57,16 @@ final class SlidesServer {
         guard request.method == "GET" else { return .data(httpResponse(status: 405)) }
         // "/token/deck/file": only names known here are answered, so no path can lead elsewhere.
         let path = request.path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
-        guard path.count == 4, path[0].isEmpty, path[1] == token, let deck = deck(path[2]) else {
+        guard path.count >= 4, path[0].isEmpty, path[1] == token, let deck = deck(path[2]) else {
             return .data(httpResponse(status: 404))
         }
+        if path.count == 5, path[3] == "assets" {
+            // Only the images the deck has now.
+            guard let image = deck.slides.lazy.compactMap(\.image).first(where: { $0.name == path[4] }),
+                  let data = asset(image.name, deck.id) else { return .data(httpResponse(status: 404)) }
+            return .data(ok(data, SlideImageFile.type(of: image.name)))
+        }
+        guard path.count == 4 else { return .data(httpResponse(status: 404)) }
         switch path[3] {
         case "deck.json":
             return .data(ok(try? JSONEncoder().encode(deck), "application/json"))

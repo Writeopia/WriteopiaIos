@@ -117,19 +117,62 @@ public struct PresentationGenerator {
 
     // MARK: - Slides
 
+    private func list(_ deck: Deck) -> String {
+        "The slides of the presentation \"\(deck.title)\":\n"
+            + deck.slides.enumerated().map { "\($0.offset + 1). \($0.element.title)" }.joined(separator: "\n")
+    }
+
+    private func asked(_ wish: String) -> String {
+        let wish = wish.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1000)
+        return wish.isEmpty ? "" : "\nWhat the person wants on this slide; follow it: \(wish)"
+    }
+
+    /// A new slide about `wish`, with its layout and title and no other text; nil when the model
+    /// can't plan it.
+    func plan(_ wish: String, after previous: String, of deck: Deck, request: PresentationRequest) async throws -> Slide? {
+        let layouts = catalog.layouts(at: .middle)
+        let before = deck.slides.first { $0.id == previous }?.title ?? ""
+        let prompt = """
+        \(request.context)
+        \(list(deck))
+
+        The person adds a slide after "\(before)". Choose its layout and write its title, of at most 7 words, different \
+        from the others.
+        Layouts:
+        \(layouts.map { "- \($0.id): \($0.use)" }.joined(separator: "\n"))\(asked(wish))
+        """
+        let schema = JSONSchema.object([.init("layout", .choice(layouts.map(\.id))), .init("title", .string)])
+        do {
+            return try await ai.ask(Self.system, prompt, schema: schema, maxTokens: 100) { answer, _ in
+                let object = try? JSONSerialization.jsonObject(with: answer) as? [String: Any]
+                guard let layout = layouts.first(where: { $0.id == object?["layout"] as? String }),
+                      let title = (object?["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty
+                else { throw StructuredAnswerError("The slide had no title or layout.") }
+                return Slide(
+                    // Never the id of a slide that was removed.
+                    id: "s\(UUID().uuidString.prefix(8).lowercased())", layout: layout.id, status: .pending,
+                    transition: catalog.transitions.contains("slide") ? "slide" : nil,
+                    fields: [.init(SlideCatalog.titleKey, title.shortened(to: layout.titleLimit))]
+                )
+            }
+        } catch is StructuredAnswerError {
+            return nil
+        }
+    }
+
     /// `slide` with its texts. Marked as failed when the model can't write it; throws only when the
     /// model can't be reached, or on cancelling.
-    public func write(_ slide: Slide, of deck: Deck, request: PresentationRequest) async throws -> Slide {
+    /// `wish` is what the person asks of this slide.
+    public func write(_ slide: Slide, of deck: Deck, request: PresentationRequest, wish: String = "") async throws -> Slide {
         guard let layout = catalog.layouts.first(where: { $0.id == slide.layout }) else { return slide.failed }
         // The same start for every slide, so the model reads it only once.
         let prompt = """
         \(request.context)
-        The slides of the presentation "\(deck.title)":
-        \(deck.slides.enumerated().map { "\($0.offset + 1). \($0.element.title)" }.joined(separator: "\n"))
+        \(list(deck))
 
         Write the texts of the slide "\(slide.title)" (\(layout.use)). Say what only this slide says: don't repeat \
         its title or the other slides. Short phrases, without a full stop at the end of list items.
-        \(layout.instructions)
+        \(layout.instructions)\(asked(wish))
         """
         do {
             let fields = try await ai.ask(Self.system, prompt, schema: layout.schema, maxTokens: 600) { answer, isLastTry in

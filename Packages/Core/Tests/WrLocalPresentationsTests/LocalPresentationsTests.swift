@@ -1,6 +1,8 @@
 import CryptoKit
 import Foundation
+import ImageIO
 import Testing
+import UniformTypeIdentifiers
 import WrAI
 import WrHTTPServer
 import WrInterview
@@ -52,7 +54,7 @@ private func texts(_ slide: Slide) -> [String: String] {
 
     @Test func anExportCannotCloseItsScript() throws {
         let deck = Deck(id: "d", title: "</script><b>", language: "en", theme: .init(id: "mono"), slides: [])
-        let page = String(decoding: try SlidesFramework.bundled.export(deck), as: UTF8.self)
+        let page = String(decoding: try SlidesFramework.bundled.export(deck) { _ in Data() }, as: UTF8.self)
         #expect(page.contains(#"id="writeopia-content">{"#))
         #expect(!page.contains("</script><b>"))
     }
@@ -248,11 +250,161 @@ private func texts(_ slide: Slide) -> [String: String] {
     }
 }
 
+/// A picture as a camera writes it, with where it was taken.
+private func photo(width: Int, height: Int, alpha: Bool = false) throws -> Data {
+    let info: CGImageAlphaInfo = alpha ? .premultipliedLast : .noneSkipLast
+    let context = try #require(CGContext(
+        data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: info.rawValue
+    ))
+    let output = NSMutableData()
+    let type: UTType = alpha ? .png : .jpeg
+    let destination = try #require(CGImageDestinationCreateWithData(output, type.identifier as CFString, 1, nil))
+    let gps = [kCGImagePropertyGPSLatitude: 38.7, kCGImagePropertyGPSLatitudeRef: "N"] as CFDictionary
+    CGImageDestinationAddImage(destination, try #require(context.makeImage()), [kCGImagePropertyGPSDictionary: gps] as CFDictionary)
+    #expect(CGImageDestinationFinalize(destination))
+    return output as Data
+}
+
+private func properties(_ data: Data) throws -> [CFString: Any] {
+    let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+    return try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+}
+
+@Suite final class EditingTests {
+    private let folder = URL.temporaryDirectory.appending(path: "local-presentations-\(UUID().uuidString)")
+    private let tasks = AiTasks()
+    private let library: LocalPresentations
+    private let id = "p1"
+
+    init() throws {
+        let files = PresentationFiles(folder: folder)
+        let slides = [
+            Slide(id: "s1", layout: "cover", status: .ready, fields: [.init("title", "Horta")]),
+            Slide(id: "s2", layout: "bullets", status: .ready, fields: [.init("title", "Plano"), .init("point1", "a"), .init("point2", "b"), .init("point3", "c")]),
+            Slide(id: "s3", layout: "timeline", status: .failed, fields: [.init("title", "Passos")]),
+        ]
+        try files.save(LocalPresentation(
+            id: id, info: .init(request: request, createdAt: .now),
+            deck: Deck(id: id, title: "Horta", language: "pt", theme: .init(id: "mono"), slides: slides)
+        ))
+        library = LocalPresentations(folder: folder, aiTasks: tasks)
+    }
+
+    deinit { try? FileManager.default.removeItem(at: folder) }
+
+    private var slides: [Slide] { library[id]?.deck?.slides ?? [] }
+    private var saved: Deck? { LocalPresentations(folder: folder, aiTasks: tasks)[id]?.deck }
+    private var assets: [String] {
+        (try? FileManager.default.contentsOfDirectory(atPath: folder.appending(path: "\(id)/assets").path)) ?? []
+    }
+
+    @Test func eachChangeIsSaved() {
+        library.setText("novo", key: "point2", slide: "s2", of: id)
+        library.setTheme("aurora", of: id)
+        library.moveSlide("s2", by: -1, of: id)
+        library.moveSlide("s2", by: -1, of: id)
+        library.removeSlide("s1", of: id)
+        #expect(saved == library[id]?.deck)
+        #expect(saved?.theme.id == "aurora")
+        #expect(slides.map(\.id) == ["s2", "s3"])
+        #expect(texts(slides[0])["point2"] == "novo")
+        library.removeSlide("s2", of: id)
+        library.removeSlide("s3", of: id)
+        #expect(slides.count == 1, "the last slide stays")
+    }
+
+    @Test func textsAreAddedUpToWhatTheLayoutHolds() {
+        #expect(library.missingKeys(of: slides[0]) == ["subtitle"])
+        library.addText(to: "s2", of: id)
+        #expect(slides[1].fields.last?.key == "point4")
+        #expect(library.missingKeys(of: slides[1]).isEmpty)
+        library.addText(to: "s3", of: id)
+        #expect(slides[2].fields.map(\.key) == ["title", "step1Label", "step1Text"])
+        library.setText("Cavar", key: "step1Text", slide: "s3", of: id)
+        #expect(slides[2].status == .ready, "written by hand")
+    }
+
+    @Test func imagesAreMadeSmallerAndForgetWhereTheyWereTaken() throws {
+        let original = try photo(width: 4000, height: 1000)
+        #expect(try properties(original)[kCGImagePropertyGPSDictionary] != nil)
+        let kept = try properties(SlideImageFile(original).data)
+        #expect(kept[kCGImagePropertyPixelWidth] as? Int == 2560)
+        #expect(kept[kCGImagePropertyGPSDictionary] == nil)
+        let small = try SlideImageFile(photo(width: 40, height: 10, alpha: true))
+        #expect(try properties(small.data)[kCGImagePropertyPixelWidth] as? Int == 40)
+        #expect(small.name.hasSuffix(".png"), "keeps what is transparent")
+        #expect(throws: UnreadableImage.self) { try SlideImageFile(Data("<svg onload='x'/>".utf8)) }
+    }
+
+    @Test func anImageIsReplacedRemovedAndExported() throws {
+        try library.setImage(photo(width: 40, height: 30), slide: "s2", of: id)
+        library.setImagePlace(.background, slide: "s2", of: id)
+        let first = try #require(slides[1].image)
+        try library.setImage(photo(width: 50, height: 30), slide: "s2", of: id)
+        let second = try #require(slides[1].image)
+        #expect(second.place == .background)
+        #expect(assets == [second.name] && first.name != second.name)
+        #expect(String(decoding: try library.export(id), as: UTF8.self).contains("data:image\\/jpeg;base64,"))
+        library.removeImage(slide: "s2", of: id)
+        #expect(assets.isEmpty && slides[1].image == nil)
+    }
+
+    @Test func rewritingKeepsTheOldTextsWhenItFails() async {
+        let before = slides[1]
+        library.rewrite("s2", asking: "mais curto", of: id, ai: FakeModel([.success("{"), .success("{")]))
+        #expect(library.isRewriting("s2", of: id))
+        await tasks.waitUntilDone(prefix: LocalPresentations.taskPrefix)
+        #expect(slides[1] == before)
+        #expect(library.editFailures[id] != nil)
+        #expect(!library.isRewriting("s2", of: id))
+
+        let model = FakeModel([.success(#"{"point":["x","y","z"]}"#)])
+        library.rewrite("s2", asking: "mais curto", of: id, ai: model)
+        await tasks.waitUntilDone(prefix: LocalPresentations.taskPrefix)
+        #expect(texts(slides[1])["point1"] == "x")
+        #expect(model.requests[0].prompt.contains("mais curto"))
+        #expect(library.editFailures[id] == nil)
+    }
+
+    @Test func aNewSlideGoesAfterTheOneChosen() async {
+        let model = FakeModel([.success(#"{"layout":"bullets","title":"Custos"}"#), .success(#"{"point":["x","y","z"]}"#)])
+        library.addSlide("quanto custa", after: "s1", of: id, ai: model)
+        await tasks.waitUntilDone(prefix: LocalPresentations.taskPrefix)
+        #expect(slides.map(\.title) == ["Horta", "Custos", "Plano", "Passos"])
+        #expect(Set(slides.map(\.id)).count == 4)
+    }
+
+    @Test func editsMadeWhileTheModelWritesAreKept() async {
+        // The person changes things between the question to the model and its answer.
+        final class Meddling: StructuredGenerating {
+            let act: () -> Void
+            init(_ act: @escaping () -> Void) { self.act = act }
+            func generate(_ request: StructuredRequest) async throws -> Data {
+                act()
+                return Data(steps.utf8)
+            }
+            func prewarm() async {}
+        }
+        let library = library, id = id
+        library.resume(id, ai: Meddling {
+            library.setText("Outro título", key: "title", slide: "s3", of: id)
+            library.setText("mudou", key: "point1", slide: "s2", of: id)
+            library.removeSlide("s1", of: id)
+        }) { _ in }
+        await tasks.waitUntilDone(prefix: LocalPresentations.taskPrefix)
+        #expect(slides.map(\.id) == ["s2", "s3"])
+        #expect(texts(slides[0])["point1"] == "mudou")
+        #expect(slides[1].title == "Outro título")
+        #expect(slides[1].status == .ready && texts(slides[1])["step1Text"] == "Cavar")
+    }
+}
+
 #if os(macOS)
 @Suite struct SlidesServerTests {
     private let deck = Deck(
         id: "d1", title: "Horta", language: "pt", theme: .init(id: "mono"),
-        slides: [Slide(id: "s1", layout: "cover", status: .ready, fields: [.init("title", "Linha\nnova")])]
+        slides: [Slide(id: "s1", layout: "cover", status: .ready, fields: [.init("title", "Linha\nnova")], image: .init(src: "assets/a.jpg", alt: "", place: .side))]
     )
 
     private func get(_ url: URL, host: String? = nil) async throws -> (Int, String) {
@@ -272,14 +424,17 @@ private func texts(_ slide: Slide) -> [String: String] {
         #expect(try JSONDecoder().decode(Deck.self, from: Data(json.utf8)) == deck)
 
         let port = try #require(server.port)
+        server.asset = { name, _ in name == "a.jpg" ? Data("jpg".utf8) : Data("secret".utf8) }
         func status(_ path: String, host: String? = nil, method: String = "GET") -> SlidesServer.Answer {
             server.respond(to: HTTPRequest(method: method, path: path, headers: ["host": host ?? "127.0.0.1:\(port)"]))
         }
         let missing = SlidesServer.Answer.data(httpResponse(status: 404))
         for path in ["/", "/wrong/d1/", "/\(server.token)/d2/", "/\(server.token)/d1/catalog.json",
-                     "/\(server.token)/d1/../../x", "/\(server.token)/d1/..%2f..%2fx", "/\(server.token)/../"] {
+                     "/\(server.token)/d1/assets/b.jpg", "/\(server.token)/d1/assets/..", "/\(server.token)/d1/../../x", "/\(server.token)/d1/..%2f..%2fx", "/\(server.token)/../"] {
             #expect(status(path) == missing, "\(path)")
         }
+        guard case .data(let image) = status("/\(server.token)/d1/assets/a.jpg") else { return #expect(Bool(false)) }
+        #expect(String(decoding: image, as: UTF8.self).contains("Content-Type: image/jpeg"))
         #expect(status("/\(server.token)/d1/", host: "evil.example:\(port)") == .data(httpResponse(status: 403)))
         #expect(status("/\(server.token)/d1/", method: "POST") == .data(httpResponse(status: 405)))
     }
@@ -351,6 +506,25 @@ private final class TimedModel: StructuredGenerating {
         print("LIVE deck \(folder.path)/\(id)/deck.json")
         #expect(library[id]?.isFinished == true)
         try library.export(id).write(to: folder.appending(path: "\(id).html"))
+    }
+
+    @Test func rewritesAndAddsASlide() async throws {
+        let ai = TimedModel(OllamaStructured(api: OllamaAPI(baseURL: OllamaAPI.defaultURL), model: ProcessInfo.processInfo.environment["LIVE_OLLAMA_MODEL"] ?? ""))
+        let generator = PresentationGenerator(ai: ai, catalog: try SlidesFramework.bundled.catalog())
+        let request = PresentationRequest(source: "Why small coffee shops should start a loyalty program, for shop owners")
+        let bullets = Slide(id: "s2", layout: "bullets", status: .ready, fields: [
+            .init("title", "Why regulars matter"), .init("point1", "They come on slow days"), .init("point2", "They bring friends"), .init("point3", "They give feedback"),
+        ])
+        let deck = Deck(id: "d", title: "Turn visitors into regulars", language: "en", theme: .init(id: "paper"), slides: [
+            Slide(id: "s1", layout: "cover", status: .ready, fields: [.init("title", "Turn visitors into regulars")]), bullets,
+        ])
+        let rewritten = try await generator.write(bullets, of: deck, request: request, wish: "Talk about rainy days and birthdays")
+        print("LIVE rewritten:", rewritten.fields.map(\.text))
+        #expect(rewritten.status == .ready)
+        let planned = try #require(try await generator.plan("the three steps to launch, one per week", after: "s2", of: deck, request: request))
+        let added = try await generator.write(planned, of: deck, request: request, wish: "the three steps to launch, one per week")
+        print("LIVE added:", added.layout, added.fields.map(\.text))
+        #expect(added.status == .ready)
     }
 
     @Test func asksAndDecidesTheLength() async throws {

@@ -19,6 +19,8 @@ struct LocalPresentationsSheet: View {
     @State private var request = PresentationRequest(source: "")
     /// The questions of the model, once the person said what the presentation is about.
     @State private var questions: InterviewFlow<PresentationRequest>?
+    /// The presentation being edited.
+    @State private var editing: String?
     /// The presentation being made, until the browser shows it.
     @State private var making: String?
     @State private var error: String?
@@ -27,7 +29,9 @@ struct LocalPresentationsSheet: View {
     var body: some View {
         NavigationStack {
             Group {
-                if let making {
+                if let editing {
+                    LocalPresentationEditor(library: library, id: editing, ai: ai)
+                } else if let making {
                     LocalPresentationWaiting(library: library, id: making) {
                         if let ai { library.resume(making, ai: ai) { openURL($0) } }
                     }
@@ -41,13 +45,19 @@ struct LocalPresentationsSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     // Closing while it is made leaves it going, in the AI tasks.
-                    if questions == nil || making != nil {
+                    if editing != nil {
+                        Button("Back") { editing = nil }
+                    } else if questions == nil || making != nil {
                         Button("Close") { dismiss() }
                     } else {
                         Button("Back") { questions = nil }
                     }
                 }
-                if questions == nil {
+                if let editing {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Open in the browser") { open(editing) }
+                    }
+                } else if questions == nil {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Continue", action: ask)
                             .disabled(ai == nil || !request.isValid)
@@ -126,7 +136,7 @@ struct LocalPresentationsSheet: View {
                 Text(presentation.title).lineLimit(1)
                 Group {
                     if isWorking {
-                        Text("Being created…")
+                        Text("Being written…")
                     } else if presentation.isFinished {
                         Text(presentation.createdAt, format: .relative(presentation: .named))
                     } else {
@@ -143,7 +153,9 @@ struct LocalPresentationsSheet: View {
                 Button("Continue") { library.resume(presentation.id, ai: ai) { openURL($0) } }
             }
             if presentation.deck != nil {
-                Button("Open") { open(presentation) }
+                Button("Edit") { editing = presentation.id }
+                    .accessibilityIdentifier("localPresentation.edit")
+                Button("Open") { open(presentation.id) }
             }
             Menu {
                 Button("Export as HTML…") { export(presentation) }.disabled(!presentation.isFinished)
@@ -168,9 +180,9 @@ struct LocalPresentationsSheet: View {
         }
     }
 
-    private func open(_ presentation: LocalPresentation) {
+    private func open(_ id: String) {
         Task {
-            do { openURL(try await library.url(for: presentation.id)) } catch { self.error = error.localizedDescription }
+            do { openURL(try await library.url(for: id)) } catch { self.error = error.localizedDescription }
         }
     }
 
