@@ -82,6 +82,22 @@ extension SlideCatalog.Layout {
 
     var titleLimit: Int { fields.first { $0.key == SlideCatalog.titleKey }?.maxChars ?? 60 }
 
+    /// How many characters fit in the text with this key (`title`, `point2`, `step1Label`).
+    func limit(of key: String) -> Int? {
+        for field in fields {
+            guard field.count != nil else {
+                if field.key == key { return field.maxChars }
+                continue
+            }
+            guard key.hasPrefix(field.key) else { continue }
+            let rest = key.dropFirst(field.key.count)
+            guard rest.first?.isNumber == true else { continue }
+            let part = rest.drop(while: \.isNumber)
+            return field.parts.map { parts in parts.first { $0.key == part }?.maxChars } ?? field.maxChars
+        }
+        return nil
+    }
+
     var schema: JSONSchema {
         .object(written.map { field in
             let item: JSONSchema = field.parts.map { parts in

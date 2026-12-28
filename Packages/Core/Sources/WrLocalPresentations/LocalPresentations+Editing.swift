@@ -10,7 +10,7 @@ public extension LocalPresentations {
     // MARK: - Texts
 
     func setTitle(_ title: String, of id: String) {
-        change(id) { $0.title = String(title.prefix(Self.maxTextLength)) }
+        change(id, typing: "title") { $0.title = String(title.prefix(Self.maxTextLength)) }
     }
 
     func setTheme(_ theme: String, of id: String) {
@@ -18,12 +18,17 @@ public extension LocalPresentations {
     }
 
     func setText(_ text: String, key: String, slide: String, of id: String) {
-        change(id, slide: slide) { slide in
+        change(id, slide: slide, typing: "\(slide)/\(key)") { slide in
             guard let index = slide.fields.firstIndex(where: { $0.key == key }) else { return }
             slide.fields[index].text = String(text.prefix(Self.maxTextLength))
             // Written by hand after the model couldn't.
             if slide.status == .failed, key != SlideCatalog.titleKey, !text.isEmpty { slide.status = .ready }
         }
+    }
+
+    /// How many characters fit in a text of the slide; nil when that isn't known.
+    func limit(of key: String, in slide: Slide) -> Int? {
+        catalog?.layouts.first { $0.id == slide.layout }?.limit(of: key)
     }
 
     /// The keys of the next text the slide's layout has room for; empty when it is full.
@@ -51,9 +56,8 @@ public extension LocalPresentations {
     // MARK: - Slides
 
     func removeSlide(_ slide: String, of id: String) {
-        guard let deck = self[id]?.deck, deck.slides.count > 1, let removed = deck.slides.first(where: { $0.id == slide }) else { return }
+        guard let deck = self[id]?.deck, deck.slides.count > 1 else { return }
         change(id) { $0.slides.removeAll { $0.id == slide } }
-        deleteFile(of: removed.image, in: id)
     }
 
     /// Moves the slide `offset` places, -1 being one earlier.
@@ -64,7 +68,24 @@ public extension LocalPresentations {
         }
     }
 
+    // MARK: - Undoing
+
+    func canUndo(_ id: String) -> Bool { history[id]?.undos.isEmpty == false }
+    func canRedo(_ id: String) -> Bool { history[id]?.redos.isEmpty == false }
+
+    func undo(_ id: String) {
+        guard let deck = self[id]?.deck, let undone = history[id]?.undo(deck) else { return }
+        update(id, undone)
+    }
+
+    func redo(_ id: String) {
+        guard let deck = self[id]?.deck, let redone = history[id]?.redo(deck) else { return }
+        update(id, redone)
+    }
+
     // MARK: - Images
+    //
+    // The file of a removed image stays, to undo it, and is deleted when the app starts again.
 
     /// Puts an image in the slide, in place of the one it had.
     func setImage(_ data: Data, slide: String, of id: String) throws {
@@ -74,12 +95,11 @@ public extension LocalPresentations {
         change(id, slide: slide) {
             $0.image = SlideImage(src: "assets/\(file.name)", alt: "", place: old.image?.place ?? .side)
         }
-        deleteFile(of: old.image, in: id)
     }
 
     /// What the image shows, for people who can't see it.
     func setImageDescription(_ text: String, slide: String, of id: String) {
-        change(id, slide: slide) { $0.image?.alt = String(text.prefix(Self.maxTextLength)) }
+        change(id, slide: slide, typing: "\(slide)/image") { $0.image?.alt = String(text.prefix(Self.maxTextLength)) }
     }
 
     func setImagePlace(_ place: SlideImage.Place, slide: String, of id: String) {
@@ -87,9 +107,7 @@ public extension LocalPresentations {
     }
 
     func removeImage(slide: String, of id: String) {
-        let image = self[id]?.deck?.slides.first { $0.id == slide }?.image
         change(id, slide: slide) { $0.image = nil }
-        deleteFile(of: image, in: id)
     }
 
     /// Where the image of the slide is on this Mac.
@@ -161,22 +179,20 @@ public extension LocalPresentations {
 
     // MARK: - Helpers
 
-    private func change(_ id: String, _ change: (inout Deck) -> Void) {
+    /// `typing` names the text being typed in, so that a word isn't undone letter by letter.
+    private func change(_ id: String, typing: String? = nil, _ change: (inout Deck) -> Void) {
         guard var deck = self[id]?.deck else { return }
         let before = deck
         change(&deck)
-        if deck != before { update(id, deck) }
+        guard deck != before else { return }
+        history[id, default: EditHistory()].add(before: before, after: deck, typing: typing)
+        update(id, deck)
     }
 
-    private func change(_ id: String, slide: String, _ change: (inout Slide) -> Void) {
-        self.change(id) { deck in
+    private func change(_ id: String, slide: String, typing: String? = nil, _ change: (inout Slide) -> Void) {
+        self.change(id, typing: typing) { deck in
             guard let index = deck.slides.firstIndex(where: { $0.id == slide }) else { return }
             change(&deck.slides[index])
         }
-    }
-
-    private func deleteFile(of image: SlideImage?, in id: String) {
-        // One left behind only takes space, until the presentation is deleted.
-        if let image { try? files.deleteAsset(image.name, of: id) }
     }
 }

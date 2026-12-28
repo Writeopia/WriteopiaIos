@@ -390,10 +390,85 @@ private func properties(_ data: Data) throws -> [CFString: Any] {
         try library.setImage(photo(width: 50, height: 30), slide: "s2", of: id)
         let second = try #require(slides[1].image)
         #expect(second.place == .background)
-        #expect(assets == [second.name] && first.name != second.name)
+        #expect(first.name != second.name)
+        library.undo(id)
+        #expect(slides[1].image == first && assets.contains(first.name))
+        library.redo(id)
+        #expect(slides[1].image == second)
         #expect(String(decoding: try library.export(id), as: UTF8.self).contains("data:image\\/jpeg;base64,"))
+        #expect(saved != nil && assets == [second.name], "starting again deletes the unused ones")
         library.removeImage(slide: "s2", of: id)
-        #expect(assets.isEmpty && slides[1].image == nil)
+        #expect(saved != nil && assets.isEmpty && slides[1].image == nil)
+    }
+
+    @Test func everyChangeCanBeUndoneAndMadeAgain() throws {
+        var decks = [try #require(library[id]?.deck)]
+        #expect(!library.canUndo(id))
+        let changes: [() -> Void] = [
+            { self.library.setText("novo", key: "point2", slide: "s2", of: self.id) },
+            { self.library.setTheme("aurora", of: self.id) },
+            { self.library.addText(to: "s2", of: self.id) },
+            { self.library.moveSlide("s2", by: -1, of: self.id) },
+            { self.library.removeSlide("s2", of: self.id) },
+            { self.library.setText("Cavar", key: "title", slide: "s3", of: self.id) },
+            { self.library.setTitle("Outra", of: self.id) },
+        ]
+        for change in changes {
+            change()
+            decks.append(try #require(library[id]?.deck))
+        }
+        for deck in decks.dropLast().reversed() {
+            library.undo(id)
+            #expect(library[id]?.deck == deck)
+        }
+        #expect(!library.canUndo(id) && saved == decks[0])
+        for deck in decks.dropFirst() {
+            library.redo(id)
+            #expect(library[id]?.deck == deck)
+        }
+        #expect(!library.canRedo(id))
+        library.undo(id)
+        library.setTheme("paper", of: id)
+        #expect(!library.canRedo(id), "a new change ends what could be made again")
+    }
+
+    @Test func typingIsUndoneTogether() throws {
+        for text in ["n", "no", "nov"] { library.setText(text, key: "point1", slide: "s2", of: id) }
+        library.setText("x", key: "point2", slide: "s2", of: id)
+        library.undo(id)
+        #expect(texts(slides[1])["point1"] == "nov")
+        library.undo(id)
+        #expect(texts(slides[1])["point1"] == "a" && !library.canUndo(id))
+
+        let deck = try #require(library[id]?.deck)
+        var history = EditHistory()
+        let start = ContinuousClock.now
+        history.add(before: deck, after: deck, typing: "t", now: start)
+        history.add(before: deck, after: deck, typing: "t", now: start + .seconds(1))
+        #expect(history.undos.count == 1)
+        history.add(before: deck, after: deck, typing: "t", now: start + .seconds(5))
+        #expect(history.undos.count == 2, "after a pause")
+    }
+
+    @Test func undoingKeepsWhatTheModelWroteSince() async {
+        library.setText("Outro", key: "title", slide: "s3", of: id)
+        library.moveSlide("s3", by: -1, of: id)
+        library.resume(id, ai: FakeModel([.success(steps)])) { _ in }
+        await tasks.waitUntilDone(prefix: LocalPresentations.taskPrefix)
+        library.undo(id)
+        library.undo(id)
+        #expect(slides.map(\.id) == ["s1", "s2", "s3"])
+        #expect(slides[2].title == "Passos")
+        #expect(slides[2].status == .ready && texts(slides[2])["step1Text"] == "Cavar")
+    }
+
+    @Test func knowsHowMuchFits() {
+        let timeline = Slide(id: "x", layout: "timeline", status: .ready, fields: [])
+        #expect(library.limit(of: "title", in: timeline) == 60)
+        #expect(library.limit(of: "step3Label", in: timeline) == 22)
+        #expect(library.limit(of: "step3Text", in: timeline) == 80)
+        #expect(library.limit(of: "point4", in: slides[1]) == 90)
+        #expect(library.limit(of: "other", in: timeline) == nil)
     }
 
     @Test func rewritingKeepsTheOldTextsWhenItFails() async {
@@ -409,6 +484,8 @@ private func properties(_ data: Data) throws -> [CFString: Any] {
         library.rewrite("s2", asking: "mais curto", of: id, ai: model)
         await tasks.waitUntilDone(prefix: LocalPresentations.taskPrefix)
         #expect(texts(slides[1])["point1"] == "x")
+        library.undo(id)
+        #expect(slides[1] == before)
         #expect(model.requests[0].prompt.contains("mais curto"))
         #expect(library.editFailures[id] == nil)
     }

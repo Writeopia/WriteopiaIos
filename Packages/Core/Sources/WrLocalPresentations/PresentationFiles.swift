@@ -56,8 +56,15 @@ struct PresentationFiles {
         try data.write(to: file, options: .atomic)
     }
 
-    func deleteAsset(_ name: String, of id: String) throws {
-        try FileManager.default.removeItem(at: asset(name, of: id))
+    /// Deletes the images that were removed from the slides.
+    func deleteUnusedAssets(of presentation: LocalPresentation) {
+        // Without a deck that can be read, nothing says which are unused.
+        guard let deck = presentation.deck else { return }
+        let used = Set(deck.slides.compactMap(\.image?.name))
+        let assets = folder.appending(path: presentation.id).appending(path: "assets")
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: assets.path)) ?? [] where !used.contains(name) {
+            try? FileManager.default.removeItem(at: assets.appending(path: name))
+        }
     }
 
     func delete(_ id: String) throws {

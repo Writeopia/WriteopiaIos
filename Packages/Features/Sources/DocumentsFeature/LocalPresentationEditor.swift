@@ -6,6 +6,7 @@ import WrAI
 import WrDesign
 import WrLocalPresentations
 import WrModels
+import WrTheme
 
 /// Changes a presentation made on this Mac: its texts, slides, theme and images. There is nothing
 /// to save: each change is kept, and shown in the browser, right away.
@@ -26,6 +27,24 @@ struct LocalPresentationEditor: View {
     @State private var error: String?
 
     var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                Button("Undo", systemImage: "arrow.uturn.backward") { library.undo(id) }
+                    .disabled(!library.canUndo(id))
+                    .keyboardShortcut("z", modifiers: .command)
+                    .accessibilityIdentifier("localPresentation.undo")
+                Button("Redo", systemImage: "arrow.uturn.forward") { library.redo(id) }
+                    .disabled(!library.canRedo(id))
+                    .keyboardShortcut("z", modifiers: [.command, .shift])
+            }
+            .padding(.horizontal, WrTheme.Space.s300)
+            .padding(.top, WrTheme.Space.s300)
+            list
+        }
+    }
+
+    private var list: some View {
         WrSheetList {
             if let deck = library[id]?.deck {
                 Section {
@@ -125,6 +144,11 @@ private struct LocalSlideEditor: View {
                     text: Binding(get: { field.text }, set: { library.setText($0, key: field.key, slide: slide.id, of: id) }),
                     axis: .vertical
                 )
+                if let limit = library.limit(of: field.key, in: slide), field.text.count > limit {
+                    Label("This may be too long for the slide: \(field.text.count) characters, and \(limit) fit.", systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
             }
             if slide.status != .pending, !library.missingKeys(of: slide).isEmpty {
                 Button("Add text", systemImage: "plus") { library.addText(to: slide.id, of: id) }

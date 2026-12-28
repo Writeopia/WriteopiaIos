@@ -13,6 +13,7 @@ public final class LocalPresentations {
     /// The presentations a browser has loaded since their last work began.
     public private(set) var shown: Set<String> = []
 
+    var history: [String: EditHistory] = [:]
     /// The slides being rewritten, as `<presentation>/<slide>`.
     var rewriting: Set<String> = []
     /// Why the model couldn't write or rewrite a slide, by presentation.
@@ -36,6 +37,7 @@ public final class LocalPresentations {
         catalog = try? framework.catalog()
         themes = catalog?.themes ?? []
         presentations = files.all()
+        for presentation in presentations { files.deleteUnusedAssets(of: presentation) }
     }
 
     // MARK: - Making
@@ -156,6 +158,7 @@ public final class LocalPresentations {
         for task in aiTasks.tasks where task.id.hasPrefix(Self.taskPrefix + id) { aiTasks.cancel(task.id) }
         try files.delete(id)
         presentations.removeAll { $0.id == id }
+        history[id] = nil
     }
 
     /// The presentation as one HTML file.
