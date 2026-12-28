@@ -55,7 +55,8 @@ struct AppContainer {
             presentationLink: { [self] presentation in
                 guard let presentationCards else { return presentation.url }
                 return try await presentationCards.link(for: presentation)
-            }
+            },
+            localPresentations: session.localPresentations
         )
     }
 
@@ -128,6 +129,8 @@ struct AppContainer {
             presentationEditor: webPresentations as? WebPresentationEditing,
             aiTasks: session.aiTasks,
             presentationAssistant: presentationAssistant,
+            localPresentations: session.localPresentations,
+            localPresentationsAi: session.localPresentationsAi,
             documentScreen: { destination, rootTitle in documentScreen(destination, rootTitle: rootTitle) },
             graphScreen: { router in graphScreen(router: router) }
         )

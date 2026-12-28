@@ -53,6 +53,8 @@ struct ItemCard: View {
     /// With it, a presentation card shows the "more" button at its top right with its actions
     /// (open, copy link, edit, unpublish), like the menu of a presentation card in the Compose app.
     var presentationActions: PresentationActions?
+    /// The same for a presentation made on this Mac.
+    var localPresentationActions: LocalPresentationActions?
 
     var body: some View {
         Group {
@@ -186,25 +188,33 @@ struct ItemCard: View {
     @ViewBuilder
     private var presentationMenu: some View {
         if case .presentation(let presentation) = item, let presentationActions {
-            Menu {
-                PresentationActionButtons(presentation: presentation, actions: presentationActions)
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(WrTheme.Colors.textTertiary)
-                    .frame(width: 28, height: 24)
-                    .contentShape(RoundedRectangle(cornerRadius: 8))
+            moreMenu { PresentationActionButtons(presentation: presentation, actions: presentationActions) }
+        } else if case .localPresentation(let presentation, let isBeingWritten) = item, let localPresentationActions {
+            moreMenu {
+                LocalPresentationActionButtons(
+                    presentation: presentation, isBeingWritten: isBeingWritten, actions: localPresentationActions
+                )
             }
-            .menuStyle(.button)
-            .menuIndicator(.hidden)
-            .buttonStyle(.plain)
-            .fixedSize()
-            .opacity(isSelected ? 0 : 1)
-            .disabled(isSelected)
-            .help("Presentation options")
-            .accessibilityLabel("Presentation options")
-            .accessibilityIdentifier("presentationCard.more")
         }
+    }
+
+    private func moreMenu<Actions: View>(@ViewBuilder actions: () -> Actions) -> some View {
+        Menu(content: actions) {
+            Image(systemName: "ellipsis")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(WrTheme.Colors.textTertiary)
+                .frame(width: 28, height: 24)
+                .contentShape(RoundedRectangle(cornerRadius: 8))
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .fixedSize()
+        .opacity(isSelected ? 0 : 1)
+        .disabled(isSelected)
+        .help("Presentation options")
+        .accessibilityLabel("Presentation options")
+        .accessibilityIdentifier("presentationCard.more")
     }
 
     /// Opens the edition sheet of a folder (name and icon). Hidden while the card is selected,
@@ -296,7 +306,7 @@ struct ItemCard: View {
             }
         case .document(let document):
             DocumentIconImage(icon: document.icon)
-        case .presentation:
+        case .presentation, .localPresentation:
             Image(systemName: "play.rectangle.fill")
                 .foregroundStyle(WrTheme.Colors.accent)
         }
@@ -307,6 +317,7 @@ struct ItemCard: View {
         case .folder(let folder): folder.displayTitle
         case .document(let document): document.displayTitle
         case .presentation(let presentation): presentation.title.isEmpty ? String(localized: "Untitled presentation") : presentation.title
+        case .localPresentation(let presentation, _): presentation.title
         }
     }
 
@@ -322,6 +333,14 @@ struct ItemCard: View {
         switch item {
         case .document(let document): document.preview
         case .presentation: String(localized: "Presentation · on the web")
+        case .localPresentation(let presentation, let isBeingWritten):
+            if isBeingWritten {
+                String(localized: "Being written…")
+            } else if presentation.isFinished {
+                String(localized: "Presentation · on this Mac")
+            } else {
+                String(localized: "Not finished")
+            }
         case .folder: nil
         }
     }
@@ -351,6 +370,8 @@ struct ItemCard: View {
             if presentation.updatedAt > 0 {
                 Text(Date(timeIntervalSince1970: TimeInterval(presentation.updatedAt) / 1000), format: .relative(presentation: .named))
             }
+        case .localPresentation(let presentation, _):
+            Text(presentation.updatedAt, format: .relative(presentation: .named))
         }
     }
 }

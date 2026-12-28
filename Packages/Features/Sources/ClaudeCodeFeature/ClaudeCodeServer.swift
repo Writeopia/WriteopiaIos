@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import WriteopiaUI
+import WrHTTPServer
 #if os(macOS)
 import Network
 #endif

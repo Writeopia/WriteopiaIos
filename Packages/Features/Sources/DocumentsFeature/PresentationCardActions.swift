@@ -1,6 +1,7 @@
 import PresentationsFeature
 import SwiftUI
 import WrAI
+import WrLocalPresentations
 import WrModels
 import WrPresentations
 
@@ -32,9 +33,17 @@ struct PresentationActionButtons: View {
 extension View {
     /// The actions of a presentation, on the right-click / long press of its card.
     @ViewBuilder
-    func presentationContextMenu(_ item: FolderItem, actions: PresentationActions) -> some View {
+    func presentationContextMenu(
+        _ item: FolderItem,
+        actions: PresentationActions,
+        localActions: LocalPresentationActions
+    ) -> some View {
         if case .presentation(let presentation) = item {
             contextMenu { PresentationActionButtons(presentation: presentation, actions: actions) }
+        } else if case .localPresentation(let presentation, let isBeingWritten) = item {
+            contextMenu {
+                LocalPresentationActionButtons(presentation: presentation, isBeingWritten: isBeingWritten, actions: localActions)
+            }
         } else {
             self
         }

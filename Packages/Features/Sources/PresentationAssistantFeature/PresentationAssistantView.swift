@@ -21,11 +21,6 @@ public struct PresentationAssistantDependencies {
     public init(client: APIClient, generator: any BriefPresentationGenerating) {
         self.init(interview: PresentationInterviewService(client: client), generator: generator)
     }
-
-    /// A new interview whose presentation goes in `folderId`.
-    public func viewModel(folderId: String?) -> PresentationAssistantViewModel {
-        PresentationAssistantViewModel(api: interview, generator: generator, folderId: folderId)
-    }
 }
 
 /// "+ → Presentation": the person explains the presentation they want, the AI asks what it still
@@ -37,7 +32,10 @@ public struct PresentationAssistantView: View {
     @Environment(\.openURL) private var openURL
     @State private var failedToOpen = false
 
-    public init(viewModel: PresentationAssistantViewModel, onClose: @escaping () -> Void) {
+    public init(
+        viewModel: PresentationAssistantViewModel,
+        onClose: @escaping () -> Void
+    ) {
         self.viewModel = viewModel
         self.onClose = onClose
     }
@@ -52,6 +50,7 @@ public struct PresentationAssistantView: View {
             }
         }
         .background(WrTheme.Colors.bgCanvas)
+        .task(id: viewModel.ai) { await viewModel.prepare() }
         .safeAreaInset(edge: .top, spacing: 0) {
             HStack {
                 WrButton("Back", systemImage: "chevron.left", kind: .ghost) {
@@ -60,6 +59,10 @@ public struct PresentationAssistantView: View {
                 }
                 .accessibilityIdentifier("presentationAssistant.back")
                 Spacer()
+                PresentationAiChoice(
+                    options: viewModel.hasStarted ? [viewModel.ai] : viewModel.ais,
+                    selection: Binding(get: { viewModel.ai }, set: { viewModel.ai = $0 })
+                )
             }
             .padding(.horizontal, WrTheme.Space.s200)
             .padding(.vertical, WrTheme.Space.s100)
@@ -82,13 +85,19 @@ public struct PresentationAssistantView: View {
     @ViewBuilder
     private var content: some View {
         switch viewModel.state {
+        case let .setup(message):
+            Label(message, systemImage: "exclamationmark.triangle")
+                .wrTextStyle(.bodyLarge)
+                .foregroundStyle(WrTheme.Colors.textPrimary)
+
         case let .asking(question, number):
             InterviewAsking(
                 question: question,
                 prefix: "presentationAssistant",
                 placeholder: number == 1
                     ? "For example: ten slides on our quarterly results for the board, clean and confident"
-                    : "Tell me in your own words"
+                    : "Tell me in your own words",
+                refusal: viewModel.refusal
             ) { answer in
                 Task { await viewModel.answer(answer) }
             }
@@ -100,7 +109,9 @@ public struct PresentationAssistantView: View {
         case let .failed(message):
             InterviewFailed(
                 message: message ?? String(localized: "The assistant couldn't answer. Check your connection and try again."),
-                onRetry: { Task { await viewModel.retry() } }
+                secondaryTitle: "Start over",
+                onRetry: { Task { await viewModel.retry() } },
+                onSecondary: viewModel.startOver
             )
 
         case let .ready(brief):
@@ -133,8 +144,8 @@ public struct PresentationAssistantView: View {
             Group {
                 if failedToOpen {
                     Text("The presentation could not be opened. Please try again.")
-                } else if !presentation.isPublished {
-                    Text("Only the members of the workspace can open it, until you share it from the documents menu.")
+                } else if let note = presentation.note {
+                    Text(note)
                 }
             }
             .wrTextStyle(.bodyMedium)
@@ -149,16 +160,15 @@ public struct PresentationAssistantView: View {
             }
             .task(id: presentation.id) {
                 // Opened once, like the other apps; the buttons stay to open it again.
-                await open(presentation)
+                if !presentation.isOpen { await open(presentation) }
             }
         }
     }
 }
 
 extension PresentationAssistantView {
-    /// A private presentation opens with a temporary link, asked for each time.
-    private func open(_ presentation: WebPresentation) async {
-        let url = await viewModel.link(for: presentation)
+    private func open(_ presentation: MadePresentation) async {
+        let url = await presentation.link()
         failedToOpen = url == nil
         if let url { openURL(url) }
     }

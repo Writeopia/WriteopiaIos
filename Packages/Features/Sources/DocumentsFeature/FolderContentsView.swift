@@ -4,6 +4,7 @@ import PresentationsFeature
 import SwiftUI
 import WrAI
 import WrDesign
+import WrLocalPresentations
 import WrModels
 import WrNavigation
 import WrPersistenceCore
@@ -24,7 +25,13 @@ struct FolderContentsView: View {
     private let aiTasks: AiTasks
     /// The "+ → Presentation" assistant; nil outside an online workspace.
     private let presentationAssistant: PresentationAssistantDependencies?
-    /// The presentation assistant open over the folder.
+    /// The presentations made with the local AI; nil where there is none (iOS).
+    private let localPresentations: LocalPresentations?
+    private let localPresentationsAi: (any StructuredGenerating)?
+    /// The sheet of the presentations made on this Mac, and what it opens on.
+    @State private var localPresentationsPlace: LocalPresentationsPlace?
+    @State private var deletingLocalPresentation: LocalPresentation?
+    /// "+ → Presentation" open over the folder.
     @State private var openAssistant: PresentationAssistantViewModel?
     @Environment(\.openURL) private var openURL
     @Binding private var path: [DocumentsRoute]
@@ -75,15 +82,19 @@ struct FolderContentsView: View {
         presentations: WebPresentationsRepository? = nil,
         presentationEditor: WebPresentationEditing? = nil,
         aiTasks: AiTasks = AiTasks(),
-        presentationAssistant: PresentationAssistantDependencies? = nil
+        presentationAssistant: PresentationAssistantDependencies? = nil,
+        localPresentations: LocalPresentations? = nil,
+        localPresentationsAi: (any StructuredGenerating)? = nil
     ) {
         self.presentationEditor = presentationEditor
         self.presentationAssistant = presentationAssistant
+        self.localPresentations = localPresentations
+        self.localPresentationsAi = localPresentationsAi
         self.aiTasks = aiTasks
         _viewModel = State(
             initialValue: FolderContentsViewModel(
                 folderId: folderId, folder: folder, tag: tag, repository: repository, aiClient: aiClient, settings: settings,
-                presentations: presentations, aiTasks: aiTasks
+                presentations: presentations, localPresentations: localPresentations, aiTasks: aiTasks
             )
         )
         _path = path
@@ -212,6 +223,7 @@ struct FolderContentsView: View {
             .wrSheetSize(width: 440, height: 520)
         }
         .modifier(PresentationAssistantHost(viewModel: $openAssistant))
+        .modifier(localPresentationSheets)
         .sheet(isPresented: $showsNewFolder) {
             FolderEditSheet(folder: nil) { title, icon in
                 Task { await viewModel.createFolder(title: title, icon: icon) }
@@ -280,9 +292,12 @@ struct FolderContentsView: View {
                     } label: {
                         Label("New folder", systemImage: "folder.badge.plus")
                     }
-                    if let presentationAssistant {
+                    if presentationAssistant != nil || localPresentations != nil {
                         Button {
-                            openAssistant = presentationAssistant.viewModel(folderId: viewModel.folderId)
+                            openAssistant = PresentationAssistantViewModel(
+                                cloud: presentationAssistant, library: localPresentations,
+                                localAi: localPresentationsAi, folderId: viewModel.folderId
+                            )
                         } label: {
                             Label("Presentation", systemImage: "rectangle.on.rectangle.angled")
                         }
@@ -422,7 +437,8 @@ struct FolderContentsView: View {
                 showsSyncState: viewModel.showsSyncState,
                 onFolderIconPick: item.isFolder ? { icon in changeIcon(of: item.id, to: icon) } : nil,
                 onFolderEdit: folderOf(item).map { folder in { editingFolder = folder } },
-                presentationActions: presentationActions
+                presentationActions: presentationActions,
+                localPresentationActions: localPresentationActions
             )
         }
         .buttonStyle(.plain)
@@ -433,7 +449,7 @@ struct FolderContentsView: View {
             onEdit: { folder in editingFolder = folder },
             onCreateIndex: { folder in viewModel.indexFolder(folder) }
         )
-        .presentationContextMenu(item, actions: presentationActions)
+        .presentationContextMenu(item, actions: presentationActions, localActions: localPresentationActions)
         .zoomTransitionSource(id: item.id, in: transitionNamespace, enabled: !item.isFolder)
         // Slide a card sideways to select it, like the Compose notes list.
         .slideToSelect { viewModel.toggleSelection(item.id) }
@@ -509,6 +525,16 @@ struct FolderContentsView: View {
             } label: {
                 label()
             }
+        } else if case .localPresentation(let presentation, _) = item {
+            Button {
+                if viewModel.hasSelection {
+                    viewModel.toggleSelection(presentation.id)
+                } else {
+                    openLocalPresentation(presentation)
+                }
+            } label: {
+                label()
+            }
         } else if let route = item.route {
             NavigationLink(value: route) { label() }
         }
@@ -537,6 +563,42 @@ struct FolderContentsView: View {
     }
 
     private func openPresentation(_ presentation: WebPresentation) {
+        Task {
+            if let url = await viewModel.link(for: presentation) { openURL(url) }
+        }
+    }
+
+    private var localPresentationSheets: LocalPresentationsHost {
+        LocalPresentationsHost(
+            place: $localPresentationsPlace,
+            deleting: $deletingLocalPresentation,
+            library: localPresentations,
+            ai: localPresentationsAi,
+            onDelete: { viewModel.deleteLocalPresentations(ids: [$0]) }
+        )
+    }
+
+    /// The actions of the cards of the presentations made on this Mac.
+    private var localPresentationActions: LocalPresentationActions {
+        LocalPresentationActions(
+            open: openLocalPresentation,
+            edit: { localPresentationsPlace = .editing($0.id) },
+            resume: localPresentationsAi.map { ai in
+                { presentation in
+                    localPresentations?.resume(presentation.id, ai: ai) { openURL($0) }
+                }
+            },
+            export: { viewModel.exportLocalPresentation($0) },
+            delete: { deletingLocalPresentation = $0 }
+        )
+    }
+
+    /// In the browser, or how it goes while there is nothing to show yet.
+    private func openLocalPresentation(_ presentation: LocalPresentation) {
+        guard presentation.deck != nil else {
+            localPresentationsPlace = .waiting(presentation.id)
+            return
+        }
         Task {
             if let url = await viewModel.link(for: presentation) { openURL(url) }
         }
@@ -617,13 +679,15 @@ package enum FolderItem: Identifiable {
     /// A presentation Claude Code published: selected, moved and favorited like a document,
     /// opened in the browser.
     case presentation(WebPresentation)
+    /// A presentation made on this Mac with the local AI, opened in the browser.
+    case localPresentation(LocalPresentation, isBeingWritten: Bool)
 
     /// What a new tab opens on to show this item; nil for a presentation, opened in the browser.
     package var tabPlace: TabPlace? {
         switch self {
         case .folder(let folder): .folder(id: folder.id)
         case .document(let document): .document(id: document.id, title: document.displayTitle)
-        case .presentation: nil
+        case .presentation, .localPresentation: nil
         }
     }
 
@@ -632,11 +696,15 @@ package enum FolderItem: Identifiable {
         case .folder(let folder): folder.id
         case .document(let document): document.id
         case .presentation(let presentation): presentation.id
+        case .localPresentation(let presentation, _): presentation.id
         }
     }
 
     var isPresentation: Bool {
-        if case .presentation = self { true } else { false }
+        switch self {
+        case .presentation, .localPresentation: true
+        case .folder, .document: false
+        }
     }
 
     /// What is carried while dragging an item around the grid.
@@ -645,6 +713,7 @@ package enum FolderItem: Identifiable {
             case folder
             case document
             case presentation
+            case localPresentation
         }
 
         private static let prefix = "writeopia-item"
@@ -674,6 +743,7 @@ package enum FolderItem: Identifiable {
         case .folder(let folder): Payload(kind: .folder, id: folder.id)
         case .document(let document): Payload(kind: .document, id: document.id)
         case .presentation(let presentation): Payload(kind: .presentation, id: presentation.id)
+        case .localPresentation(let presentation, _): Payload(kind: .localPresentation, id: presentation.id)
         }
     }
 
@@ -686,6 +756,7 @@ package enum FolderItem: Identifiable {
         case .folder(let folder): folder.favorite
         case .document(let document): document.isFavorite
         case .presentation(let presentation): presentation.favorite
+        case .localPresentation(let presentation, _): presentation.isFavorite
         }
     }
 
@@ -694,7 +765,7 @@ package enum FolderItem: Identifiable {
         switch self {
         case .folder(let folder): .folder(folder)
         case .document(let document): .document(id: document.id, title: document.displayTitle)
-        case .presentation: nil
+        case .presentation, .localPresentation: nil
         }
     }
 }

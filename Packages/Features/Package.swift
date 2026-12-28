@@ -83,6 +83,7 @@ let package = Package(
             name: "GlobalShellFeature",
             dependencies: [
                 "DocumentsFeature",
+                .product(name: "WrLocalPresentations", package: "Core"),
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrDocuments", package: "Core"),
                 .product(name: "WrNavigation", package: "Core"),
@@ -216,6 +217,8 @@ let package = Package(
             name: "PresentationAssistantFeature",
             dependencies: [
                 "AssistantUI",
+                .product(name: "WrAI", package: "Core"),
+                .product(name: "WrLocalPresentations", package: "Core"),
                 .product(name: "WrInterview", package: "Core"),
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrNetwork", package: "Core"),
@@ -230,6 +233,8 @@ let package = Package(
             dependencies: [
                 "PresentationAssistantFeature",
                 .product(name: "WrInterview", package: "Core"),
+                .product(name: "WrAI", package: "Core"),
+                .product(name: "WrLocalPresentations", package: "Core"),
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrNetwork", package: "Core"),
                 .product(name: "WrPresentations", package: "Core"),
@@ -283,11 +288,13 @@ let package = Package(
                 "EditorFeature",
                 "PresentationsFeature",
                 "PresentationAssistantFeature",
+                .product(name: "WrInterview", package: "Core"),
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrNetwork", package: "Core"),
                 .product(name: "WrPersistenceCore", package: "Core"),
                 .product(name: "WrStorage", package: "Core"),
                 .product(name: "WrAI", package: "Core"),
+                .product(name: "WrLocalPresentations", package: "Core"),
                 .product(name: "WrPresentations", package: "Core"),
                 .product(name: "WrDocuments", package: "Core"),
                 .product(name: "WrNavigation", package: "Core"),
@@ -316,6 +323,7 @@ let package = Package(
         .target(
             name: "ClaudeCodeFeature",
             dependencies: [
+                .product(name: "WrHTTPServer", package: "Core"),
                 .product(name: "WrModels", package: "Core"),
                 .product(name: "WrPersistenceCore", package: "Core"),
                 .product(name: "WrPresentations", package: "Core"),
@@ -348,7 +356,7 @@ let package = Package(
         ),
         .testTarget(
             name: "DocumentsFeatureTests",
-            dependencies: ["DocumentsFeature"] + coreProducts,
+            dependencies: ["DocumentsFeature", .product(name: "WrLocalPresentations", package: "Core")] + coreProducts,
             swiftSettings: mainActorByDefault
         ),
         .testTarget(
@@ -359,6 +367,7 @@ let package = Package(
         .testTarget(
             name: "ClaudeCodeFeatureTests",
             dependencies: ["ClaudeCodeFeature"] + coreProducts + [
+                .product(name: "WrHTTPServer", package: "Core"),
                 .product(name: "Writeopia", package: "Editor"),
                 .product(name: "WriteopiaUI", package: "Editor"),
             ],

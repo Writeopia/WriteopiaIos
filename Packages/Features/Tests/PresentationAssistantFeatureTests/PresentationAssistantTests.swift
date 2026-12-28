@@ -65,7 +65,7 @@ private func deck(_ id: String = "p1") throws -> WebPresentation {
             Issue.record("not done: \(viewModel.state)")
             return
         }
-        #expect(presentation.url == "https://pages.test/p1")
+        #expect(await presentation.link()?.absoluteString == "https://pages.test/p1")
         #expect(generator.made.count == 1)
         #expect(generator.made[0].title == "Q3 results")
         #expect(generator.made[0].brief == "Eight slides, dark.")

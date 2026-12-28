@@ -74,16 +74,20 @@ public final class InterviewFlow<Result: Equatable> {
     public private(set) var step: InterviewStep<Result> = .idle
     public private(set) var progress = InterviewProgress<Result>()
 
+    private let maxLength: Int
     private let next: ([InterviewAnswer]) async throws -> InterviewTurn<Result>
     private let onProgress: (InterviewProgress<Result>) -> Void
     /// Bumped whenever the interview is left or begun again, so an answer of the AI that arrives
     /// afterwards is dropped.
     private var generation = 0
 
+    /// `maxLength` is for a screen that checks the answers itself.
     public init(
+        maxLength: Int = InterviewFlow.maxAnswerLength,
         next: @escaping ([InterviewAnswer]) async throws -> InterviewTurn<Result>,
         onProgress: @escaping (InterviewProgress<Result>) -> Void = { _ in }
     ) {
+        self.maxLength = maxLength
         self.next = next
         self.onProgress = onProgress
     }
@@ -115,7 +119,7 @@ public final class InterviewFlow<Result: Equatable> {
     public func answer(_ text: String) async {
         guard case .asking = step, let question = progress.pendingQuestion else { return }
         let answer = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !answer.isEmpty, answer.count <= Self.maxAnswerLength else { return }
+        guard !answer.isEmpty, answer.count <= maxLength else { return }
 
         var updated = progress
         updated.answers.append(InterviewAnswer(question: question.text, answer: answer))

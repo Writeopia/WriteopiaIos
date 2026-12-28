@@ -237,6 +237,7 @@ public struct InterviewAsking: View {
     let question: InterviewQuestion
     let prefix: String
     let placeholder: LocalizedStringKey
+    let refusal: (String) -> String?
     let onAnswer: (String) -> Void
     @State private var typed = false
     @State private var describing: Bool
@@ -246,11 +247,13 @@ public struct InterviewAsking: View {
         question: InterviewQuestion,
         prefix: String,
         placeholder: LocalizedStringKey = "Tell me in your own words",
+        refusal: @escaping (String) -> String? = { _ in nil },
         onAnswer: @escaping (String) -> Void
     ) {
         self.question = question
         self.prefix = prefix
         self.placeholder = placeholder
+        self.refusal = refusal
         self.onAnswer = onAnswer
         _describing = State(initialValue: question.options.isEmpty)
     }
@@ -280,10 +283,12 @@ public struct InterviewAsking: View {
                     identifier: "\(prefix).description",
                     minLines: question.options.isEmpty ? 5 : 3
                 )
+                let refused = refusal(description)
+                if let refused { WrErrorText(refused) }
                 WrButton("Send", kind: .primary, size: .large, fillsWidth: true) {
                     onAnswer(description)
                 }
-                .disabled(description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(refused != nil || description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier("\(prefix).send")
             }
         }

@@ -3,6 +3,7 @@ import PresentationsFeature
 import SwiftUI
 import WrAI
 import WrDocuments
+import WrLocalPresentations
 import Writeopia
 import WriteopiaUI
 import WrModels
@@ -48,6 +49,10 @@ final class FolderContentsViewModel {
     private let aiTasks: AiTasks
     /// The local copy of the published presentations; nil outside an online workspace.
     private let cards: WebPresentationsRepository?
+    /// The presentations made on this Mac; nil where there is no local AI.
+    private let library: LocalPresentations?
+    /// Folders of theirs that were deleted: the top level shows what was in them.
+    private var missingFolders: Set<String> = []
 
     init(
         folderId: String,
@@ -58,9 +63,11 @@ final class FolderContentsViewModel {
         settings: FolderDisplaySettings = FolderDisplaySettings(preferences: nil),
         syncScope: SyncScope = .workspace,
         presentations: WebPresentationsRepository? = nil,
+        localPresentations: LocalPresentations? = nil,
         aiTasks: AiTasks = AiTasks()
     ) {
         self.cards = presentations
+        self.library = localPresentations
         self.aiTasks = aiTasks
         self.folderId = folderId
         // The folder that was opened, so its menu works before the stored copy is read.
@@ -93,9 +100,19 @@ final class FolderContentsViewModel {
     /// with one in the selection, only favorite, move and delete are offered, like the Compose app.
     var selectionHasFolders: Bool {
         folders.contains { selectedIds.contains($0.id) } || presentations.contains { selectedIds.contains($0.id) }
+            || !selectedIds.isDisjoint(with: localPresentationIds)
     }
 
     private var presentationIds: Set<String> { Set(presentations.map(\.id)) }
+
+    /// The presentations made on this Mac that this screen shows.
+    var localPresentations: [LocalPresentation] {
+        guard let library, !isTag else { return [] }
+        if isFavorites { return library.presentations.filter(\.isFavorite) }
+        return library.presentations(inFolder: folderId, missing: missingFolders)
+    }
+
+    private var localPresentationIds: Set<String> { Set(localPresentations.map(\.id)) }
 
     func select(_ id: String, _ selected: Bool) {
         if selected {
@@ -127,7 +144,7 @@ final class FolderContentsViewModel {
 
     /// Copies the selected documents and folders, like "Copy" of the Compose selection menu.
     func copySelected() async {
-        let ids = Array(selectedIds.subtracting(presentationIds))
+        let ids = Array(selectedIds.subtracting(presentationIds).subtracting(localPresentationIds))
         clearSelection()
         await perform { try await self.repository.duplicate(ids: ids) }
     }
@@ -135,8 +152,10 @@ final class FolderContentsViewModel {
     /// Favorites the selection, or removes it from the favorites when it's all favorites already.
     func favoriteSelected() async {
         let published = selectedIds.intersection(presentationIds)
-        let ids = Array(selectedIds.subtracting(published))
+        let local = selectedIds.intersection(localPresentationIds)
+        let ids = Array(selectedIds.subtracting(published).subtracting(local))
         let favorite = !selectionIsFavorite
+        library?.setFavorite(favorite, local)
         clearSelection()
         if !published.isEmpty, let cards {
             // Kept here first, sent with the presentations' sync (later, when offline).
@@ -159,7 +178,9 @@ final class FolderContentsViewModel {
     /// onto a folder in the Compose app. Each move bumps the item's timestamp, so the next sync
     /// sends it to the backend when it couldn't be sent right away.
     func moveSelected(to folderId: String) async {
-        let ids = selectedIds.subtracting([folderId])
+        let local = selectedIds.intersection(localPresentationIds)
+        library?.move(local, to: folderId)
+        let ids = selectedIds.subtracting([folderId]).subtracting(local)
         clearSelection()
         guard !ids.isEmpty else { return }
 
@@ -195,10 +216,12 @@ final class FolderContentsViewModel {
     /// Deletes the selection (folders with everything inside).
     func deleteSelected() async {
         let published = selectedIds.intersection(presentationIds)
-        let ids = selectedIds.subtracting(published)
+        let local = selectedIds.intersection(localPresentationIds)
+        let ids = selectedIds.subtracting(published).subtracting(local)
         clearSelection()
         folders.removeAll { ids.contains($0.id) }
         documents.removeAll { ids.contains($0.id) }
+        deleteLocalPresentations(ids: local)
         if !published.isEmpty {
             await deletePresentations(ids: Array(published))
         }
@@ -216,6 +239,31 @@ final class FolderContentsViewModel {
             actionError = error.localizedDescription
             return nil
         }
+    }
+
+    /// Where to open a presentation made on this Mac; nil when it failed, with the reason in `actionError`.
+    func link(for presentation: LocalPresentation) async -> URL? {
+        #if os(macOS)
+        do {
+            return try await library?.url(for: presentation.id)
+        } catch {
+            actionError = error.localizedDescription
+        }
+        #endif
+        return nil
+    }
+
+    func deleteLocalPresentations(ids: Set<String>) {
+        for id in ids {
+            do { try library?.delete(id) } catch { actionError = error.localizedDescription }
+        }
+    }
+
+    /// Asks where to save the presentation as one HTML file.
+    func exportLocalPresentation(_ presentation: LocalPresentation) {
+        #if os(macOS)
+        do { try library?.exportAskingWhere(presentation) } catch { actionError = error.localizedDescription }
+        #endif
     }
 
     /// What the share sheet of the presentation shows; nil outside an online workspace.
@@ -378,12 +426,15 @@ final class FolderContentsViewModel {
         }
     }
 
-    var isEmpty: Bool { folders.isEmpty && documents.isEmpty && presentations.isEmpty }
+    var isEmpty: Bool { folders.isEmpty && documents.isEmpty && presentations.isEmpty && localPresentations.isEmpty }
 
     /// Folders, documents and published presentations shown together, sorted as one list in the
     /// order chosen in the menu.
     var items: [FolderItem] {
-        (folders.map(FolderItem.folder) + documents.map(FolderItem.document) + presentations.map(FolderItem.presentation))
+        let local = localPresentations.map { presentation in
+            FolderItem.localPresentation(presentation, isBeingWritten: library?.isWorking(on: presentation.id) ?? false)
+        }
+        return (folders.map(FolderItem.folder) + documents.map(FolderItem.document) + presentations.map(FolderItem.presentation) + local)
             .sorted(by: settings.order)
     }
 
@@ -448,6 +499,7 @@ final class FolderContentsViewModel {
             folders = contents.folders
             documents = contents.documents
             presentations = await shownPresentations()
+            await findMissingFolders()
             if !isRoot, !isFavorites, !isTag {
                 setPath(try await repository.folderPath(to: folderId))
             }
@@ -473,6 +525,15 @@ final class FolderContentsViewModel {
         if isFavorites { return all.filter(\.favorite) }
         let repository = repository
         return await FolderPresentations.of(folderId: folderId, in: all) { id in
+            guard let folder = try? await repository.folder(id: id) else { return false }
+            return !folder.deleted
+        }
+    }
+
+    private func findMissingFolders() async {
+        guard isRoot, let library else { return }
+        let repository = repository
+        missingFolders = await library.missingFolders { id in
             guard let folder = try? await repository.folder(id: id) else { return false }
             return !folder.deleted
         }
@@ -537,6 +598,7 @@ final class FolderContentsViewModel {
         case .folder: folders.removeAll { $0.id == dragged.id }
         case .document: documents.removeAll { $0.id == dragged.id }
         case .presentation: presentations.removeAll { $0.id == dragged.id }
+        case .localPresentation: break
         }
 
         do {
@@ -544,6 +606,7 @@ final class FolderContentsViewModel {
             case .folder: try await repository.moveFolder(id: dragged.id, toFolder: folder.id)
             case .document: try await repository.moveDocument(id: dragged.id, toFolder: folder.id)
             case .presentation: await movePresentation(dragged.id, to: folder.id)
+            case .localPresentation: library?.move([dragged.id], to: folder.id)
             }
             if let source {
                 lastDrop = DroppedMove(
@@ -583,6 +646,8 @@ final class FolderContentsViewModel {
             let found = presentations.first { $0.id == dragged.id }
                 ?? cards?.presentations().first { $0.id == dragged.id }
             return found.map { ($0.title, $0.folderId) }
+        case .localPresentation:
+            return library?[dragged.id].map { ($0.title, $0.folderId) }
         }
     }
 
@@ -608,6 +673,7 @@ final class FolderContentsViewModel {
             case .folder: try await repository.moveFolder(id: drop.item.id, toFolder: drop.previousParentId)
             case .document: try await repository.moveDocument(id: drop.item.id, toFolder: drop.previousParentId)
             case .presentation: await movePresentation(drop.item.id, to: drop.previousParentId)
+            case .localPresentation: library?.move([drop.item.id], to: drop.previousParentId)
             }
             dismiss(drop)
         } catch {

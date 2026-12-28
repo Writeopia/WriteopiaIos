@@ -6,6 +6,7 @@ import WrBilling
 import WrDocuments
 import WrGenAI
 import WrLocalAI
+import WrLocalPresentations
 import WrModels
 import WrNetwork
 import WrPersistence
@@ -216,6 +217,32 @@ public final class AppSession {
     public var onlineWorkspaceId: String? {
         guard isOnline, let workspace, workspace.id != Workspace.localId else { return nil }
         return workspace.id
+    }
+
+    // MARK: - Presentations on this Mac
+
+    /// One per workspace, kept so that the ones being made go on when their screen closes.
+    @ObservationIgnored private var localPresentationsByWorkspace: [String: LocalPresentations] = [:]
+
+    /// The presentations made on this Mac in the open workspace, in either space. Nil on iOS, which
+    /// has no Ollama.
+    public var localPresentations: LocalPresentations? {
+        #if os(macOS)
+        guard let id = workspace?.id else { return nil }
+        if let open = localPresentationsByWorkspace[id] { return open }
+        let folder = URL.applicationSupportDirectory.appending(path: "Writeopia/Presentations/\(id)", directoryHint: .isDirectory)
+        let presentations = LocalPresentations(folder: folder, aiTasks: aiTasks)
+        localPresentationsByWorkspace[id] = presentations
+        return presentations
+        #else
+        return nil
+        #endif
+    }
+
+    /// The local model that writes them; nil until one is picked. Never the cloud.
+    public var localPresentationsAi: (any StructuredGenerating)? {
+        guard let localAiModel, !localAiModel.isEmpty else { return nil }
+        return OllamaStructured(api: ollamaAPI, model: localAiModel)
     }
 
     // MARK: - Space
