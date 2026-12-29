@@ -238,7 +238,8 @@ extension AppContainer {
             billingAPI: session.billingAPI,
             workspacesAPI: session.workspacesAPI,
             client: session.client,
-            preferences: session.preferences
+            preferences: session.preferences,
+            appStore: session.appStore
         )
     }
 }

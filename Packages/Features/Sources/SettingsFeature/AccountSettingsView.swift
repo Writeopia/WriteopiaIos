@@ -136,11 +136,11 @@ struct AccountSettingsView: View {
                 .wrSheetSize(width: 440, height: 480)
         }
         .sheet(isPresented: $showDeleteConfirmation) {
-            DeleteAccountSheet(email: session.user?.email ?? "") {
+            DeleteAccountSheet(email: session.user?.email ?? "", subscription: subscription) {
                 showDeleteConfirmation = false
                 Task { await viewModel.deleteAccount() }
             }
-            .wrSheetSize(width: 440, height: 380)
+            .wrSheetSize(width: 440, height: subscription.paidWithAppStore ? 520 : 380)
         }
         .sheet(isPresented: $showDeleteWorkspaceConfirmation) {
             DeleteWorkspaceSheet(name: session.workspace?.name ?? "") {
@@ -256,6 +256,9 @@ struct AccountSettingsView: View {
 
 private struct DeleteAccountSheet: View {
     let email: String
+    /// An App Store subscription goes on charging after the account is deleted: Apple alone can
+    /// cancel it, so the sheet says so first (App Review guideline 5.1.1(v)).
+    let subscription: ManageSubscriptionModel
     let onConfirm: () -> Void
     @State private var typedEmail = ""
     @Environment(\.dismiss) private var dismiss
@@ -266,6 +269,17 @@ private struct DeleteAccountSheet: View {
                 Section {
                     Text("This can't be undone. Your account and all your notes in the open space will be deleted.")
                         .font(.callout.weight(.semibold))
+                }
+                if subscription.paidWithAppStore {
+                    Section {
+                        Label(
+                            "Your subscription is billed by the App Store and doesn't end with your account. Cancel it in the App Store first, or you'll keep being charged.",
+                            systemImage: "exclamationmark.triangle"
+                        )
+                        .font(.callout)
+                        .accessibilityIdentifier("deleteAccount.appStoreWarning")
+                        ManageInAppStoreRow(model: subscription)
+                    }
                 }
                 Section {
                     TextField("Email", text: $typedEmail)

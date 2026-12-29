@@ -38,6 +38,14 @@ public final class BillingAPI {
         return answer.url
     }
 
+    /// An App Store purchase made in this app, by any of its transaction ids: the backend reads
+    /// it from Apple and answers the subscription. 409 (`APIError.conflict`) when it belongs to
+    /// another account, 400 when it isn't a purchase of the subscription.
+    public func confirmAppStorePurchase(transactionId: String) async throws -> SubscriptionStatus {
+        struct Body: Encodable { let transactionId: String }
+        return try await client.send(.post, "api/billing/app-store/purchase", body: Body(transactionId: transactionId))
+    }
+
     private static func dateQuery(_ languages: [String], _ timeZone: String) -> [URLQueryItem] {
         let zone = URLQueryItem(name: "timeZone", value: timeZone)
         return languages.isEmpty ? [zone] : [URLQueryItem(name: "languages", value: languages.joined(separator: ",")), zone]

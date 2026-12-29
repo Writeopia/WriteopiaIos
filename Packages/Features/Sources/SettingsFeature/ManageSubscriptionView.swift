@@ -1,4 +1,5 @@
 import Observation
+import StoreKit
 import SwiftUI
 import WrBilling
 import WrDesign
@@ -16,7 +17,8 @@ protocol SubscriptionManaging {
 extension BillingAPI: SubscriptionManaging {}
 
 /// The subscription in the account settings, like `SubscriptionController` and
-/// `PaymentsController` of the Compose app. Only a Stripe one is managed here for now.
+/// `PaymentsController` of the Compose app. A Stripe one is managed here; an App Store one in the
+/// App Store's own subscription settings.
 @Observable
 final class ManageSubscriptionModel {
     enum Loadable<Value: Equatable>: Equatable {
@@ -44,6 +46,17 @@ final class ManageSubscriptionModel {
         self.source = source
         self.languages = languages
         self.timeZone = timeZone
+    }
+
+    /// Read, and paid through the App Store: Apple alone can cancel it.
+    var paidWithAppStore: Bool {
+        if case .loaded(let subscription) = subscription { return subscription.source == BillingSubscription.appStore }
+        return false
+    }
+
+    /// The App Store's subscription settings were opened: the subscription may have changed there.
+    func openedAppStore() {
+        leftToManage = true
     }
 
     /// False once read with nothing paying (free, or premium given by hand): nothing is shown.
@@ -126,6 +139,8 @@ struct SubscriptionSection: View {
                     if subscription.source == BillingSubscription.stripe {
                         WrSheetRow("Manage subscription", systemImage: "creditcard", action: onManage)
                             .accessibilityIdentifier("account.manageSubscription")
+                    } else if subscription.source == BillingSubscription.appStore {
+                        ManageInAppStoreRow(model: model)
                     }
                 }
             }
@@ -133,7 +148,36 @@ struct SubscriptionSection: View {
     }
 }
 
-/// Active or cancelled, when it renews or ends, and whether Google Play charges it.
+/// Opens the App Store's subscription settings, where an App Store subscription is changed or
+/// cancelled: Apple's sheet on iOS, the App Store app on the Mac.
+struct ManageInAppStoreRow: View {
+    let model: ManageSubscriptionModel
+    @Environment(\.openURL) private var openURL
+    @State private var showingSheet = false
+
+    /// Apple's page of the subscriptions of the signed-in Apple ID.
+    static let subscriptionsURL = URL(string: "https://apps.apple.com/account/subscriptions")!
+
+    var body: some View {
+        WrSheetRow("Manage in the App Store", systemImage: "apple.logo") {
+            model.openedAppStore()
+            #if os(iOS)
+            showingSheet = true
+            #else
+            openURL(Self.subscriptionsURL)
+            #endif
+        }
+        .accessibilityIdentifier("account.manageInAppStore")
+        #if os(iOS)
+        .manageSubscriptionsSheet(isPresented: $showingSheet)
+        .onChange(of: showingSheet) { _, showing in
+            if !showing { Task { await model.refreshAfterManaging() } }
+        }
+        #endif
+    }
+}
+
+/// Active or cancelled, when it renews or ends, and whether Google Play or the App Store charges it.
 private struct SubscriptionStatusRows: View {
     let subscription: BillingSubscription
 
@@ -148,6 +192,10 @@ private struct SubscriptionStatusRows: View {
         }
         if subscription.source == BillingSubscription.googlePlay {
             Text("Paid through Google Play")
+                .foregroundStyle(.secondary)
+        }
+        if subscription.source == BillingSubscription.appStore {
+            Text("Paid through the App Store")
                 .foregroundStyle(.secondary)
         }
     }

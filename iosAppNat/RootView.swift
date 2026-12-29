@@ -43,6 +43,7 @@ struct RootView: View {
         }
         .tint(WrTheme.Colors.accent)
         .animation(phaseAnimation, value: session.phase)
+        .task { session.listenToAppStore() }
     }
 
     /// The crossfade between phases. On iOS it stays in dark mode, where it goes with the dark

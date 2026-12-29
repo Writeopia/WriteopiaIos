@@ -37,6 +37,29 @@ private final class FakeBilling: SubscriptionManaging {
         #expect(!model.isVisible)
     }
 
+    @Test func anAppStoreSubscriptionIsToldAndReadAgainAfterTheAppStore() async {
+        let billing = FakeBilling(.success(BillingSubscription(source: "app_store", renews: true, periodEndText: "January 15, 2027")))
+        let model = ManageSubscriptionModel(source: billing)
+        #expect(!model.paidWithAppStore)
+
+        await model.load()
+        #expect(model.paidWithAppStore)
+        #expect(model.isVisible)
+
+        // Cancelled in the App Store's settings: read again once back.
+        billing.subscription = .success(BillingSubscription(source: "app_store", renews: false, periodEndText: "January 15, 2027"))
+        model.openedAppStore()
+        await model.refreshAfterManaging()
+        #expect(model.subscription == .loaded(BillingSubscription(source: "app_store", renews: false, periodEndText: "January 15, 2027")))
+        #expect(billing.reads == 2)
+    }
+
+    @Test func aStripeSubscriptionIsNotAnAppStoreOne() async {
+        let model = ManageSubscriptionModel(source: FakeBilling(.success(renewing)))
+        await model.load()
+        #expect(!model.paidWithAppStore)
+    }
+
     @Test func aFailedReadCanBeTriedAgain() async {
         let billing = FakeBilling(.failure(.offline))
         let model = ManageSubscriptionModel(source: billing)
