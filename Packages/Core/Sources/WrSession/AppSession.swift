@@ -93,6 +93,10 @@ public final class AppSession {
     public let client: APIClient
     public let authAPI: AuthAPI
     public let billingAPI: BillingAPI
+    /// The App Store, where the native app sells the subscription (StoreKit 2): made when first
+    /// used, so the tests never touch StoreKit.
+    @ObservationIgnored public private(set) lazy var appStore = AppStorePurchases(store: AppStoreBilling(), api: billingAPI)
+    @ObservationIgnored private var appStoreUpdates: Task<Void, Never>?
     public let workspacesAPI: WorkspacesAPI
     public let aiAPI: AiAPI
     public let appleIntelligence: AppleIntelligenceAi
@@ -404,6 +408,23 @@ public final class AppSession {
         workspace = nil
         preferences.remove(.selectedWorkspace)
         phase = resolvePhase()
+    }
+
+    // MARK: - App Store
+
+    /// Reports the App Store transactions that arrive outside a purchase (renewals, Ask to Buy
+    /// approved, bought on another device, left unfinished last time), for the app's lifetime.
+    /// Started once, however many windows call it. A confirmed one takes the paywall away when
+    /// it is shown; anywhere else nothing changes.
+    public func listenToAppStore() {
+        guard appStoreUpdates == nil else { return }
+        let appStore = appStore
+        appStoreUpdates = Task { [weak self] in
+            await appStore.listen { [weak self] status in
+                guard let self, status.premium, self.phase == .paywall else { return }
+                _ = try? await self.checkSubscription()
+            }
+        }
     }
 
     // MARK: - Auth

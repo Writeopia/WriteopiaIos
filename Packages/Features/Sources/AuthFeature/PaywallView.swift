@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import WrAuthCore
 import WrBilling
 import WrDesign
 import WrModels
@@ -15,6 +16,25 @@ final class PaywallViewModel {
     private(set) var isLeaving = false
     /// The Stripe prices; nil until read, or when they can't be, which hides the price line.
     private(set) var prices: BillingPrices?
+    /// The subscription as the App Store sells it; nil until read, or where it isn't sold, which
+    /// hides "Subscribe".
+    private(set) var product: StoreProduct?
+    private(set) var isPurchasing = false
+    private(set) var isRestoring = false
+    private(set) var purchaseMessage: PurchaseMessage?
+    /// The legal document a sheet shows.
+    var legalDocument: LegalDocumentRoute?
+
+    /// What came of the last purchase or restore, when it wasn't the subscription.
+    enum PurchaseMessage: Equatable {
+        /// Waiting for an approval (Ask to Buy) or a payment.
+        case pending
+        /// The App Store took the payment, the backend couldn't confirm it yet.
+        case notConfirmedYet
+        /// This Apple ID's subscription is used by another Writeopia account.
+        case ownedElsewhere
+        case failed(String)
+    }
 
     private let session: any AuthSession
     private let dependencies: AuthDependencies
@@ -31,17 +51,30 @@ final class PaywallViewModel {
     /// asked at launch only sees the check.
     var isWaitingForFirstAnswer: Bool { session.subscription == nil && errorMessage == nil }
 
-    /// "R$ 24,90": the price in the currency the server suggested for the user's languages, as
-    /// the server wrote it for them; nil while unknown, so the price line is hidden.
-    var monthlyPrice: String? { prices?.suggestedPrice?.formatted }
+    /// "R$ 24,90": the price the App Store sells the subscription at when it does; else the one in
+    /// the currency the server suggested for the user's languages, as the server wrote it. Nil
+    /// while unknown, so the price line is hidden.
+    var monthlyPrice: String? { product?.displayPrice ?? prices?.suggestedPrice?.formatted }
 
-    /// Reads the prices, and asks the backend about the subscription when nothing is known yet:
-    /// at launch, or after a failed check at login.
+    /// The App Store sells the subscription here.
+    var canSubscribe: Bool { product != nil }
+
+    private var isBusy: Bool { isChecking || isPurchasing || isRestoring || isLeaving }
+
+    /// Reads the prices and the App Store's product, and asks the backend about the subscription
+    /// when nothing is known yet: at launch, or after a failed check at login.
     func start() async {
         if session.subscription == nil, !isChecking {
             await check()
         }
-        await loadPrices()
+        async let prices: Void = loadPrices()
+        async let product: Void = loadProduct()
+        _ = await (prices, product)
+    }
+
+    private func loadProduct() async {
+        guard product == nil, let appStore = dependencies.appStore else { return }
+        product = await appStore.store.product()
     }
 
     private func loadPrices() async {
@@ -49,19 +82,82 @@ final class PaywallViewModel {
         prices = try? await dependencies.billingAPI.billingPrices(languages: languages)
     }
 
-    /// "I've subscribed – check again". Premium: the session goes on past the paywall.
+    /// "I've subscribed – check again". Reports first what this Apple ID bought (a purchase the
+    /// app couldn't report), then asks the backend. Premium: the session goes on past the paywall.
     func check() async {
         isChecking = true
         errorMessage = nil
         stillNotPremium = false
         defer { isChecking = false }
 
+        await dependencies.appStore?.reportCurrent()
         do {
             let status = try await session.checkSubscription()
             stillNotPremium = !status.premium
         } catch {
             errorMessage = error.userMessage
         }
+    }
+
+    /// "Subscribe": buys the subscription on the App Store for this user, then reports it.
+    func subscribe() async {
+        guard let appStore = dependencies.appStore, let product, !isBusy else { return }
+        isPurchasing = true
+        purchaseMessage = nil
+        defer { isPurchasing = false }
+
+        // The backend requires the purchase to carry the user it is for; an id that isn't a
+        // UUID can't be sent, and the purchase then counts for whoever reports it first (this user).
+        let accountToken = session.user.flatMap { UUID(uuidString: $0.id) }
+        switch await appStore.store.purchase(product, appAccountToken: accountToken) {
+        case .purchased(let transaction):
+            await confirm(transaction, with: appStore)
+        case .pending:
+            purchaseMessage = .pending
+        case .cancelled:
+            break
+        case .failed(let message):
+            purchaseMessage = .failed(message)
+        }
+    }
+
+    private func confirm(_ transaction: StoreTransaction, with appStore: AppStorePurchases) async {
+        do {
+            switch try await appStore.report(transaction) {
+            case .confirmed(let status) where status.premium:
+                await check()
+            case .confirmed:
+                purchaseMessage = .notConfirmedYet
+            case .ownedElsewhere:
+                purchaseMessage = .ownedElsewhere
+            case .invalid:
+                purchaseMessage = .failed(String(localized: "The App Store purchase isn't the Writeopia subscription."))
+            }
+        } catch {
+            // Left unfinished: reported again on "check again" and at the next launch.
+            purchaseMessage = .notConfirmedYet
+        }
+    }
+
+    /// "Restore purchases": asks the App Store again for this Apple ID's purchases, reports them
+    /// and checks.
+    func restore() async {
+        guard let appStore = dependencies.appStore, !isBusy else { return }
+        isRestoring = true
+        purchaseMessage = nil
+        defer { isRestoring = false }
+
+        do {
+            try await appStore.store.restore()
+        } catch {
+            purchaseMessage = .failed(error.localizedDescription)
+            return
+        }
+        await check()
+    }
+
+    func loadLegalDocument(_ type: String) async throws -> LegalDocument {
+        try await dependencies.authAPI.legalDocument(type)
     }
 
     /// Signs out and goes back to the space choice, like signing out from the settings.
@@ -124,13 +220,37 @@ private struct PaywallContent: View {
                 PaywallBenefits()
 
                 PaywallMessages(viewModel: viewModel)
+
+                if viewModel.canSubscribe {
+                    PaywallStoreTerms(viewModel: viewModel)
+                }
             }
         } footer: {
-            WrPrimaryButton("I've subscribed – check again", isLoading: viewModel.isChecking) {
-                Task { await viewModel.check() }
+            if viewModel.canSubscribe {
+                WrPrimaryButton("Subscribe", isLoading: viewModel.isPurchasing) {
+                    Task { await viewModel.subscribe() }
+                }
+                .disabled(viewModel.isChecking || viewModel.isRestoring || viewModel.isLeaving)
+                .accessibilityIdentifier("paywall.subscribe")
+
+                WrButton("Restore purchases", kind: .ghost, size: .large, fillsWidth: true, isLoading: viewModel.isRestoring) {
+                    Task { await viewModel.restore() }
+                }
+                .disabled(viewModel.isChecking || viewModel.isPurchasing || viewModel.isLeaving)
+                .accessibilityIdentifier("paywall.restore")
+
+                WrButton("I've subscribed – check again", kind: .ghost, size: .large, fillsWidth: true, isLoading: viewModel.isChecking) {
+                    Task { await viewModel.check() }
+                }
+                .disabled(viewModel.isChecking || viewModel.isPurchasing || viewModel.isLeaving)
+                .accessibilityIdentifier("paywall.checkAgain")
+            } else {
+                WrPrimaryButton("I've subscribed – check again", isLoading: viewModel.isChecking) {
+                    Task { await viewModel.check() }
+                }
+                .disabled(viewModel.isChecking || viewModel.isLeaving)
+                .accessibilityIdentifier("paywall.checkAgain")
             }
-            .disabled(viewModel.isChecking || viewModel.isLeaving)
-            .accessibilityIdentifier("paywall.checkAgain")
 
             WrButton("Sign out", kind: .ghost, size: .large, fillsWidth: true, isLoading: viewModel.isLeaving) {
                 Task { await viewModel.signOut() }
@@ -140,6 +260,12 @@ private struct PaywallContent: View {
         }
         .animation(.default, value: viewModel.errorMessage)
         .animation(.default, value: viewModel.stillNotPremium)
+        .animation(.default, value: viewModel.purchaseMessage)
+        .sheet(item: Binding(get: { viewModel.legalDocument }, set: { viewModel.legalDocument = $0 })) { route in
+            LegalDocumentView(type: route.type) { type in
+                try await viewModel.loadLegalDocument(type)
+            }
+        }
     }
 }
 
@@ -223,12 +349,37 @@ private struct PaywallBenefit: View {
     }
 }
 
-/// The error of the last check with a retry, or that the account still isn't premium.
+/// What the App Store asks every subscription screen to say: the renewal, how to cancel, and the
+/// links to the Terms and the Privacy Policy (App Review guideline 3.1.2).
+private struct PaywallStoreTerms: View {
+    let viewModel: PaywallViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: WrTheme.Space.s100) {
+            Text("Renews every month until you cancel. Cancel anytime in your App Store settings, at least a day before it renews.")
+                .wrTextStyle(.bodySmall)
+                .foregroundStyle(WrTheme.Colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: WrTheme.Space.s200) {
+                AuthLinkButton("Terms of Service") { viewModel.legalDocument = .terms }
+                    .accessibilityIdentifier("paywall.terms")
+                AuthLinkButton("Privacy Policy") { viewModel.legalDocument = .privacy }
+                    .accessibilityIdentifier("paywall.privacy")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The error of the last check with a retry, what came of a purchase, or that the account still
+/// isn't premium.
 private struct PaywallMessages: View {
     let viewModel: PaywallViewModel
 
     var body: some View {
-        if let errorMessage = viewModel.errorMessage {
+        if let purchaseMessage = viewModel.purchaseMessage {
+            PaywallPurchaseMessage(message: purchaseMessage)
+        } else if let errorMessage = viewModel.errorMessage {
             VStack(alignment: .leading, spacing: WrTheme.Space.s100) {
                 Text("We couldn't check your subscription.")
                     .wrTextStyle(.labelMedium)
@@ -252,5 +403,40 @@ private struct PaywallMessages: View {
                 .background(WrTheme.Colors.infoSubtle, in: RoundedRectangle(cornerRadius: WrTheme.Radius.lg))
                 .accessibilityIdentifier("paywall.stillFree")
         }
+    }
+}
+
+private struct PaywallPurchaseMessage: View {
+    let message: PaywallViewModel.PurchaseMessage
+
+    var body: some View {
+        switch message {
+        case .pending:
+            info("Your purchase is waiting for approval. The cloud opens as soon as it's approved.", systemImage: "hourglass")
+        case .notConfirmedYet:
+            info("The App Store took your purchase, but we couldn't confirm it yet. Check again in a moment.", systemImage: "clock.arrow.circlepath")
+        case .ownedElsewhere:
+            danger(String(localized: "The subscription of this Apple ID is used by another Writeopia account. Sign in with that account, or use another Apple ID."))
+        case .failed(let text):
+            danger(text)
+        }
+    }
+
+    private func info(_ text: LocalizedStringKey, systemImage: String) -> some View {
+        Label(text, systemImage: systemImage)
+            .wrTextStyle(.bodySmall)
+            .foregroundStyle(WrTheme.Colors.textSecondary)
+            .padding(WrTheme.Space.s200)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(WrTheme.Colors.infoSubtle, in: RoundedRectangle(cornerRadius: WrTheme.Radius.lg))
+            .accessibilityIdentifier("paywall.purchaseInfo")
+    }
+
+    private func danger(_ text: String) -> some View {
+        WrErrorText(text)
+            .padding(WrTheme.Space.s200)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(WrTheme.Colors.dangerSubtle, in: RoundedRectangle(cornerRadius: WrTheme.Radius.lg))
+            .accessibilityIdentifier("paywall.purchaseError")
     }
 }

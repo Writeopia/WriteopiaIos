@@ -49,31 +49,43 @@ public struct AuthDependencies {
     /// The AI interview behind "New workspace", and where each user's interview is kept.
     public let workspaceInterviewAPI: any WorkspaceInterviewAPI
     public let workspaceInterviews: any WorkspaceInterviewStore
+    /// The App Store, where the paywall sells the subscription; nil where it isn't sold (tests).
+    public let appStore: AppStorePurchases?
 
     public init(
         authAPI: AuthAPI,
         billingAPI: BillingAPI,
         workspacesAPI: WorkspacesAPI,
         workspaceInterviewAPI: any WorkspaceInterviewAPI,
-        workspaceInterviews: any WorkspaceInterviewStore
+        workspaceInterviews: any WorkspaceInterviewStore,
+        appStore: AppStorePurchases? = nil
     ) {
         self.authAPI = authAPI
         self.billingAPI = billingAPI
         self.workspacesAPI = workspacesAPI
         self.workspaceInterviewAPI = workspaceInterviewAPI
         self.workspaceInterviews = workspaceInterviews
+        self.appStore = appStore
     }
 }
 
 public extension AuthDependencies {
     /// The workspace assistant on the backend of `client`, its interviews kept in `preferences`.
-    init(authAPI: AuthAPI, billingAPI: BillingAPI, workspacesAPI: WorkspacesAPI, client: APIClient, preferences: Preferences) {
+    init(
+        authAPI: AuthAPI,
+        billingAPI: BillingAPI,
+        workspacesAPI: WorkspacesAPI,
+        client: APIClient,
+        preferences: Preferences,
+        appStore: AppStorePurchases? = nil
+    ) {
         self.init(
             authAPI: authAPI,
             billingAPI: billingAPI,
             workspacesAPI: workspacesAPI,
             workspaceInterviewAPI: WorkspaceInterviewService(client: client),
-            workspaceInterviews: PreferencesWorkspaceInterviewStore(preferences: preferences)
+            workspaceInterviews: PreferencesWorkspaceInterviewStore(preferences: preferences),
+            appStore: appStore
         )
     }
 }

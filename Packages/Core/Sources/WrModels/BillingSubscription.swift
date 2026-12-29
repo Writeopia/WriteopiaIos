@@ -5,8 +5,9 @@ import Foundation
 public struct BillingSubscription: Decodable, Equatable, Sendable {
     public static let stripe = "stripe"
     public static let googlePlay = "google_play"
+    public static let appStore = "app_store"
 
-    /// `stripe`, `googlePlay`, or nil when no subscription pays: free, or premium given by hand.
+    /// `stripe`, `googlePlay`, `appStore`, or nil when no subscription pays: free, or premium given by hand.
     public let source: String?
     /// Whether it renews at the end of the period; false once cancelled.
     public let renews: Bool
