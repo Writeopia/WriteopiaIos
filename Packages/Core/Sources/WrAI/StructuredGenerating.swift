@@ -4,6 +4,7 @@ import Foundation
 /// in that order, so what comes first can guide what follows.
 public indirect enum JSONSchema: Equatable, Sendable {
     case string
+    case integer
     case choice([String])
     case array(of: JSONSchema, count: ClosedRange<Int>)
     case object([Property])
@@ -23,6 +24,8 @@ public indirect enum JSONSchema: Equatable, Sendable {
         switch self {
         case .string:
             return #"{"type":"string"}"#
+        case .integer:
+            return #"{"type":"integer"}"#
         case .choice(let values):
             return #"{"type":"string","enum":["# + values.map(Self.quoted).joined(separator: ",") + "]}"
         case let .array(item, count):

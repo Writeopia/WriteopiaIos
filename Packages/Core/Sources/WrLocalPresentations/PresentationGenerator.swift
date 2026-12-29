@@ -25,18 +25,23 @@ public struct PresentationGenerator {
     // MARK: - Outline
 
     /// How many slides the person asked for; nil when they didn't. Asked apart because the outline
-    /// follows a number only when its schema has it.
+    /// follows a number only when its schema has it. The model copies the words about it first: asked
+    /// for the number alone, a small one makes it up.
     func slidesAsked(_ request: PresentationRequest) async throws -> Int? {
-        let schema = JSONSchema.object([.init("slides", .choice(["none"] + Self.slideCounts.map(String.init)))])
+        let schema = JSONSchema.object([
+            .init("words", .string), .init("asked", .choice(["yes", "no"])), .init("slides", .integer),
+        ])
         let prompt = """
         \(request.context)
-        Did the person ask for the presentation to have a certain number of slides? "slides" is that number, or "none" \
-        when they didn't. Other numbers in the text are not about slides.
+        Did the person say how many slides the presentation should have? "words" is what they wrote about the number \
+        of slides, copied, or "none" when they wrote nothing about it. "asked" is "yes" only when they gave a number of \
+        slides. "slides" is that number, or 0. Other numbers in the text are not about slides.
         """
         do {
-            return try await ai.ask(Self.system, prompt, schema: schema, maxTokens: 30) { answer, _ in
+            return try await ai.ask(Self.system, prompt, schema: schema, maxTokens: 100) { answer, _ in
                 let object = try? JSONSerialization.jsonObject(with: answer) as? [String: Any]
-                return (object?["slides"] as? String).flatMap(Int.init).flatMap { Self.slideCounts.contains($0) ? $0 : nil }
+                guard object?["asked"] as? String == "yes", let slides = object?["slides"] as? Int else { return nil }
+                return Self.slideCounts.contains(slides) ? slides : nil
             }
         } catch is StructuredAnswerError {
             return nil

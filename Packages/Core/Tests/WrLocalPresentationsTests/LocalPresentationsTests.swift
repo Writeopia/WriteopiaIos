@@ -30,7 +30,7 @@ private let outline = """
 "slides":[{"layout":"timeline","title":"O plano"},{"layout":"timeline","title":"As pessoas"}],\
 "closing":{"layout":"closing","title":"Vamos"}}
 """
-private let noCount = #"{"slides":"none"}"#
+private let noCount = #"{"words":"none","asked":"no","slides":0}"#
 private let steps = """
 {"step":[{"label":"Um","text":"Cavar"},{"label":"Dois","text":"Semear"},{"label":"Três","text":"Regar"}]}
 """
@@ -75,7 +75,7 @@ private func texts(_ slide: Slide) -> [String: String] {
     }
 
     @Test func aNumberOfSlidesAskedForIsInTheSchema() async throws {
-        let model = FakeModel([.success(#"{"slides":"4"}"#), .success(outline)])
+        let model = FakeModel([.success(#"{"words":"four slides","asked":"yes","slides":4}"#), .success(outline)])
         let deck = try await PresentationGenerator(ai: model, catalog: catalog).outline(request, id: "d")
         #expect(deck.slides.count == 4)
         #expect(model.requests[1].schema.json.contains(#""slides":{"type":"array","minItems":2,"maxItems":2"#))
