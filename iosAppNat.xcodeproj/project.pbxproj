@@ -39,6 +39,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		39822E9F30E474F400411F2C /* Writeopia.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; name = Writeopia.storekit; path = StoreKit/Writeopia.storekit; sourceTree = "<group>"; };
 		762AEF3B306878D000CD91D1 /* Writeopia.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Writeopia.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1000000000000000000A002 /* iosAppNatUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iosAppNatUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -117,6 +118,7 @@
 		762AEF32306878D000CD91D1 = {
 			isa = PBXGroup;
 			children = (
+				39822E9F30E474F400411F2C /* Writeopia.storekit */,
 				762AEF3D306878D000CD91D1 /* iosAppNat */,
 				B1000000000000000000A003 /* iosAppNatUITests */,
 				760F863730689454000F30DD /* Frameworks */,

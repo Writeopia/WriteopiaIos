@@ -61,7 +61,7 @@
          </BuildableReference>
       </BuildableProductRunnable>
       <StoreKitConfigurationFileReference
-         identifier = "../StoreKit/Writeopia.storekit">
+         identifier = "../../StoreKit/Writeopia.storekit">
       </StoreKitConfigurationFileReference>
    </LaunchAction>
    <ProfileAction
