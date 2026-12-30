@@ -18,6 +18,7 @@ private let loginJson = #"{"accessToken":"a","refreshToken":"r","writeopiaUser":
         let transport = StubTransport([
             "/api/auth/login": (200, loginJson),
             "/api/auth/subscription": subscription,
+            // Served, so a request for it would succeed: the paywall must still never show it.
             "/api/billing/prices": (200, pricesJson),
             "/api/auth/logout": (200, "Logged out successfully"),
         ])
@@ -38,7 +39,7 @@ private let loginJson = #"{"accessToken":"a","refreshToken":"r","writeopiaUser":
         #expect(session.user?.isPremium == true)
     }
 
-    @Test func aUserWithoutSubscriptionSeesThePaywallWithThePrice() async {
+    @Test func aUserWithoutSubscriptionSeesThePaywall() async {
         let tokens = InMemoryTokenStore()
         let (session, _) = await signedIn(subscription: (200, freeJson), tokens: tokens)
 
@@ -47,39 +48,21 @@ private let loginJson = #"{"accessToken":"a","refreshToken":"r","writeopiaUser":
 
         let viewModel = PaywallViewModel(session: session, dependencies: AuthDependencies(session))
         #expect(!viewModel.isWaitingForFirstAnswer)
-        #expect(viewModel.monthlyPrice == nil)
         await viewModel.start()
-        #expect(viewModel.monthlyPrice == "$5.00")
+        #expect(viewModel.errorMessage == nil)
         // Known already: the subscription isn't asked again.
         #expect(session.phase == .paywall)
     }
 
-    @Test func theLanguagesAreSentAndThePriceIsInTheSuggestedCurrency() async {
+    @Test func theStripePriceIsNeverShownNorAskedFor() async {
         let (session, transport) = await signedIn(subscription: (200, freeJson))
-        transport.routes["/api/billing/prices"] = (200, pricesJson.replacingOccurrences(
-            of: #""suggestedCurrency":"USD""#, with: #""suggestedCurrency":"BRL""#
-        ))
-
-        let viewModel = PaywallViewModel(session: session, dependencies: AuthDependencies(session), languages: ["pt-BR", "en-US"])
-        await viewModel.start()
-
-        #expect(viewModel.monthlyPrice == "R$ 24,90")
-        let url = transport.urls.last { $0.path() == "/api/billing/prices" }
-        let languages = url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false)?.queryItems }?
-            .first { $0.name == "languages" }?.value
-        #expect(languages == "pt-BR,en-US")
-    }
-
-    @Test func withoutThePricesThePaywallStillShows() async {
-        let (session, transport) = await signedIn(subscription: (200, freeJson))
-        transport.routes["/api/billing/prices"] = (503, "Stripe is down")
 
         let viewModel = PaywallViewModel(session: session, dependencies: AuthDependencies(session))
         await viewModel.start()
 
+        // No App Store product here: no price at all, never the web's Stripe one.
         #expect(viewModel.monthlyPrice == nil)
-        #expect(viewModel.errorMessage == nil)
-        #expect(!viewModel.isWaitingForFirstAnswer)
+        #expect(!transport.paths.contains("/api/billing/prices"))
     }
 
     @Test func checkingAgainAfterSubscribingGoesToTheWorkspaces() async {
@@ -110,8 +93,6 @@ private let loginJson = #"{"accessToken":"a","refreshToken":"r","writeopiaUser":
         #expect(viewModel.isWaitingForFirstAnswer)
         await viewModel.start()
         #expect(viewModel.errorMessage != nil)
-        // The price comes from Stripe (/api/billing/prices), not from the failed check.
-        #expect(viewModel.monthlyPrice != nil)
         #expect(session.phase == .paywall)
 
         transport.routes["/api/auth/subscription"] = (200, premiumJson)
@@ -145,7 +126,7 @@ private let loginJson = #"{"accessToken":"a","refreshToken":"r","writeopiaUser":
 
         let viewModel = PaywallViewModel(session: next, dependencies: AuthDependencies(next))
         await viewModel.start()
-        #expect(transport.paths == ["/api/auth/subscription", "/api/billing/prices"])
+        #expect(transport.paths == ["/api/auth/subscription"])
         #expect(next.phase == .paywall)
 
         // Subscribed elsewhere: the next check goes on to the workspaces.
