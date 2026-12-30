@@ -311,11 +311,6 @@ private struct PaywallBenefits: View {
                 title: "Work as a team",
                 detail: "Share workspaces and write together with your team."
             )
-            PaywallBenefit(
-                systemImage: "lock.icloud",
-                title: "Safe in the cloud",
-                detail: "Your documents are backed up, so nothing is lost with a device."
-            )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("paywall.benefits")
