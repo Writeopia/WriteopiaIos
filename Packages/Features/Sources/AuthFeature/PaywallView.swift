@@ -232,24 +232,6 @@ private struct PaywallContent: View {
                 }
                 .disabled(viewModel.isChecking || viewModel.isRestoring || viewModel.isLeaving)
                 .accessibilityIdentifier("paywall.subscribe")
-
-                WrButton("Restore purchases", kind: .ghost, size: .large, fillsWidth: true, isLoading: viewModel.isRestoring) {
-                    Task { await viewModel.restore() }
-                }
-                .disabled(viewModel.isChecking || viewModel.isPurchasing || viewModel.isLeaving)
-                .accessibilityIdentifier("paywall.restore")
-
-                WrButton("I've subscribed – check again", kind: .ghost, size: .large, fillsWidth: true, isLoading: viewModel.isChecking) {
-                    Task { await viewModel.check() }
-                }
-                .disabled(viewModel.isChecking || viewModel.isPurchasing || viewModel.isLeaving)
-                .accessibilityIdentifier("paywall.checkAgain")
-            } else {
-                WrPrimaryButton("I've subscribed – check again", isLoading: viewModel.isChecking) {
-                    Task { await viewModel.check() }
-                }
-                .disabled(viewModel.isChecking || viewModel.isLeaving)
-                .accessibilityIdentifier("paywall.checkAgain")
             }
 
             WrButton("Sign out", kind: .ghost, size: .large, fillsWidth: true, isLoading: viewModel.isLeaving) {
@@ -261,10 +243,112 @@ private struct PaywallContent: View {
         .animation(.default, value: viewModel.errorMessage)
         .animation(.default, value: viewModel.stillNotPremium)
         .animation(.default, value: viewModel.purchaseMessage)
+        .overlay(alignment: .topTrailing) {
+            PaywallHelpMenu(viewModel: viewModel)
+                .padding(WrTheme.Space.s200)
+        }
         .sheet(item: Binding(get: { viewModel.legalDocument }, set: { viewModel.legalDocument = $0 })) { route in
             LegalDocumentView(type: route.type) { type in
                 try await viewModel.loadLegalDocument(type)
             }
+        }
+    }
+}
+
+/// The "?" in the top corner. It opens, morphing its glass, into a small popup with the ways to
+/// get past the paywall after buying elsewhere: restore the App Store purchases, check again.
+private struct PaywallHelpMenu: View {
+    let viewModel: PaywallViewModel
+    @State private var isExpanded = false
+    @Namespace private var glass
+
+    var body: some View {
+        if #available(iOS 26.0, macOS 26.0, *) {
+            // One glass, two shapes: the circle of "?" and the popup share their id, so the
+            // container morphs one into the other.
+            GlassEffectContainer {
+                if isExpanded {
+                    popup
+                        .glassEffect(.regular, in: .rect(cornerRadius: WrTheme.Radius.xxl))
+                        .glassEffectID("paywall.help", in: glass)
+                } else {
+                    questionButton
+                        .glassEffect(.regular.interactive(), in: .circle)
+                        .glassEffectID("paywall.help", in: glass)
+                }
+            }
+        } else {
+            Group {
+                if isExpanded {
+                    popup
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: WrTheme.Radius.xxl))
+                        .transition(.scale(scale: 0.3, anchor: .topTrailing).combined(with: .opacity))
+                } else {
+                    questionButton
+                        .background(.regularMaterial, in: Circle())
+                        .transition(.scale(scale: 0.6, anchor: .topTrailing).combined(with: .opacity))
+                }
+            }
+            .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+        }
+    }
+
+    private var questionButton: some View {
+        Button { toggle() } label: {
+            Image(systemName: "questionmark")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(WrTheme.Colors.textPrimary)
+                .frame(width: 40, height: 40)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Help with your subscription")
+        .accessibilityIdentifier("paywall.help")
+    }
+
+    private var popup: some View {
+        VStack(alignment: .trailing, spacing: WrTheme.Space.s100) {
+            Button { toggle() } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(WrTheme.Colors.textSecondary)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close")
+            .accessibilityIdentifier("paywall.help.close")
+
+            VStack(alignment: .leading, spacing: WrTheme.Space.s50) {
+                if viewModel.canSubscribe {
+                    WrButton("Restore purchases", kind: .ghost, fillsWidth: true, isLoading: viewModel.isRestoring) {
+                        run { await viewModel.restore() }
+                    }
+                    .disabled(viewModel.isChecking || viewModel.isPurchasing || viewModel.isLeaving)
+                    .accessibilityIdentifier("paywall.restore")
+                }
+
+                WrButton("I've subscribed – check again", kind: .ghost, fillsWidth: true, isLoading: viewModel.isChecking) {
+                    run { await viewModel.check() }
+                }
+                .disabled(viewModel.isChecking || viewModel.isPurchasing || viewModel.isRestoring || viewModel.isLeaving)
+                .accessibilityIdentifier("paywall.checkAgain")
+            }
+        }
+        .padding(WrTheme.Space.s100)
+        .fixedSize()
+    }
+
+    private func toggle() {
+        withAnimation(.bouncy) { isExpanded.toggle() }
+    }
+
+    /// Runs the action with the popup open, so its spinner shows, then closes it: what came of
+    /// it shows in the paywall's messages.
+    private func run(_ action: @escaping () async -> Void) {
+        Task {
+            await action()
+            withAnimation(.bouncy) { isExpanded = false }
         }
     }
 }
