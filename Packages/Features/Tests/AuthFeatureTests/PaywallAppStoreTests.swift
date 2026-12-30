@@ -71,13 +71,15 @@ private final class FakeStore: StoreBilling {
         #expect(viewModel.monthlyPrice == "R$ 27,90")
     }
 
-    @Test func withoutTheProductThePaywallIsAsBefore() async {
+    @Test func withoutTheProductNoPriceIsShown() async {
         let store = FakeStore()
         store.product = nil
-        let (viewModel, _, _) = await paywall(store: store)
+        let (viewModel, _, transport) = await paywall(store: store)
 
         #expect(!viewModel.canSubscribe)
-        #expect(viewModel.monthlyPrice == "$5.00")
+        // Not the Stripe price of the web, which can differ from the App Store's.
+        #expect(viewModel.monthlyPrice == nil)
+        #expect(!transport.paths.contains("/api/billing/prices"))
     }
 
     @Test func aPurchaseIsReportedForTheUserAndGoesOn() async {

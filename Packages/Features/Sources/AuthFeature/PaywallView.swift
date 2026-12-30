@@ -14,8 +14,6 @@ final class PaywallViewModel {
     /// The user asked again and the backend still says the account isn't premium.
     private(set) var stillNotPremium = false
     private(set) var isLeaving = false
-    /// The Stripe prices; nil until read, or when they can't be, which hides the price line.
-    private(set) var prices: BillingPrices?
     /// The subscription as the App Store sells it; nil until read, or where it isn't sold, which
     /// hides "Subscribe".
     private(set) var product: StoreProduct?
@@ -38,48 +36,39 @@ final class PaywallViewModel {
 
     private let session: any AuthSession
     private let dependencies: AuthDependencies
-    /// Sent to the server, which picks the currency from them.
-    private let languages: [String]
 
-    init(session: any AuthSession, dependencies: AuthDependencies, languages: [String] = Locale.preferredLanguages) {
+    init(session: any AuthSession, dependencies: AuthDependencies) {
         self.session = session
         self.dependencies = dependencies
-        self.languages = languages
     }
 
     /// The paywall waits for an answer of the backend before showing itself, so a premium user
     /// asked at launch only sees the check.
     var isWaitingForFirstAnswer: Bool { session.subscription == nil && errorMessage == nil }
 
-    /// "R$ 24,90": the price the App Store sells the subscription at when it does; else the one in
-    /// the currency the server suggested for the user's languages, as the server wrote it. Nil
-    /// while unknown, so the price line is hidden.
-    var monthlyPrice: String? { product?.displayPrice ?? prices?.suggestedPrice?.formatted }
+    /// "R$ 24,90": the price the App Store sells the subscription at, in the storefront of the
+    /// Apple ID. Only the App Store's: the Stripe price of the web (`/api/billing/prices`) can
+    /// differ from it and is never shown here. Nil while unknown or where the App Store doesn't
+    /// sell it, so the price line is hidden.
+    var monthlyPrice: String? { product?.displayPrice }
 
     /// The App Store sells the subscription here.
     var canSubscribe: Bool { product != nil }
 
     private var isBusy: Bool { isChecking || isPurchasing || isRestoring || isLeaving }
 
-    /// Reads the prices and the App Store's product, and asks the backend about the subscription
-    /// when nothing is known yet: at launch, or after a failed check at login.
+    /// Reads the App Store's product, and asks the backend about the subscription when nothing is
+    /// known yet: at launch, or after a failed check at login.
     func start() async {
         if session.subscription == nil, !isChecking {
             await check()
         }
-        async let prices: Void = loadPrices()
-        async let product: Void = loadProduct()
-        _ = await (prices, product)
+        await loadProduct()
     }
 
     private func loadProduct() async {
         guard product == nil, let appStore = dependencies.appStore else { return }
         product = await appStore.store.product()
-    }
-
-    private func loadPrices() async {
-        guard prices == nil else { return }
-        prices = try? await dependencies.billingAPI.billingPrices(languages: languages)
     }
 
     /// "I've subscribed – check again". Reports first what this Apple ID bought (a purchase the
