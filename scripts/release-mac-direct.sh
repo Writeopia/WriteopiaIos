@@ -10,10 +10,19 @@
 #   - Sparkle's EdDSA private key in the login keychain (Sparkle's generate_keys), and its public
 #     key in SPARKLE_PUBLIC_ED_KEY (printed by `generate_keys -p`).
 #
-# Environment: SPARKLE_PUBLIC_ED_KEY (required), NOTARY_PROFILE (default writeopia-notary),
-# PUBLISH=1 to create the GitHub release mac-v<version> with gh (needs `gh auth login`).
+#   - for PUBLISH=1: gcloud signed in with write access to the buckets below (`gcloud auth login`).
 #
-# Out: build/direct/out/Writeopia-<version>.dmg and appcast.xml, the two assets of the release.
+# Environment: SPARKLE_PUBLIC_ED_KEY (required), NOTARY_PROFILE (default writeopia-notary),
+# PUBLISH=1 to upload the DMG and the appcast, HOMEBREW_TAP=<path of a Writeopia/homebrew-tap
+# checkout> to write the new version and sha256 into its Casks/writeopia.rb (not committed).
+#
+# Where it goes, like the .deb of the desktop app (Writeopia's publish-apt.yml):
+#   gs://writeopia-apps-download2/mac/                 the canonical copy, every DMG kept
+#   gs://writeopia-landing-page/apps-download/mac/     served as https://writeopia.io/apps-download/mac/
+# The app reads its updates from https://writeopia.io/apps-download/mac/appcast.xml (SUFeedURL):
+# never change that address, every installed copy has it.
+#
+# Out: build/direct/out/Writeopia-<version>.dmg and appcast.xml.
 # The build number must grow with each release: Sparkle compares CFBundleVersion.
 
 set -euo pipefail
@@ -22,8 +31,10 @@ VERSION="${1:?usage: release-mac-direct.sh <version> <build>}"
 BUILD="${2:?usage: release-mac-direct.sh <version> <build>}"
 : "${SPARKLE_PUBLIC_ED_KEY:?set SPARKLE_PUBLIC_ED_KEY to the public key of generate_keys -p}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-writeopia-notary}"
-REPO="Writeopia/WriteopiaIos"
-TAG="mac-v$VERSION"
+BASE_URL="https://writeopia.io/apps-download/mac/"
+CANONICAL="gs://writeopia-apps-download2/mac"
+SERVED="gs://writeopia-landing-page/apps-download/mac"
+URL_MAP="http-lb-writeopia2"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$ROOT/build/direct"
@@ -89,9 +100,9 @@ GENERATE_APPCAST="$(find "$DERIVED/SourcePackages/artifacts" -path '*/Sparkle/bi
 UPDATES="$WORK/updates"
 rm -rf "$UPDATES" && mkdir -p "$UPDATES"
 # The feed of the last release, so its entries stay in the new one.
-curl -fsSL "https://github.com/$REPO/releases/latest/download/appcast.xml" -o "$UPDATES/appcast.xml" || rm -f "$UPDATES/appcast.xml"
+curl -fsSL "${BASE_URL}appcast.xml" -o "$UPDATES/appcast.xml" || rm -f "$UPDATES/appcast.xml"
 cp "$DMG" "$UPDATES/"
-"$GENERATE_APPCAST" --download-url-prefix "https://github.com/$REPO/releases/download/$TAG/" "$UPDATES"
+"$GENERATE_APPCAST" --download-url-prefix "$BASE_URL" "$UPDATES"
 cp "$UPDATES/appcast.xml" "$OUT/appcast.xml"
 
 SHA256="$(shasum -a 256 "$DMG" | cut -d' ' -f1)"
@@ -102,10 +113,27 @@ echo "Homebrew cask (Writeopia/homebrew-tap, Casks/writeopia.rb):"
 echo "  version \"$VERSION\""
 echo "  sha256 \"$SHA256\""
 
+if [ -n "${HOMEBREW_TAP:-}" ]; then
+  CASK="$HOMEBREW_TAP/Casks/writeopia.rb"
+  # The first time, the cask is still the Compose desktop app's: the native app takes its place.
+  grep -q "apps-download/mac/" "$CASK" 2>/dev/null || cp "$ROOT/distribution/homebrew/writeopia.rb" "$CASK"
+  sed -i '' -E "s/^( *)version \".*\"/\1version \"$VERSION\"/; s/^( *)sha256 \".*\"/\1sha256 \"$SHA256\"/" "$CASK"
+  echo "Updated $CASK (commit and push it once the DMG is online)"
+fi
+
 if [ "${PUBLISH:-0}" = "1" ]; then
-  echo "==> Creating the GitHub release $TAG"
-  gh release create "$TAG" "$DMG" "$OUT/appcast.xml" --repo "$REPO" --title "Writeopia for Mac $VERSION" --notes "Writeopia for Mac $VERSION ($BUILD)." --latest
+  # The DMG first, then the feed: an app never reads an appcast whose DMG isn't there yet.
+  # A DMG is never replaced (--no-clobber): a new build gets a new version.
+  echo "==> Uploading"
+  for bucket in "$CANONICAL" "$SERVED"; do
+    gcloud storage cp --no-clobber --content-type=application/x-apple-diskimage "$DMG" "$bucket/"
+  done
+  for bucket in "$CANONICAL" "$SERVED"; do
+    gcloud storage cp --cache-control=no-cache --content-type=application/xml "$OUT/appcast.xml" "$bucket/appcast.xml"
+  done
+  gcloud compute url-maps invalidate-cdn-cache "$URL_MAP" --path "/apps-download/mac/appcast.xml" --project writeopia --async
+  echo "Online: ${BASE_URL}Writeopia-$VERSION.dmg and ${BASE_URL}appcast.xml"
 else
   echo
-  echo "To publish: gh release create $TAG \"$DMG\" \"$OUT/appcast.xml\" --repo $REPO --title \"Writeopia for Mac $VERSION\" --latest"
+  echo "To publish, run again with PUBLISH=1, or upload $DMG then $OUT/appcast.xml to $CANONICAL/ and $SERVED/."
 fi

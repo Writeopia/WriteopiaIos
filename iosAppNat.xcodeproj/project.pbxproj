@@ -724,7 +724,7 @@
 				PRODUCT_MODULE_NAME = "$(TARGET_NAME)";
 				PRODUCT_NAME = Writeopia;
 				SDKROOT = macosx;
-				SPARKLE_FEED_URL = "https://github.com/Writeopia/WriteopiaIos/releases/latest/download/appcast.xml";
+				SPARKLE_FEED_URL = "https://writeopia.io/apps-download/mac/appcast.xml";
 				SPARKLE_PUBLIC_ED_KEY = "";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = macosx;
@@ -768,7 +768,7 @@
 				PRODUCT_MODULE_NAME = "$(TARGET_NAME)";
 				PRODUCT_NAME = Writeopia;
 				SDKROOT = macosx;
-				SPARKLE_FEED_URL = "https://github.com/Writeopia/WriteopiaIos/releases/latest/download/appcast.xml";
+				SPARKLE_FEED_URL = "https://writeopia.io/apps-download/mac/appcast.xml";
 				SPARKLE_PUBLIC_ED_KEY = "";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SUPPORTED_PLATFORMS = macosx;

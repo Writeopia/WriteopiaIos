@@ -4,7 +4,7 @@ import Sparkle
 import SwiftUI
 
 /// Updates of the Mac build published outside the App Store (target `WriteopiaDirect`), with
-/// Sparkle: it reads the appcast of `SUFeedURL` (GitHub Releases), checks each update's EdDSA
+/// Sparkle: it reads the appcast of `SUFeedURL` (writeopia.io/apps-download/mac, a GCP bucket), checks each update's EdDSA
 /// signature against `SUPublicEDKey` and installs it through its sandboxed installer service.
 /// The App Store build has no Sparkle: the App Store updates it.
 ///
