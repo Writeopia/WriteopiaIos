@@ -1,0 +1,193 @@
+name: Release Mac app (outside the App Store)
+
+# Builds the Mac app published outside the App Store (target WriteopiaDirect: Stripe, Sparkle),
+# signs it with Developer ID, notarizes and staples it, makes the DMG, writes the Sparkle appcast
+# and publishes both to https://writeopia.io/apps-download/mac/ (scripts/release-mac-direct.sh).
+# The Homebrew tap (Writeopia/homebrew-tap) reads that appcast and bumps its cask by itself.
+#
+# Runs on a tag mac-v<version> (mac-v1.6.0 makes 1.6.0), or by hand with a version. The build
+# number is the highest one of the appcast plus one, so it always grows, whoever released before.
+#
+# Repository secrets (the first three are the TestFlight ones):
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8   the App Store Connect API key (Admin access): Xcode
+#                       signs with Developer ID through cloud-managed signing, notarytool notarizes
+#   SPARKLE_PRIVATE_KEY  Sparkle's EdDSA private key, as `generate_keys -x <file>` writes it
+#   DEVELOPER_ID_P12_BASE64, DEVELOPER_ID_P12_PASSWORD  (optional) a Developer ID Application
+#                       certificate with its key, in base64. Needed when cloud-managed signing
+#                       can't make the Developer ID signature; it also signs the DMG.
+# Repository variable:
+#   SPARKLE_PUBLIC_ED_KEY  the public key (`generate_keys -p`), built into the app
+# GCP: Workload Identity Federation as github-actions-deployer (WriteopiaScripts2,
+# workload-identity.tf), which may write the two buckets and invalidate the CDN.
+on:
+  push:
+    tags:
+      - "mac-v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version (e.g. 1.6.0)"
+        required: true
+
+# One release at a time: two would write the same appcast.
+concurrency:
+  group: mac-direct-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Sign, notarize and publish the DMG
+    runs-on: macos-26
+    timeout-minutes: 90
+    environment: mac-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Set the paths
+        run: |
+          {
+            echo "KEY_PATH=$RUNNER_TEMP/AuthKey.p8"
+            echo "SPARKLE_KEY_PATH=$RUNNER_TEMP/sparkle_private_key"
+            echo "KEYCHAIN=$RUNNER_TEMP/release.keychain-db"
+          } >> "$GITHUB_ENV"
+
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Check the secrets
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
+        run: |
+          missing=""
+          [ -n "$ASC_KEY_ID" ] || missing="$missing ASC_KEY_ID"
+          [ -n "$ASC_ISSUER_ID" ] || missing="$missing ASC_ISSUER_ID"
+          [ -n "$ASC_KEY_P8" ] || missing="$missing ASC_KEY_P8"
+          [ -n "$SPARKLE_PRIVATE_KEY" ] || missing="$missing SPARKLE_PRIVATE_KEY"
+          [ -n "$SPARKLE_PUBLIC_ED_KEY" ] || missing="$missing SPARKLE_PUBLIC_ED_KEY(variable)"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing:$missing. See the comment at the top of .github/workflows/release-mac-direct.yml."
+            exit 1
+          fi
+
+      - name: Work out the version and the build number
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            version="${GITHUB_REF_NAME#mac-v}"
+          else
+            version="$INPUT_VERSION"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+            echo "::error::'$version' is not a version (one to three numbers, like 1.6.0)."
+            exit 1
+          fi
+          # Sparkle offers an update only to a higher CFBundleVersion: one more than the highest
+          # build the appcast already has.
+          highest=0
+          if curl -fsSL https://writeopia.io/apps-download/mac/appcast.xml -o "$RUNNER_TEMP/appcast.xml"; then
+            highest=$(python3 -c '
+          import sys, xml.etree.ElementTree as ET
+          ns = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
+          builds = []
+          for item in ET.parse(sys.argv[1]).iter("item"):
+              element = item.find(ns + "version")
+              builds += [element.text if element is not None else None]
+              builds += [e.get(ns + "version") for e in item.findall("enclosure")]
+          print(max((int(b) for b in builds if b and b.strip().isdigit()), default=0))
+          ' "$RUNNER_TEMP/appcast.xml")
+          fi
+          build=$((highest + 1))
+          [ "$build" -gt $((GITHUB_RUN_NUMBER + 100)) ] || build=$((GITHUB_RUN_NUMBER + 100))
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "Version $version, build $build (highest in the appcast: $highest)"
+
+      - name: Write the keys
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY_PATH"
+          printf '%s' "$SPARKLE_PRIVATE_KEY" > "$SPARKLE_KEY_PATH"
+
+      # Only with the optional certificate: in a keychain of this run, searched before the others.
+      - name: Import the Developer ID certificate
+        env:
+          P12: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          if [ -z "$P12" ]; then
+            echo "No DEVELOPER_ID_P12_BASE64: cloud-managed signing, and the DMG is not signed."
+            exit 0
+          fi
+          password="$(uuidgen)"
+          security create-keychain -p "$password" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$password" "$KEYCHAIN"
+          umask 077
+          printf '%s' "$P12" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
+          security import "$RUNNER_TEMP/developer-id.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$RUNNER_TEMP/developer-id.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: 'projects/640912732949/locations/global/workloadIdentityPools/github-actions-pool/providers/github-provider'
+          service_account: 'github-actions-deployer@writeopia.iam.gserviceaccount.com'
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Build, notarize and publish
+        env:
+          ASC_KEY_PATH: ${{ env.KEY_PATH }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
+          SPARKLE_PRIVATE_KEY_FILE: ${{ env.SPARKLE_KEY_PATH }}
+          PUBLISH: "1"
+        run: scripts/release-mac-direct.sh "${{ steps.version.outputs.version }}" "${{ steps.version.outputs.build }}"
+
+      - name: Summary
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          {
+            echo "### Writeopia for Mac $VERSION ($BUILD) is online"
+            echo ""
+            echo "- https://writeopia.io/apps-download/mac/Writeopia-$VERSION.dmg"
+            echo "- sha256 \`$(cat "build/direct/out/Writeopia-$VERSION.dmg.sha256")\`"
+            echo "- Sparkle offers it from https://writeopia.io/apps-download/mac/appcast.xml; the Homebrew tap picks it up by itself."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the keys
+        if: always()
+        run: |
+          rm -f "$KEY_PATH" "$SPARKLE_KEY_PATH"
+          [ -f "$KEYCHAIN" ] && security delete-keychain "$KEYCHAIN" || true
+
+      - name: Keep the DMG and the archive
+        uses: actions/upload-artifact@v7
+        if: success()
+        with:
+          name: Writeopia-Mac-${{ steps.version.outputs.version }}-${{ steps.version.outputs.build }}
+          path: |
+            build/direct/out
+            build/direct/Writeopia.xcarchive
+          retention-days: 30

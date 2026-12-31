@@ -182,25 +182,32 @@ Run it from Xcode with the `WriteopiaDirect` scheme. The updater starts only whe
 
 **One-time setup**
 
-1. Sparkle keys: build the scheme once, then run `generate_keys` from `DerivedData/…/SourcePackages/artifacts/sparkle/Sparkle/bin/`. The private key stays in the login keychain: back it up, because losing it means users can't receive updates. `generate_keys -p` prints the public key. Put it in the `SPARKLE_PUBLIC_ED_KEY` build setting of `WriteopiaDirect`, or pass it to the release script.
-2. A **Developer ID Application** certificate of team `XS9T33P62D` in the keychain, and a notarytool profile: `xcrun notarytool store-credentials writeopia-notary --apple-id <id> --team-id XS9T33P62D`.
-3. `gcloud auth login` with write access to the buckets `writeopia-apps-download2` and `writeopia-landing-page`, and permission to invalidate the CDN of `http-lb-writeopia2`.
-4. A checkout of the tap [Writeopia/homebrew-tap](https://github.com/Writeopia/homebrew-tap). The native app takes over its `writeopia` cask, which installed the Compose desktop app until now. The first release run with `HOMEBREW_TAP` copies `distribution/homebrew/writeopia.rb` into it.
+1. Sparkle keys: build the scheme once, then run `generate_keys` from `DerivedData/…/SourcePackages/artifacts/sparkle/Sparkle/bin/`. Export the private key with `generate_keys -x sparkle_private_key`, store its content in the repository secret `SPARKLE_PRIVATE_KEY`, and back it up: losing it means users can't receive updates. Store the public key (`generate_keys -p`) in the repository **variable** `SPARKLE_PUBLIC_ED_KEY`.
+2. Create the GitHub environment `mac-release`. Protection rules are optional, for example limiting it to tags.
+3. Signing and notarization use the TestFlight API key (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, Admin access). Xcode signs with Developer ID through cloud-managed signing, and `notarytool` notarizes with the same key. If the export fails because no Developer ID certificate can be made, or to also sign the DMG, add a Developer ID Application certificate with its private key as `DEVELOPER_ID_P12_BASE64` (`base64 -i cert.p12`) and `DEVELOPER_ID_P12_PASSWORD`.
+4. WriteopiaScripts2 lets this repository act as `github-actions-deployer` through Workload Identity (`workload-identity.tf`). That account may write both buckets and invalidate the CDN.
 
 **Each release**
 
 ```bash
-SPARKLE_PUBLIC_ED_KEY=<key> PUBLISH=1 HOMEBREW_TAP=../homebrew-tap scripts/release-mac-direct.sh 1.6.0 206
+git tag mac-v1.6.0 && git push origin mac-v1.6.0
 ```
 
-The script archives, exports with Developer ID, notarizes and staples the app and the DMG, and writes `appcast.xml`, keeping the previous entries. With `PUBLISH=1` it uploads the DMG and then the appcast, the same way the desktop app's `.deb` is published:
+You can also start "Release Mac app (outside the App Store)" by hand from the Actions tab, with a version. The workflow takes the build number from the appcast: its highest build plus one, so the number always grows. It then runs `scripts/release-mac-direct.sh` with `PUBLISH=1`, which:
 
-- `gs://writeopia-apps-download2/mac/` holds the canonical copy and keeps every DMG.
-- `gs://writeopia-landing-page/apps-download/mac/` is served as `https://writeopia.io/apps-download/mac/`. The landing page deploy leaves `apps-download/` alone.
+- archives the app, exports it with Developer ID, then notarizes and staples it;
+- makes the DMG, which is signed and notarized when the certificate is given;
+- writes `appcast.xml`, keeping the previous entries;
+- uploads the DMG and then the appcast, the same way the desktop app's `.deb` is published:
+  - `gs://writeopia-apps-download2/mac/` holds the canonical copy and keeps every DMG;
+  - `gs://writeopia-landing-page/apps-download/mac/` is served as `https://writeopia.io/apps-download/mac/`, and the landing page deploy leaves `apps-download/` alone;
+- invalidates the appcast in the CDN.
 
-The script also invalidates the CDN for the appcast. A DMG is never replaced, so every build needs a new version, and the build number must grow because Sparkle compares `CFBundleVersion`. The app reads its updates from `https://writeopia.io/apps-download/mac/appcast.xml`. Never move that address: every installed copy has it.
+A DMG is never replaced, so every release needs a new version. The app reads its updates from `https://writeopia.io/apps-download/mac/appcast.xml`. Never move that address: every installed copy has it.
 
-With `HOMEBREW_TAP`, the script also sets `version` and `sha256` in the tap's cask. Commit and push the tap once the DMG is online. People install it with `brew install --cask writeopia/tap/writeopia`. The cask has `auto_updates true`, so a plain `brew upgrade` leaves updates to Sparkle. People who have the Compose desktop app from the old cask move to the native app with `brew upgrade --cask --greedy writeopia`.
+On a Mac, the same script runs with Xcode's account, a Developer ID certificate in the keychain and a notarytool profile. See its header.
+
+**Homebrew** follows by itself. Every hour, the workflow of [Writeopia/homebrew-tap](https://github.com/Writeopia/homebrew-tap) reads the appcast, and when it finds a newer version, writes `Casks/writeopia.rb` with that version and sha256 and commits it. The native app takes over the `writeopia` cask, which installed the Compose desktop app until now. People install it with `brew install --cask writeopia/tap/writeopia`. The cask has `auto_updates true`, so a plain `brew upgrade` leaves updates to Sparkle, and people on the old Compose cask move with `brew upgrade --cask --greedy writeopia`.
 
 ## Releasing to TestFlight
 

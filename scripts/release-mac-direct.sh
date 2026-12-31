@@ -4,17 +4,26 @@
 #
 #   scripts/release-mac-direct.sh <version> <build>      e.g. 1.6.0 206
 #
-# Needs, once on this Mac (see README "Mac app outside the App Store"):
-#   - a "Developer ID Application" certificate of team XS9T33P62D in the keychain;
-#   - a notarytool profile: xcrun notarytool store-credentials writeopia-notary --apple-id … --team-id XS9T33P62D
-#   - Sparkle's EdDSA private key in the login keychain (Sparkle's generate_keys), and its public
-#     key in SPARKLE_PUBLIC_ED_KEY (printed by `generate_keys -p`).
+# CI runs it too: .github/workflows/release-mac-direct.yml, on a tag mac-v<version>.
 #
-#   - for PUBLISH=1: gcloud signed in with write access to the buckets below (`gcloud auth login`).
+# Signing and notarizing, one of:
+#   - App Store Connect API key (CI; Admin access, the TestFlight key): ASC_KEY_PATH (the .p8),
+#     ASC_KEY_ID, ASC_ISSUER_ID. Xcode signs with Developer ID through cloud-managed signing, or
+#     with a Developer ID certificate found in the keychain; notarytool uses the same key.
+#   - On a Mac, without those: Xcode's signed-in account, a "Developer ID Application"
+#     certificate of team XS9T33P62D in the keychain, and a notarytool profile
+#     (xcrun notarytool store-credentials writeopia-notary --apple-id … --team-id XS9T33P62D).
+# The DMG is signed and notarized only when a Developer ID Application certificate is in the
+# keychain; without it the app inside is notarized and stapled, and the DMG is left unsigned.
 #
-# Environment: SPARKLE_PUBLIC_ED_KEY (required), NOTARY_PROFILE (default writeopia-notary),
-# PUBLISH=1 to upload the DMG and the appcast, HOMEBREW_TAP=<path of a Writeopia/homebrew-tap
-# checkout> to write the new version and sha256 into its Casks/writeopia.rb (not committed).
+# Sparkle: SPARKLE_PUBLIC_ED_KEY (required, `generate_keys -p`), and the private key either in the
+# login keychain (generate_keys) or in the file SPARKLE_PRIVATE_KEY_FILE (CI, `generate_keys -x`).
+#
+# Environment: NOTARY_PROFILE (default writeopia-notary), PUBLISH=1 to upload the DMG and the
+# appcast (needs gcloud signed in with write access to the buckets below).
+#
+# The Homebrew cask (Writeopia/homebrew-tap) follows the appcast by itself: its own workflow
+# reads it and bumps the cask.
 #
 # Where it goes, like the .deb of the desktop app (Writeopia's publish-apt.yml):
 #   gs://writeopia-apps-download2/mac/                 the canonical copy, every DMG kept
@@ -31,6 +40,17 @@ VERSION="${1:?usage: release-mac-direct.sh <version> <build>}"
 BUILD="${2:?usage: release-mac-direct.sh <version> <build>}"
 : "${SPARKLE_PUBLIC_ED_KEY:?set SPARKLE_PUBLIC_ED_KEY to the public key of generate_keys -p}"
 NOTARY_PROFILE="${NOTARY_PROFILE:-writeopia-notary}"
+
+# The App Store Connect key, for xcodebuild and notarytool, when it is given.
+XCODE_AUTH=()
+NOTARY_AUTH=(--keychain-profile "$NOTARY_PROFILE")
+if [ -n "${ASC_KEY_PATH:-}" ]; then
+  : "${ASC_KEY_ID:?ASC_KEY_ID goes with ASC_KEY_PATH}" "${ASC_ISSUER_ID:?ASC_ISSUER_ID goes with ASC_KEY_PATH}"
+  XCODE_AUTH=(-authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+  NOTARY_AUTH=(--key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID")
+fi
+SPARKLE_KEY_ARGS=()
+[ -n "${SPARKLE_PRIVATE_KEY_FILE:-}" ] && SPARKLE_KEY_ARGS=(--ed-key-file "$SPARKLE_PRIVATE_KEY_FILE")
 BASE_URL="https://writeopia.io/apps-download/mac/"
 CANONICAL="gs://writeopia-apps-download2/mac"
 SERVED="gs://writeopia-landing-page/apps-download/mac"
@@ -56,6 +76,7 @@ xcodebuild archive \
   -derivedDataPath "$DERIVED" \
   -archivePath "$ARCHIVE" \
   -allowProvisioningUpdates \
+  ${XCODE_AUTH[@]+"${XCODE_AUTH[@]}"} \
   MARKETING_VERSION="$VERSION" \
   CURRENT_PROJECT_VERSION="$BUILD" \
   SPARKLE_PUBLIC_ED_KEY="$SPARKLE_PUBLIC_ED_KEY"
@@ -65,16 +86,18 @@ xcodebuild -exportArchive \
   -archivePath "$ARCHIVE" \
   -exportPath "$EXPORT" \
   -exportOptionsPlist "$ROOT/distribution/ExportOptions-DeveloperID.plist" \
-  -allowProvisioningUpdates
+  -allowProvisioningUpdates \
+  ${XCODE_AUTH[@]+"${XCODE_AUTH[@]}"}
 APP="$EXPORT/Writeopia.app"
 
 # Refuse an app that would never update or sells the wrong way.
 [ "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$APP/Contents/Info.plist")" = "$SPARKLE_PUBLIC_ED_KEY" ]
 [ -d "$APP/Contents/Frameworks/Sparkle.framework" ]
 codesign --verify --deep --strict "$APP"
+codesign -dvv "$APP" 2>&1 | grep -q "Authority=Developer ID Application" || { echo "The app isn't signed with Developer ID" >&2; exit 1; }
 
 notarize() {
-  xcrun notarytool submit "$1" --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun notarytool submit "$1" "${NOTARY_AUTH[@]}" --wait
 }
 
 echo "==> Notarizing the app"
@@ -89,10 +112,15 @@ ditto "$APP" "$STAGE/Writeopia.app"
 ln -s /Applications "$STAGE/Applications"
 hdiutil create -volname Writeopia -srcfolder "$STAGE" -ov -format UDZO "$DMG"
 IDENTITY="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*(XS9T33P62D)\)".*/\1/p' | head -1)"
-[ -n "$IDENTITY" ] || { echo "No Developer ID Application certificate of XS9T33P62D in the keychain" >&2; exit 1; }
-codesign --sign "$IDENTITY" --timestamp "$DMG"
-notarize "$DMG"
-xcrun stapler staple "$DMG"
+if [ -n "$IDENTITY" ]; then
+  codesign --sign "$IDENTITY" --timestamp "$DMG"
+  notarize "$DMG"
+  xcrun stapler staple "$DMG"
+else
+  # Cloud-managed signing leaves no certificate here. Gatekeeper checks the app, which is
+  # notarized and stapled; the DMG only carries it.
+  echo "warning: no Developer ID Application certificate in the keychain: the DMG is not signed (the app in it is notarized)" >&2
+fi
 
 echo "==> Writing the appcast"
 GENERATE_APPCAST="$(find "$DERIVED/SourcePackages/artifacts" -path '*/Sparkle/bin/generate_appcast' -type f | head -1)"
@@ -102,24 +130,14 @@ rm -rf "$UPDATES" && mkdir -p "$UPDATES"
 # The feed of the last release, so its entries stay in the new one.
 curl -fsSL "${BASE_URL}appcast.xml" -o "$UPDATES/appcast.xml" || rm -f "$UPDATES/appcast.xml"
 cp "$DMG" "$UPDATES/"
-"$GENERATE_APPCAST" --download-url-prefix "$BASE_URL" "$UPDATES"
+"$GENERATE_APPCAST" ${SPARKLE_KEY_ARGS[@]+"${SPARKLE_KEY_ARGS[@]}"} --download-url-prefix "$BASE_URL" "$UPDATES"
 cp "$UPDATES/appcast.xml" "$OUT/appcast.xml"
 
 SHA256="$(shasum -a 256 "$DMG" | cut -d' ' -f1)"
 echo
 echo "Built $DMG"
 echo "  sha256 $SHA256"
-echo "Homebrew cask (Writeopia/homebrew-tap, Casks/writeopia.rb):"
-echo "  version \"$VERSION\""
-echo "  sha256 \"$SHA256\""
-
-if [ -n "${HOMEBREW_TAP:-}" ]; then
-  CASK="$HOMEBREW_TAP/Casks/writeopia.rb"
-  # The first time, the cask is still the Compose desktop app's: the native app takes its place.
-  grep -q "apps-download/mac/" "$CASK" 2>/dev/null || cp "$ROOT/distribution/homebrew/writeopia.rb" "$CASK"
-  sed -i '' -E "s/^( *)version \".*\"/\1version \"$VERSION\"/; s/^( *)sha256 \".*\"/\1sha256 \"$SHA256\"/" "$CASK"
-  echo "Updated $CASK (commit and push it once the DMG is online)"
-fi
+echo "$SHA256" > "$OUT/Writeopia-$VERSION.dmg.sha256"
 
 if [ "${PUBLISH:-0}" = "1" ]; then
   # The DMG first, then the feed: an app never reads an appcast whose DMG isn't there yet.
