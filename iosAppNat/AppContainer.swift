@@ -13,6 +13,7 @@ import WideScreenFlow
 #else
 import CompactFlow
 #endif
+import WrBilling
 import WrDocuments
 import WrGenAI
 import WrModels
@@ -239,7 +240,10 @@ extension AppContainer {
             workspacesAPI: session.workspacesAPI,
             client: session.client,
             preferences: session.preferences,
-            appStore: session.appStore
+            // Only one of them: StoreKit is never touched by the build sold outside the App
+            // Store, and Stripe never shows in the App Store build.
+            appStore: session.salesChannel == .appStore ? session.appStore : nil,
+            stripe: session.salesChannel == .stripe ? session.billingAPI : nil
         )
     }
 }

@@ -6,6 +6,7 @@ import DocumentsFeature
 import SwiftUI
 import WrDesign
 import WrSession
+import WrBilling
 import WrTheme
 
 @main
@@ -24,6 +25,11 @@ struct WriteopiaNativeApp: App {
         crashReports.setAllowed(session.onlineWorkspaceId != nil)
     }
     #else
+    #if DIRECT_DISTRIBUTION
+    /// Sparkle, in the build published outside the App Store.
+    private let updater = AppUpdater()
+    #endif
+
     init() {
         _session = State(initialValue: Self.makeSession())
         // The tabs come back at the next launch. The system setting "Close windows when quitting
@@ -49,6 +55,9 @@ struct WriteopiaNativeApp: App {
         .commands {
             SidebarCommands()
             TabCommands()
+            #if DIRECT_DISTRIBUTION
+            UpdateCommands(updater: updater)
+            #endif
         }
         #else
         WindowGroup {
@@ -66,11 +75,22 @@ struct WriteopiaNativeApp: App {
     /// space (local AI, then the folder of the workspace). iPhone and iPad only set up the AI,
     /// which there is Apple Intelligence: no local server runs on them and the documents stay
     /// in the app's own folder.
+    ///
+    /// The Mac build published outside the App Store (`DIRECT_DISTRIBUTION`) sells the
+    /// subscription with Stripe Checkout; every other build with the App Store.
     private static func makeSession() -> AppSession {
         #if os(macOS)
-        AppSession(offlineSetupSteps: [.localAi, .localFolder])
+        AppSession(offlineSetupSteps: [.localAi, .localFolder], salesChannel: salesChannel)
         #else
         AppSession(offlineSetupSteps: [.localAi])
+        #endif
+    }
+
+    private static var salesChannel: SalesChannel {
+        #if DIRECT_DISTRIBUTION
+        .stripe
+        #else
+        .appStore
         #endif
     }
 }

@@ -96,6 +96,9 @@ public final class AppSession {
     /// The App Store, where the native app sells the subscription (StoreKit 2): made when first
     /// used, so the tests never touch StoreKit.
     @ObservationIgnored public private(set) lazy var appStore = AppStorePurchases(store: AppStoreBilling(), api: billingAPI)
+    /// How this build sells the subscription: StoreKit, or Stripe Checkout in the browser for the
+    /// Mac build published outside the App Store. Chosen by the app target.
+    public let salesChannel: SalesChannel
     @ObservationIgnored private var appStoreUpdates: Task<Void, Never>?
     public let workspacesAPI: WorkspacesAPI
     public let aiAPI: AiAPI
@@ -122,12 +125,14 @@ public final class AppSession {
         transport: HTTPTransport = URLSession.shared,
         localDocuments: LocalDocumentsRepository? = nil,
         offlineSetupSteps: [OfflineSetupStep] = [],
+        salesChannel: SalesChannel = .appStore,
         isAppleIntelligenceAvailable: @escaping () -> Bool = { AppleIntelligenceAi.isAvailable }
     ) {
         self.tokenStore = tokenStore
         self.isAppleIntelligenceAvailable = isAppleIntelligenceAvailable
         self.preferences = preferences
         self.offlineSetupSteps = offlineSetupSteps
+        self.salesChannel = salesChannel
         if let localDocuments {
             self.localDocuments = localDocuments
         } else {
@@ -417,7 +422,8 @@ public final class AppSession {
     /// Started once, however many windows call it. A confirmed one takes the paywall away when
     /// it is shown; anywhere else nothing changes.
     public func listenToAppStore() {
-        guard appStoreUpdates == nil else { return }
+        // The build sold outside the App Store never touches StoreKit.
+        guard salesChannel == .appStore, appStoreUpdates == nil else { return }
         let appStore = appStore
         appStoreUpdates = Task { [weak self] in
             await appStore.listen { [weak self] status in

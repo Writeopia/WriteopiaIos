@@ -124,15 +124,17 @@ public final class APIClient {
         _ = try await send(method, path, query: [], body: body, authenticated: authenticated)
     }
 
-    /// Sends an unauthenticated request and returns the body with its status, an error status
-    /// included: for answers whose error bodies carry data (the 422 of a first Google sign-in).
+    /// Sends a request and returns the body with its status, an error status included: for
+    /// answers whose error bodies carry data (the 422 of a first Google sign-in, the currency of
+    /// a Checkout refused). Unauthenticated unless `authenticated`, which refreshes an expired
+    /// session once like the other calls.
     public func sendReturningStatus<Body: Encodable>(
         _ method: Method,
         _ path: String,
-        body: Body
+        body: Body,
+        authenticated: Bool = false
     ) async throws -> (data: Data, status: Int) {
-        let request = try makeRequest(method, path, query: [], body: body, authenticated: false)
-        return try await execute(request)
+        try await sendRaw(method, path, query: [], body: body, authenticated: authenticated)
     }
 
     /// Sends a raw body (e.g. multipart form data) and returns the response body. An expired
@@ -204,6 +206,18 @@ public final class APIClient {
         body: Body?,
         authenticated: Bool
     ) async throws -> Data {
+        let (data, status) = try await sendRaw(method, path, query: query, body: body, authenticated: authenticated)
+        return try validate(data, status: status)
+    }
+
+    /// The body and status of a request, refreshing an expired session once when `authenticated`.
+    private func sendRaw<Body: Encodable>(
+        _ method: Method,
+        _ path: String,
+        query: [URLQueryItem],
+        body: Body?,
+        authenticated: Bool
+    ) async throws -> (Data, Int) {
         let request = try makeRequest(method, path, query: query, body: body, authenticated: authenticated)
         let (data, status) = try await execute(request)
 
@@ -218,10 +232,10 @@ public final class APIClient {
             if retryStatus == 401 {
                 onSessionExpired?()
             }
-            return try validate(retryData, status: retryStatus)
+            return (retryData, retryStatus)
         }
 
-        return try validate(data, status: status)
+        return (data, status)
     }
 
     private func makeRequest<Body: Encodable>(

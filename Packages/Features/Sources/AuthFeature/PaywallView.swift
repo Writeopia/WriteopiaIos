@@ -20,6 +20,16 @@ final class PaywallViewModel {
     private(set) var isPurchasing = false
     private(set) var isRestoring = false
     private(set) var purchaseMessage: PurchaseMessage?
+    /// The Stripe price in the currency Checkout will ask for ("R$ 24,90"), in the build sold
+    /// outside the App Store; nil while unknown, which hides the price line.
+    private(set) var stripePrice: BillingPrice?
+    /// Asking the backend for the Checkout page.
+    private(set) var isOpeningCheckout = false
+    /// The Checkout page is open in the browser: the paywall asks the backend now and then, and
+    /// goes on by itself once the payment made the account premium.
+    private(set) var checkoutOpened = false
+    /// The Checkout page couldn't be had or opened.
+    private(set) var checkoutFailed = false
     /// The legal document a sheet shows.
     var legalDocument: LegalDocumentRoute?
 
@@ -36,10 +46,28 @@ final class PaywallViewModel {
 
     private let session: any AuthSession
     private let dependencies: AuthDependencies
+    private let languages: [String]
+    private let paymentCheckInterval: Duration
+    private let paymentWait: Duration
+    /// The prices from Stripe, read once; nil inside when they couldn't be read.
+    private var prices: Task<BillingPrices?, Never>?
+    /// The currency Checkout asks to pay in: the one the server suggests, or the one Checkout
+    /// imposes (paid before in it).
+    private var currency: String?
+    private var paymentWaitTask: Task<Void, Never>?
 
-    init(session: any AuthSession, dependencies: AuthDependencies) {
+    init(
+        session: any AuthSession,
+        dependencies: AuthDependencies,
+        languages: [String] = Locale.preferredLanguages,
+        paymentCheckInterval: Duration = .seconds(5),
+        paymentWait: Duration = .seconds(30 * 60)
+    ) {
         self.session = session
         self.dependencies = dependencies
+        self.languages = languages
+        self.paymentCheckInterval = paymentCheckInterval
+        self.paymentWait = paymentWait
     }
 
     /// The paywall waits for an answer of the backend before showing itself, so a premium user
@@ -50,12 +78,23 @@ final class PaywallViewModel {
     /// Apple ID. Only the App Store's: the Stripe price of the web (`/api/billing/prices`) can
     /// differ from it and is never shown here. Nil while unknown or where the App Store doesn't
     /// sell it, so the price line is hidden.
-    var monthlyPrice: String? { product?.displayPrice }
+    /// In the build sold outside the App Store, Stripe's price, written by the server.
+    var monthlyPrice: String? { sellsWithStripe ? stripePrice?.formatted : product?.displayPrice }
 
     /// The App Store sells the subscription here.
     var canSubscribe: Bool { product != nil }
 
-    private var isBusy: Bool { isChecking || isPurchasing || isRestoring || isLeaving }
+    /// The subscription is paid with Stripe Checkout in the browser here (the Mac build sold
+    /// outside the App Store).
+    var sellsWithStripe: Bool { dependencies.stripe != nil }
+
+    /// "Subscribe" shows: the App Store has the product, or Stripe sells it.
+    var canBuy: Bool { canSubscribe || sellsWithStripe }
+
+    /// "Subscribe" is working: the App Store's sheet, or the Checkout page being asked for.
+    var isSubscribing: Bool { isPurchasing || isOpeningCheckout }
+
+    private var isBusy: Bool { isChecking || isPurchasing || isRestoring || isLeaving || isOpeningCheckout }
 
     /// Reads the App Store's product, and asks the backend about the subscription when nothing is
     /// known yet: at launch, or after a failed check at login.
@@ -64,6 +103,32 @@ final class PaywallViewModel {
             await check()
         }
         await loadProduct()
+        await loadStripePrice()
+    }
+
+    /// Stripe's price in the currency the server suggests for the device languages.
+    private func loadStripePrice() async {
+        guard let stripe = dependencies.stripe else { return }
+        let prices = stripePrices(stripe)
+        guard let prices = await prices.value else { return }
+        // A currency imposed by Checkout meanwhile stays.
+        if let currency = currency ?? prices.suggestedPrice?.currency {
+            show(currency: currency, from: prices)
+        }
+    }
+
+    private func stripePrices(_ stripe: any StripeCheckout) -> Task<BillingPrices?, Never> {
+        if let prices { return prices }
+        let languages = languages
+        let task = Task { try? await stripe.billingPrices(languages: languages) }
+        prices = task
+        return task
+    }
+
+    /// Shows the price in `currency`, and pays in it from now on.
+    private func show(currency: String, from prices: BillingPrices?) {
+        self.currency = currency
+        stripePrice = prices?.prices.first { $0.currency == currency }
     }
 
     private func loadProduct() async {
@@ -77,6 +142,8 @@ final class PaywallViewModel {
         isChecking = true
         errorMessage = nil
         stillNotPremium = false
+        // What the person does now replaces an older failure to open the payment page.
+        checkoutFailed = false
         defer { isChecking = false }
 
         await dependencies.appStore?.reportCurrent()
@@ -108,6 +175,81 @@ final class PaywallViewModel {
         case .failed(let message):
             purchaseMessage = .failed(message)
         }
+    }
+
+    /// "Subscribe" in the build sold outside the App Store: asks the backend for the Stripe Checkout
+    /// page in the currency of the price shown and opens it with `open` (the browser), then waits
+    /// for the payment. Paying there proves nothing here: only the backend, told by Stripe, makes
+    /// the user premium. Like `subscribeWithStripe` of the Compose desktop app.
+    func subscribeWithStripe(open: (URL) -> Bool) async {
+        guard let stripe = dependencies.stripe, !isBusy else { return }
+        isOpeningCheckout = true
+        checkoutFailed = false
+        stillNotPremium = false
+        errorMessage = nil
+        defer { isOpeningCheckout = false }
+
+        // The currency of the price shown: wait for the prices rather than pay in another.
+        let prices = await stripePrices(stripe).value
+        let chosen = currency ?? prices?.suggestedPrice?.currency
+        if let chosen { show(currency: chosen, from: prices) }
+
+        let url: URL
+        do {
+            url = try await checkout(stripe, currency: chosen, prices: prices)
+        } catch StripeCheckoutError.alreadyPremium {
+            // Paid already, maybe on another device: the check lets the user through.
+            await check()
+            return
+        } catch {
+            checkoutFailed = true
+            return
+        }
+
+        guard open(url) else {
+            // No browser to open it in.
+            checkoutFailed = true
+            return
+        }
+        checkoutOpened = true
+        waitForPayment()
+    }
+
+    private func checkout(_ stripe: any StripeCheckout, currency: String?, prices: BillingPrices?) async throws -> URL {
+        do {
+            return try await stripe.checkoutURL(currency: currency)
+        } catch StripeCheckoutError.currencyLocked(let locked) {
+            // Paid before in another currency: the only one Stripe takes from this user.
+            show(currency: locked, from: prices)
+            return try await stripe.checkoutURL(currency: locked)
+        }
+    }
+
+    /// Asks the backend every `paymentCheckInterval` whether the user is premium yet, for
+    /// `paymentWait` at most; the session goes on past the paywall as soon as Stripe's webhook made
+    /// them premium. After that the paywall no longer says it goes on by itself.
+    private func waitForPayment() {
+        guard paymentWaitTask == nil else { return }
+        let interval = paymentCheckInterval
+        let checks = max(1, Int(paymentWait / interval))
+        paymentWaitTask = Task { [weak self] in
+            for _ in 0..<checks {
+                try? await Task.sleep(for: interval)
+                guard !Task.isCancelled, let self else { return }
+                if let status = try? await self.session.checkSubscription(), status.premium {
+                    self.paymentWaitTask = nil
+                    return
+                }
+            }
+            self?.checkoutOpened = false
+            self?.paymentWaitTask = nil
+        }
+    }
+
+    /// Back in the app (the browser closed after paying): asks at once rather than at the next tick.
+    func becameActive() async {
+        guard checkoutOpened, !isChecking else { return }
+        _ = try? await session.checkSubscription()
     }
 
     private func confirm(_ transaction: StoreTransaction, with appStore: AppStorePurchases) async {
@@ -151,6 +293,10 @@ final class PaywallViewModel {
 
     /// Signs out and goes back to the space choice, like signing out from the settings.
     func signOut() async {
+        // A late answer must not let the account that leaves through.
+        paymentWaitTask?.cancel()
+        paymentWaitTask = nil
+        checkoutOpened = false
         isLeaving = true
         defer { isLeaving = false }
         await session.logout()
@@ -161,6 +307,7 @@ final class PaywallViewModel {
 /// cloud account needs a subscription. Offers to check again, the private space, or another account.
 public struct PaywallView: View {
     @State private var viewModel: PaywallViewModel
+    @Environment(\.scenePhase) private var scenePhase
 
     public init(session: any AuthSession, dependencies: AuthDependencies) {
         _viewModel = State(initialValue: PaywallViewModel(session: session, dependencies: dependencies))
@@ -176,6 +323,9 @@ public struct PaywallView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task { await viewModel.start() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await viewModel.becameActive() } }
+        }
     }
 }
 
@@ -194,6 +344,7 @@ private struct PaywallCheckingView: View {
 
 private struct PaywallContent: View {
     let viewModel: PaywallViewModel
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         WrOnboardingScreen(width: 480, footerSpacing: WrTheme.Space.s300) {
@@ -210,14 +361,25 @@ private struct PaywallContent: View {
 
                 PaywallMessages(viewModel: viewModel)
 
-                if viewModel.canSubscribe {
+                if viewModel.sellsWithStripe {
+                    PaywallStripeTerms(viewModel: viewModel)
+                } else if viewModel.canSubscribe {
                     PaywallStoreTerms(viewModel: viewModel)
                 }
             }
         } footer: {
-            if viewModel.canSubscribe {
-                WrPrimaryButton("Subscribe", isLoading: viewModel.isPurchasing) {
-                    Task { await viewModel.subscribe() }
+            if viewModel.canBuy {
+                WrPrimaryButton("Subscribe", isLoading: viewModel.isSubscribing) {
+                    Task {
+                        if viewModel.sellsWithStripe {
+                            await viewModel.subscribeWithStripe { url in
+                                openURL(url)
+                                return true
+                            }
+                        } else {
+                            await viewModel.subscribe()
+                        }
+                    }
                 }
                 .disabled(viewModel.isChecking || viewModel.isRestoring || viewModel.isLeaving)
                 .accessibilityIdentifier("paywall.subscribe")
@@ -232,6 +394,8 @@ private struct PaywallContent: View {
         .animation(.default, value: viewModel.errorMessage)
         .animation(.default, value: viewModel.stillNotPremium)
         .animation(.default, value: viewModel.purchaseMessage)
+        .animation(.default, value: viewModel.checkoutOpened)
+        .animation(.default, value: viewModel.checkoutFailed)
         .overlay(alignment: .topTrailing) {
             PaywallHelpMenu(viewModel: viewModel)
                 .padding(WrTheme.Space.s200)
@@ -320,7 +484,7 @@ private struct PaywallHelpMenu: View {
                 WrButton("I've subscribed – check again", kind: .ghost, fillsWidth: true, isLoading: viewModel.isChecking) {
                     run { await viewModel.check() }
                 }
-                .disabled(viewModel.isChecking || viewModel.isPurchasing || viewModel.isRestoring || viewModel.isLeaving)
+                .disabled(viewModel.isChecking || viewModel.isSubscribing || viewModel.isRestoring || viewModel.isLeaving)
                 .accessibilityIdentifier("paywall.checkAgain")
             }
         }
@@ -439,6 +603,28 @@ private struct PaywallStoreTerms: View {
     }
 }
 
+/// The build sold outside the App Store: Stripe bills the card, cancelled in the account settings.
+/// The words of `paywall_stripe_terms` in the Compose desktop app.
+private struct PaywallStripeTerms: View {
+    let viewModel: PaywallViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: WrTheme.Space.s100) {
+            Text("Billed monthly by card through Stripe. Renews automatically until you cancel it in the account settings.")
+                .wrTextStyle(.bodySmall)
+                .foregroundStyle(WrTheme.Colors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: WrTheme.Space.s200) {
+                AuthLinkButton("Terms of Service") { viewModel.legalDocument = .terms }
+                    .accessibilityIdentifier("paywall.terms")
+                AuthLinkButton("Privacy Policy") { viewModel.legalDocument = .privacy }
+                    .accessibilityIdentifier("paywall.privacy")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 /// The error of the last check with a retry, what came of a purchase, or that the account still
 /// isn't premium.
 private struct PaywallMessages: View {
@@ -447,6 +633,12 @@ private struct PaywallMessages: View {
     var body: some View {
         if let purchaseMessage = viewModel.purchaseMessage {
             PaywallPurchaseMessage(message: purchaseMessage)
+        } else if viewModel.checkoutFailed {
+            WrErrorText(String(localized: "Couldn't open the payment page. Check your connection and try again."))
+                .padding(WrTheme.Space.s200)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(WrTheme.Colors.dangerSubtle, in: RoundedRectangle(cornerRadius: WrTheme.Radius.lg))
+                .accessibilityIdentifier("paywall.checkoutFailed")
         } else if let errorMessage = viewModel.errorMessage {
             VStack(alignment: .leading, spacing: WrTheme.Space.s100) {
                 Text("We couldn't check your subscription.")
@@ -470,6 +662,14 @@ private struct PaywallMessages: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(WrTheme.Colors.infoSubtle, in: RoundedRectangle(cornerRadius: WrTheme.Radius.lg))
                 .accessibilityIdentifier("paywall.stillFree")
+        } else if viewModel.checkoutOpened {
+            Label("Finish paying in your browser. Writeopia continues by itself once the payment is confirmed.", systemImage: "safari")
+                .wrTextStyle(.bodySmall)
+                .foregroundStyle(WrTheme.Colors.textSecondary)
+                .padding(WrTheme.Space.s200)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(WrTheme.Colors.infoSubtle, in: RoundedRectangle(cornerRadius: WrTheme.Radius.lg))
+                .accessibilityIdentifier("paywall.checkoutOpened")
         }
     }
 }

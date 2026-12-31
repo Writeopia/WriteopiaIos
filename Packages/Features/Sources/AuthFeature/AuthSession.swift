@@ -51,6 +51,9 @@ public struct AuthDependencies {
     public let workspaceInterviews: any WorkspaceInterviewStore
     /// The App Store, where the paywall sells the subscription; nil where it isn't sold (tests).
     public let appStore: AppStorePurchases?
+    /// Stripe Checkout in the browser, where the paywall sells the subscription in the Mac build
+    /// published outside the App Store; nil elsewhere. Never set together with `appStore`.
+    public let stripe: (any StripeCheckout)?
 
     public init(
         authAPI: AuthAPI,
@@ -58,7 +61,8 @@ public struct AuthDependencies {
         workspacesAPI: WorkspacesAPI,
         workspaceInterviewAPI: any WorkspaceInterviewAPI,
         workspaceInterviews: any WorkspaceInterviewStore,
-        appStore: AppStorePurchases? = nil
+        appStore: AppStorePurchases? = nil,
+        stripe: (any StripeCheckout)? = nil
     ) {
         self.authAPI = authAPI
         self.billingAPI = billingAPI
@@ -66,6 +70,7 @@ public struct AuthDependencies {
         self.workspaceInterviewAPI = workspaceInterviewAPI
         self.workspaceInterviews = workspaceInterviews
         self.appStore = appStore
+        self.stripe = appStore == nil ? stripe : nil
     }
 }
 
@@ -77,7 +82,8 @@ public extension AuthDependencies {
         workspacesAPI: WorkspacesAPI,
         client: APIClient,
         preferences: Preferences,
-        appStore: AppStorePurchases? = nil
+        appStore: AppStorePurchases? = nil,
+        stripe: (any StripeCheckout)? = nil
     ) {
         self.init(
             authAPI: authAPI,
@@ -85,7 +91,8 @@ public extension AuthDependencies {
             workspacesAPI: workspacesAPI,
             workspaceInterviewAPI: WorkspaceInterviewService(client: client),
             workspaceInterviews: PreferencesWorkspaceInterviewStore(preferences: preferences),
-            appStore: appStore
+            appStore: appStore,
+            stripe: stripe
         )
     }
 }

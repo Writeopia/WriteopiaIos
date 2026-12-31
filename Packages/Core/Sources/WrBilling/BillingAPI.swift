@@ -38,6 +38,49 @@ public final class BillingAPI {
         return answer.url
     }
 
+    /// The Stripe Checkout page where the signed-in user subscribes, for the Mac build sold outside
+    /// the App Store. "app": once paid, Stripe sends the browser to a page that needs no session and
+    /// sends the person back here (`/back-to-app` of the web app); the app sees the payment itself.
+    /// The backend reuses the page still open, so asking twice is harmless. Like `BillingApi.checkout`
+    /// of the Compose app: 409 is `alreadyPremium`, 422 `currencyLocked` with the currency of its body.
+    public func checkoutURL(currency: String?) async throws -> URL {
+        struct Body: Encodable {
+            let currency: String?
+            let returnTo: String
+        }
+        struct Answer: Decodable { let url: URL }
+        struct Locked: Decodable { let currency: String }
+
+        let (data, status): (Data, Int)
+        do {
+            (data, status) = try await client.sendReturningStatus(
+                .post,
+                "api/billing/checkout",
+                body: Body(currency: currency, returnTo: "app"),
+                authenticated: true
+            )
+        } catch APIError.unauthorized {
+            throw APIError.unauthorized
+        } catch {
+            throw StripeCheckoutError.unavailable
+        }
+
+        switch status {
+        case 200..<300:
+            guard let answer = try? JSONDecoder().decode(Answer.self, from: data) else { throw StripeCheckoutError.unavailable }
+            return answer.url
+        case 409:
+            throw StripeCheckoutError.alreadyPremium
+        case 422:
+            guard let locked = try? JSONDecoder().decode(Locked.self, from: data) else { throw StripeCheckoutError.unavailable }
+            throw StripeCheckoutError.currencyLocked(locked.currency)
+        case 401:
+            throw APIError.unauthorized
+        default:
+            throw StripeCheckoutError.unavailable
+        }
+    }
+
     /// An App Store purchase made in this app, by any of its transaction ids: the backend reads
     /// it from Apple and answers the subscription. 409 (`APIError.conflict`) when it belongs to
     /// another account, 400 when it isn't a purchase of the subscription.
