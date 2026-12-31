@@ -185,7 +185,7 @@ Run it from Xcode with the `WriteopiaDirect` scheme. The updater starts only whe
 1. Sparkle keys: build the scheme once, then run `generate_keys` from `DerivedData/…/SourcePackages/artifacts/sparkle/Sparkle/bin/`. Export the private key with `generate_keys -x sparkle_private_key`, store its content in the repository secret `SPARKLE_PRIVATE_KEY`, and back it up: losing it means users can't receive updates. Store the public key (`generate_keys -p`) in the repository **variable** `SPARKLE_PUBLIC_ED_KEY`.
 2. Create the GitHub environment `mac-release`. Protection rules are optional, for example limiting it to tags.
 3. Signing and notarization use the TestFlight API key (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, Admin access). Xcode signs with Developer ID through cloud-managed signing, and `notarytool` notarizes with the same key. If the export fails because no Developer ID certificate can be made, or to also sign the DMG, add a Developer ID Application certificate with its private key as `DEVELOPER_ID_P12_BASE64` (`base64 -i cert.p12`) and `DEVELOPER_ID_P12_PASSWORD`.
-4. WriteopiaScripts2 lets this repository act as `github-actions-mac-release` through Workload Identity (`workload-identity.tf`). That account may only write the two download buckets and invalidate the CDN cache.
+4. WriteopiaScripts2 lets this repository act as `github-actions-deployer` through Workload Identity (`workload-identity.tf`). That account may write both buckets and invalidate the CDN.
 
 **Each release**
 
