@@ -67,6 +67,17 @@ DMG="$OUT/Writeopia-$VERSION.dmg"
 rm -rf "$ARCHIVE" "$EXPORT" "$OUT"
 mkdir -p "$OUT"
 
+# A published DMG is never replaced: the appcast and the Homebrew cask hold its signature and
+# its sha256. Checked before building, so a version already online fails at once.
+if [ "${PUBLISH:-0}" = "1" ]; then
+  for bucket in "$CANONICAL" "$SERVED"; do
+    if gcloud storage objects describe "$bucket/Writeopia-$VERSION.dmg" > /dev/null 2>&1; then
+      echo "Writeopia-$VERSION.dmg is already in $bucket: release a new version." >&2
+      exit 1
+    fi
+  done
+fi
+
 echo "==> Archiving WriteopiaDirect $VERSION ($BUILD)"
 xcodebuild archive \
   -project "$ROOT/iosAppNat.xcodeproj" \
@@ -94,7 +105,8 @@ APP="$EXPORT/Writeopia.app"
 [ "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$APP/Contents/Info.plist")" = "$SPARKLE_PUBLIC_ED_KEY" ]
 [ -d "$APP/Contents/Frameworks/Sparkle.framework" ]
 codesign --verify --deep --strict "$APP"
-codesign -dvv "$APP" 2>&1 | grep -q "Authority=Developer ID Application" || { echo "The app isn't signed with Developer ID" >&2; exit 1; }
+SIGNATURE="$(codesign -dvv "$APP" 2>&1)"
+[[ "$SIGNATURE" == *"Authority=Developer ID Application"* ]] || { echo "The app isn't signed with Developer ID" >&2; exit 1; }
 
 notarize() {
   xcrun notarytool submit "$1" "${NOTARY_AUTH[@]}" --wait
@@ -141,10 +153,9 @@ echo "$SHA256" > "$OUT/Writeopia-$VERSION.dmg.sha256"
 
 if [ "${PUBLISH:-0}" = "1" ]; then
   # The DMG first, then the feed: an app never reads an appcast whose DMG isn't there yet.
-  # A DMG is never replaced (--no-clobber): a new build gets a new version.
   echo "==> Uploading"
   for bucket in "$CANONICAL" "$SERVED"; do
-    gcloud storage cp --no-clobber --content-type=application/x-apple-diskimage "$DMG" "$bucket/"
+    gcloud storage cp --content-type=application/x-apple-diskimage "$DMG" "$bucket/Writeopia-$VERSION.dmg"
   done
   for bucket in "$CANONICAL" "$SERVED"; do
     gcloud storage cp --cache-control=no-cache --content-type=application/xml "$OUT/appcast.xml" "$bucket/appcast.xml"
