@@ -17,8 +17,8 @@ name: Release Mac app (outside the App Store)
 #                       can't make the Developer ID signature; it also signs the DMG.
 # Repository variable:
 #   SPARKLE_PUBLIC_ED_KEY  the public key (`generate_keys -p`), built into the app
-# GCP: Workload Identity Federation as github-actions-deployer (WriteopiaScripts2,
-# workload-identity.tf), which may write the two buckets and invalidate the CDN.
+# GCP: Workload Identity Federation as github-actions-mac-release (WriteopiaScripts2,
+# workload-identity.tf), which may only write the two buckets and invalidate the CDN cache.
 on:
   push:
     tags:
@@ -148,7 +148,7 @@ jobs:
         uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: 'projects/640912732949/locations/global/workloadIdentityPools/github-actions-pool/providers/github-provider'
-          service_account: 'github-actions-deployer@writeopia.iam.gserviceaccount.com'
+          service_account: 'github-actions-mac-release@writeopia.iam.gserviceaccount.com'
 
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@v3
