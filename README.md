@@ -165,6 +165,35 @@ cd Packages/Flows && swift test
 xcodebuild test -project iosAppNat.xcodeproj -scheme iosAppNat -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
+## Mac app outside the App Store
+
+The Mac app ships in two builds of the same code. Both are signed in to the same backend, and a subscription bought in one works in the other and on every platform:
+
+| | App Store | Outside the App Store |
+| --- | --- | --- |
+| Target / scheme | `iosAppNat` | `WriteopiaDirect` (macOS only, Swift condition `DIRECT_DISTRIBUTION`) |
+| Sells with | StoreKit 2 (`AppStoreBilling`) | Stripe Checkout in the browser (`BillingAPI.checkoutURL`, `returnTo: "app"`), like the Compose desktop app |
+| Updates | The App Store | [Sparkle 2](https://sparkle-project.org) (`AppUpdater.swift`, "Check for Updates…" in the app menu) |
+| Files | `macOS-Info.plist`, `macOS.entitlements` | `macOS-Direct-Info.plist`, `macOS-Direct.entitlements` |
+
+The app target picks the `SalesChannel` (WrBilling) for the session. `AppContainer.auth()` then gives the paywall either the App Store or Stripe, never both. Apple doesn't allow Stripe to show in the App Store build, and the Direct build never touches StoreKit. With Stripe, the paywall shows Stripe's price as the server writes it. Checkout opens in the browser, and the app asks `/api/auth/subscription` every 5 seconds for 30 minutes, plus once when the app becomes active. Sparkle is linked only by `WriteopiaDirect`, and `AppUpdater.swift` is left out of `iosAppNat`. Both builds have the same bundle id, so they share Sign in with Apple, the Google client, the keychain and the sandbox container: only one can be installed at a time, and switching keeps the documents.
+
+Run it from Xcode with the `WriteopiaDirect` scheme. The updater starts only when `SPARKLE_PUBLIC_ED_KEY` is set, so local builds never update themselves.
+
+**One-time setup**
+
+1. Sparkle keys: build the scheme once, then run `generate_keys` from `DerivedData/…/SourcePackages/artifacts/sparkle/Sparkle/bin/`. The private key stays in the login keychain: back it up, because losing it means users can't receive updates. `generate_keys -p` prints the public key. Put it in the `SPARKLE_PUBLIC_ED_KEY` build setting of `WriteopiaDirect`, or pass it to the release script.
+2. A **Developer ID Application** certificate of team `XS9T33P62D` in the keychain, and a notarytool profile: `xcrun notarytool store-credentials writeopia-notary --apple-id <id> --team-id XS9T33P62D`.
+3. The Homebrew tap: a public repository `Writeopia/homebrew-tap` with `distribution/homebrew/writeopia.rb` copied to `Casks/writeopia.rb`.
+
+**Each release**
+
+```bash
+SPARKLE_PUBLIC_ED_KEY=<key> scripts/release-mac-direct.sh 1.6.0 206        # PUBLISH=1 also creates the GitHub release
+```
+
+The script archives, exports with Developer ID, notarizes and staples the app and the DMG, and writes `appcast.xml`, keeping the previous entries. Its output is `build/direct/out/Writeopia-<version>.dmg` and `appcast.xml`, which become the assets of the GitHub release `mac-v<version>`. The app reads its feed from `releases/latest/download/appcast.xml`, so **every GitHub release of this repository must be a Mac release** (mark anything else as a pre-release). The build number must grow with each release, because Sparkle compares `CFBundleVersion`. Then set `version` and `sha256` in the tap's cask, both printed by the script. People install it with `brew install --cask writeopia/tap/writeopia`. The cask has `auto_updates true`, so `brew upgrade` leaves updates to Sparkle.
+
 ## Releasing to TestFlight
 
 The `TestFlight` workflow (`.github/workflows/testflight.yml`) archives the iOS app and the Mac app and uploads both to App Store Connect, in two jobs that do not depend on each other. Push a version tag to release that version:

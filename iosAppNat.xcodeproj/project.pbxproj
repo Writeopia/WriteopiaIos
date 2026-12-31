@@ -26,6 +26,25 @@
 		A1000000000000000000100F /* CompactFlow in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000200F /* CompactFlow */; };
 		A10000000000000000001C1D /* ClaudeCodeFeature in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000002C1D /* ClaudeCodeFeature */; };
 		A1000000000000000000C7A5 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = A1000000000000000000C7A6 /* FirebaseCrashlytics */; };
+		D10000000000000000001000 /* WrSession in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000002000 /* WrSession */; };
+		D10000000000000000001001 /* WrDesign in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000002001 /* WrDesign */; };
+		D10000000000000000001002 /* AuthFeature in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000002002 /* AuthFeature */; };
+		D10000000000000000001003 /* DocumentsFeature in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000002003 /* DocumentsFeature */; };
+		D10000000000000000001004 /* PresentationAssistantFeature in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000002004 /* PresentationAssistantFeature */; };
+		D10000000000000000001005 /* SearchFeature in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000002005 /* SearchFeature */; };
+		D10000000000000000001006 /* SettingsFeature in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000002006 /* SettingsFeature */; };
+		D10000000000000000001007 /* ClaudeCodeFeature in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000002007 /* ClaudeCodeFeature */; };
+		D10000000000000000001008 /* WrNavigation in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000002008 /* WrNavigation */; };
+		D10000000000000000001009 /* EditorFeature in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000002009 /* EditorFeature */; };
+		D1000000000000000000100A /* WrTheme in Frameworks */ = {isa = PBXBuildFile; productRef = D1000000000000000000200A /* WrTheme */; };
+		D1000000000000000000100B /* GlobalShellFeature in Frameworks */ = {isa = PBXBuildFile; productRef = D1000000000000000000200B /* GlobalShellFeature */; };
+		D1000000000000000000100C /* WrPresentations in Frameworks */ = {isa = PBXBuildFile; productRef = D1000000000000000000200C /* WrPresentations */; };
+		D1000000000000000000100D /* DocumentsGraphFeature in Frameworks */ = {isa = PBXBuildFile; productRef = D1000000000000000000200D /* DocumentsGraphFeature */; };
+		D1000000000000000000100E /* WrDocuments in Frameworks */ = {isa = PBXBuildFile; productRef = D1000000000000000000200E /* WrDocuments */; };
+		D1000000000000000000100F /* WrGenAI in Frameworks */ = {isa = PBXBuildFile; productRef = D1000000000000000000200F /* WrGenAI */; };
+		D10000000000000000001010 /* WideScreenFlow in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000002010 /* WideScreenFlow */; };
+		D10000000000000000001011 /* WrBilling in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000002011 /* WrBilling */; };
+		D10000000000000000001012 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = D10000000000000000002012 /* Sparkle */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -40,6 +59,7 @@
 
 /* Begin PBXFileReference section */
 		39822E9F30E474F400411F2C /* Writeopia.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; name = Writeopia.storekit; path = StoreKit/Writeopia.storekit; sourceTree = "<group>"; };
+		D10000000000000000000002 /* Writeopia.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Writeopia.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		762AEF3B306878D000CD91D1 /* Writeopia.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Writeopia.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1000000000000000000A002 /* iosAppNatUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iosAppNatUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -48,10 +68,22 @@
 		C10000000000000000000E01 /* Exceptions for "iosAppNat" folder in "iosAppNat" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				AppUpdater.swift,
 				"iOS-Info.plist",
+				"macOS-Direct-Info.plist",
 				"macOS-Info.plist",
 			);
 			target = 762AEF3A306878D000CD91D1 /* iosAppNat */;
+		};
+		D10000000000000000000009 /* Exceptions for "iosAppNat" folder in "WriteopiaDirect" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				FirebaseCrashReporter.swift,
+				"iOS-Info.plist",
+				"macOS-Direct-Info.plist",
+				"macOS-Info.plist",
+			);
+			target = D10000000000000000000001 /* WriteopiaDirect */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -60,6 +92,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				C10000000000000000000E01 /* Exceptions for "iosAppNat" folder in "iosAppNat" target */,
+				D10000000000000000000009 /* Exceptions for "iosAppNat" folder in "WriteopiaDirect" target */,
 			);
 			path = iosAppNat;
 			sourceTree = "<group>";
@@ -105,6 +138,32 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D10000000000000000000004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D10000000000000000001000 /* WrSession in Frameworks */,
+				D10000000000000000001001 /* WrDesign in Frameworks */,
+				D10000000000000000001002 /* AuthFeature in Frameworks */,
+				D10000000000000000001003 /* DocumentsFeature in Frameworks */,
+				D10000000000000000001004 /* PresentationAssistantFeature in Frameworks */,
+				D10000000000000000001005 /* SearchFeature in Frameworks */,
+				D10000000000000000001006 /* SettingsFeature in Frameworks */,
+				D10000000000000000001007 /* ClaudeCodeFeature in Frameworks */,
+				D10000000000000000001008 /* WrNavigation in Frameworks */,
+				D10000000000000000001009 /* EditorFeature in Frameworks */,
+				D1000000000000000000100A /* WrTheme in Frameworks */,
+				D1000000000000000000100B /* GlobalShellFeature in Frameworks */,
+				D1000000000000000000100C /* WrPresentations in Frameworks */,
+				D1000000000000000000100D /* DocumentsGraphFeature in Frameworks */,
+				D1000000000000000000100E /* WrDocuments in Frameworks */,
+				D1000000000000000000100F /* WrGenAI in Frameworks */,
+				D10000000000000000001010 /* WideScreenFlow in Frameworks */,
+				D10000000000000000001011 /* WrBilling in Frameworks */,
+				D10000000000000000001012 /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -131,6 +190,7 @@
 			children = (
 				762AEF3B306878D000CD91D1 /* Writeopia.app */,
 				B1000000000000000000A002 /* iosAppNatUITests.xctest */,
+				D10000000000000000000002 /* Writeopia.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -200,6 +260,47 @@
 			productReference = B1000000000000000000A002 /* iosAppNatUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		D10000000000000000000001 /* WriteopiaDirect */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D10000000000000000000006 /* Build configuration list for PBXNativeTarget "WriteopiaDirect" */;
+			buildPhases = (
+				D10000000000000000000003 /* Sources */,
+				D10000000000000000000004 /* Frameworks */,
+				D10000000000000000000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				762AEF3D306878D000CD91D1 /* iosAppNat */,
+			);
+			name = WriteopiaDirect;
+			packageProductDependencies = (
+				D10000000000000000002000 /* WrSession */,
+				D10000000000000000002001 /* WrDesign */,
+				D10000000000000000002002 /* AuthFeature */,
+				D10000000000000000002003 /* DocumentsFeature */,
+				D10000000000000000002004 /* PresentationAssistantFeature */,
+				D10000000000000000002005 /* SearchFeature */,
+				D10000000000000000002006 /* SettingsFeature */,
+				D10000000000000000002007 /* ClaudeCodeFeature */,
+				D10000000000000000002008 /* WrNavigation */,
+				D10000000000000000002009 /* EditorFeature */,
+				D1000000000000000000200A /* WrTheme */,
+				D1000000000000000000200B /* GlobalShellFeature */,
+				D1000000000000000000200C /* WrPresentations */,
+				D1000000000000000000200D /* DocumentsGraphFeature */,
+				D1000000000000000000200E /* WrDocuments */,
+				D1000000000000000000200F /* WrGenAI */,
+				D10000000000000000002010 /* WideScreenFlow */,
+				D10000000000000000002011 /* WrBilling */,
+				D10000000000000000002012 /* Sparkle */,
+			);
+			productName = WriteopiaDirect;
+			productReference = D10000000000000000000002 /* Writeopia.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -216,6 +317,9 @@
 					B1000000000000000000A001 = {
 						CreatedOnToolsVersion = 26.2;
 						TestTargetID = 762AEF3A306878D000CD91D1;
+					};
+					D10000000000000000000001 = {
+						CreatedOnToolsVersion = 26.2;
 					};
 				};
 			};
@@ -243,6 +347,7 @@
 				A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */,
 				A10000000000000000F10A5E /* XCLocalSwiftPackageReference "Packages/Flows" */,
 				A1000000000000000000C7A7 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				D1000000000000000000000A /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 762AEF3C306878D000CD91D1 /* Products */;
@@ -251,6 +356,7 @@
 			targets = (
 				762AEF3A306878D000CD91D1 /* iosAppNat */,
 				B1000000000000000000A001 /* iosAppNatUITests */,
+				D10000000000000000000001 /* WriteopiaDirect */,
 			);
 		};
 /* End PBXProject section */
@@ -270,6 +376,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D10000000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -281,6 +394,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B1000000000000000000A004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D10000000000000000000003 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -573,6 +693,94 @@
 			};
 			name = Release;
 		};
+		D10000000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "iosAppNat/macOS-Direct.entitlements";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = XS9T33P62D;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "iosAppNat/macOS-Direct-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Writeopia;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.writeopia.WriteopiaNative;
+				PRODUCT_MODULE_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = Writeopia;
+				SDKROOT = macosx;
+				SPARKLE_FEED_URL = "https://github.com/Writeopia/WriteopiaIos/releases/latest/download/appcast.xml";
+				SPARKLE_PUBLIC_ED_KEY = "";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DIRECT_DISTRIBUTION $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		D10000000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "iosAppNat/macOS-Direct.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = XS9T33P62D;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SELECTED_FILES = readwrite;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "iosAppNat/macOS-Direct-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Writeopia;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.writeopia.WriteopiaNative;
+				PRODUCT_MODULE_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = Writeopia;
+				SDKROOT = macosx;
+				SPARKLE_FEED_URL = "https://github.com/Writeopia/WriteopiaIos/releases/latest/download/appcast.xml";
+				SPARKLE_PUBLIC_ED_KEY = "";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DIRECT_DISTRIBUTION $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -599,6 +807,15 @@
 			buildConfigurations = (
 				B1000000000000000000A008 /* Debug */,
 				B1000000000000000000A009 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D10000000000000000000006 /* Build configuration list for PBXNativeTarget "WriteopiaDirect" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D10000000000000000000007 /* Debug */,
+				D10000000000000000000008 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -630,6 +847,14 @@
 			};
 			traits = (
 			);
+		};
+		D1000000000000000000000A /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.7.0;
+			};
 		};
 /* End XCRemoteSwiftPackageReference section */
 
@@ -728,6 +953,101 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
 			productName = ClaudeCodeFeature;
+		};
+		D10000000000000000002000 /* WrSession */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
+			productName = WrSession;
+		};
+		D10000000000000000002001 /* WrDesign */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
+			productName = WrDesign;
+		};
+		D10000000000000000002002 /* AuthFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
+			productName = AuthFeature;
+		};
+		D10000000000000000002003 /* DocumentsFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
+			productName = DocumentsFeature;
+		};
+		D10000000000000000002004 /* PresentationAssistantFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
+			productName = PresentationAssistantFeature;
+		};
+		D10000000000000000002005 /* SearchFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
+			productName = SearchFeature;
+		};
+		D10000000000000000002006 /* SettingsFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
+			productName = SettingsFeature;
+		};
+		D10000000000000000002007 /* ClaudeCodeFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
+			productName = ClaudeCodeFeature;
+		};
+		D10000000000000000002008 /* WrNavigation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
+			productName = WrNavigation;
+		};
+		D10000000000000000002009 /* EditorFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
+			productName = EditorFeature;
+		};
+		D1000000000000000000200A /* WrTheme */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
+			productName = WrTheme;
+		};
+		D1000000000000000000200B /* GlobalShellFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
+			productName = GlobalShellFeature;
+		};
+		D1000000000000000000200C /* WrPresentations */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
+			productName = WrPresentations;
+		};
+		D1000000000000000000200D /* DocumentsGraphFeature */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000FEA7 /* XCLocalSwiftPackageReference "Packages/Features" */;
+			productName = DocumentsGraphFeature;
+		};
+		D1000000000000000000200E /* WrDocuments */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
+			productName = WrDocuments;
+		};
+		D1000000000000000000200F /* WrGenAI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
+			productName = WrGenAI;
+		};
+		D10000000000000000002010 /* WideScreenFlow */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000F10A5E /* XCLocalSwiftPackageReference "Packages/Flows" */;
+			productName = WideScreenFlow;
+		};
+		D10000000000000000002011 /* WrBilling */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000C0DE /* XCLocalSwiftPackageReference "Packages/Core" */;
+			productName = WrBilling;
+		};
+		D10000000000000000002012 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = D1000000000000000000000A /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
