@@ -205,7 +205,8 @@ You can also start "Release Mac app (outside the App Store)" by hand from the Ac
 - uploads the DMG and then the appcast, the same way the desktop app's `.deb` is published:
   - `gs://writeopia-apps-download2/mac/` holds the canonical copy and keeps every DMG;
   - `gs://writeopia-landing-page/apps-download/mac/` is served as `https://writeopia.io/apps-download/mac/`, and the landing page deploy leaves `apps-download/` alone;
-- invalidates the appcast in the CDN.
+- invalidates the appcast in the CDN;
+- copies the DMG to `https://writeopia.io/apps-download/mac/Writeopia.dmg`, the address of the landing page's download button. That copy is replaced by each release; the numbered DMGs never are.
 
 A DMG is never replaced, so every release needs a new version. The app reads its updates from `https://writeopia.io/apps-download/mac/appcast.xml`. Never move that address: every installed copy has it.
 

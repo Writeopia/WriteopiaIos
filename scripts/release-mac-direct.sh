@@ -31,6 +31,9 @@
 # The app reads its updates from https://writeopia.io/apps-download/mac/appcast.xml (SUFeedURL):
 # never change that address, every installed copy has it.
 #
+# Also writeopia.io/apps-download/mac/Writeopia.dmg: a copy of the last release, replaced each time,
+# which the landing page's download button links to.
+#
 # Out: build/direct/out/Writeopia-<version>.dmg and appcast.xml.
 # The build number must grow with each release: Sparkle compares CFBundleVersion.
 
@@ -161,7 +164,13 @@ if [ "${PUBLISH:-0}" = "1" ]; then
     gcloud storage cp --cache-control=no-cache --content-type=application/xml "$OUT/appcast.xml" "$bucket/appcast.xml"
   done
   gcloud compute url-maps invalidate-cdn-cache "$URL_MAP" --path "/apps-download/mac/appcast.xml" --project writeopia --async
-  echo "Online: ${BASE_URL}Writeopia-$VERSION.dmg and ${BASE_URL}appcast.xml"
+  # The landing page's "Download for Mac" button: always the last release, at one address that
+  # never changes. Sparkle and Homebrew use the numbered DMGs, which are never replaced.
+  for bucket in "$CANONICAL" "$SERVED"; do
+    gcloud storage cp --cache-control=no-cache --content-type=application/x-apple-diskimage "$DMG" "$bucket/Writeopia.dmg"
+  done
+  gcloud compute url-maps invalidate-cdn-cache "$URL_MAP" --path "/apps-download/mac/Writeopia.dmg" --project writeopia --async
+  echo "Online: ${BASE_URL}Writeopia-$VERSION.dmg, ${BASE_URL}Writeopia.dmg and ${BASE_URL}appcast.xml"
 else
   echo
   echo "To publish, run again with PUBLISH=1, or upload $DMG then $OUT/appcast.xml to $CANONICAL/ and $SERVED/."
