@@ -2983,6 +2983,134 @@
         }
       }
     },
+    "Waiting for Apple…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten auf Apple …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando a Apple…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente d’Apple…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa di Apple…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appleを待っています…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple을 기다리는 중…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wachten op Apple…"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguardando a Apple…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ожидание Apple…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等待 Apple…"
+          }
+        }
+      }
+    },
+    "We opened Apple in your browser. Finish signing in there and Writeopia picks up right where you left off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wir haben Apple in deinem Browser geöffnet. Melde dich dort an, und Writeopia macht genau da weiter, wo du aufgehört hast."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrimos Apple en tu navegador. Termina de iniciar sesión allí y Writeopia continuará justo donde lo dejaste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nous avons ouvert Apple dans votre navigateur. Terminez la connexion là-bas et Writeopia reprendra là où vous vous êtes arrêté."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbiamo aperto Apple nel browser. Completa l’accesso lì e Writeopia riprenderà da dove avevi lasciato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ブラウザでAppleを開きました。そこでサインインを完了すると、Writeopiaが中断したところから再開します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "브라우저에서 Apple을 열었습니다. 그곳에서 로그인을 마치면 Writeopia가 중단한 곳부터 이어서 진행합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We hebben Apple in je browser geopend. Rond daar het inloggen af en Writeopia gaat verder waar je gebleven was."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrimos a Apple no seu navegador. Termine de entrar por lá e o Writeopia continua de onde você parou."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Мы открыли Apple в браузере. Завершите вход там, и Writeopia продолжит с того же места."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我们已在浏览器中打开 Apple。在那里完成登录后，Writeopia 会从你离开的地方继续。"
+          }
+        }
+      }
+    },
     "Your purchase is waiting for approval. The cloud opens as soon as it's approved." : {
       "localizations" : {
         "de" : {

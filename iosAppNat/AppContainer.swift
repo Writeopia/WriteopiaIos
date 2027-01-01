@@ -243,8 +243,20 @@ extension AppContainer {
             // Only one of them: StoreKit is never touched by the build sold outside the App
             // Store, and Stripe never shows in the App Store build.
             appStore: session.salesChannel == .appStore ? session.appStore : nil,
-            stripe: session.salesChannel == .stripe ? session.billingAPI : nil
+            stripe: session.salesChannel == .stripe ? session.billingAPI : nil,
+            appleSignInInBrowser: Self.appleSignInInBrowser
         )
+    }
+
+    /// Apple gives no Developer ID provisioning profile to an app with the Sign in with Apple
+    /// capability, so the build published outside the App Store signs in with Apple through the
+    /// browser (macOS-Direct.entitlements has no `com.apple.developer.applesignin`).
+    static var appleSignInInBrowser: Bool {
+        #if DIRECT_DISTRIBUTION
+        true
+        #else
+        false
+        #endif
     }
 }
 
