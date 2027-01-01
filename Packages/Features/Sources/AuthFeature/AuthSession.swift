@@ -54,6 +54,9 @@ public struct AuthDependencies {
     /// Stripe Checkout in the browser, where the paywall sells the subscription in the Mac build
     /// published outside the App Store; nil elsewhere. Never set together with `appStore`.
     public let stripe: (any StripeCheckout)?
+    /// Sign in with Apple through the browser, in the Mac build published outside the App Store,
+    /// which may not have the Sign in with Apple capability; Apple's own sheet elsewhere.
+    public let appleSignInInBrowser: Bool
 
     public init(
         authAPI: AuthAPI,
@@ -62,7 +65,8 @@ public struct AuthDependencies {
         workspaceInterviewAPI: any WorkspaceInterviewAPI,
         workspaceInterviews: any WorkspaceInterviewStore,
         appStore: AppStorePurchases? = nil,
-        stripe: (any StripeCheckout)? = nil
+        stripe: (any StripeCheckout)? = nil,
+        appleSignInInBrowser: Bool = false
     ) {
         self.authAPI = authAPI
         self.billingAPI = billingAPI
@@ -71,6 +75,7 @@ public struct AuthDependencies {
         self.workspaceInterviews = workspaceInterviews
         self.appStore = appStore
         self.stripe = appStore == nil ? stripe : nil
+        self.appleSignInInBrowser = appleSignInInBrowser
     }
 }
 
@@ -83,7 +88,8 @@ public extension AuthDependencies {
         client: APIClient,
         preferences: Preferences,
         appStore: AppStorePurchases? = nil,
-        stripe: (any StripeCheckout)? = nil
+        stripe: (any StripeCheckout)? = nil,
+        appleSignInInBrowser: Bool = false
     ) {
         self.init(
             authAPI: authAPI,
@@ -92,7 +98,8 @@ public extension AuthDependencies {
             workspaceInterviewAPI: WorkspaceInterviewService(client: client),
             workspaceInterviews: PreferencesWorkspaceInterviewStore(preferences: preferences),
             appStore: appStore,
-            stripe: stripe
+            stripe: stripe,
+            appleSignInInBrowser: appleSignInInBrowser
         )
     }
 }

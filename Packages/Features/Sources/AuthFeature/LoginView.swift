@@ -34,6 +34,10 @@ final class LoginViewModel {
 
     var isGoogleAvailable: Bool { GoogleOAuthConfig.isConfigured }
 
+    /// Apple's page opens in the browser instead of Apple's sheet (the Mac build published
+    /// outside the App Store).
+    var signsInWithAppleInBrowser: Bool { dependencies.appleSignInInBrowser }
+
     /// A sign-in of any kind is running: the others wait.
     var isBusy: Bool { isLoading || isGoogleLoading || isAppleLoading }
 
@@ -150,22 +154,60 @@ final class LoginViewModel {
         defer { isAppleLoading = false }
 
         do {
-            let result = try await dependencies.authAPI.loginWithApple(
-                identityToken: credential.identityToken,
-                authorizationCode: credential.authorizationCode,
-                nonce: nonce.raw,
-                name: credential.name
-            )
-            switch result {
-            case .loggedIn(let user):
-                await session.loggedIn(user)
-            case .signUpRequired(let signUp):
-                externalSignUp = ExternalSignUpViewModel(signUp: .apple(signUp), session: session, dependencies: dependencies)
-            }
+            try await logInWithApple(credential, nonce: nonce)
         } catch let error as AuthError {
             errorMessage = error.userMessage
         } catch {
             errorMessage = error.userMessage
+        }
+    }
+
+    /// Opens Apple's page in a browser session, reads the answer the relay sends back and signs
+    /// in with it. `authenticate` opens the page and returns the redirect URL (the SwiftUI
+    /// `WebAuthenticationSession`, replaced in tests).
+    func signInWithAppleInBrowser(
+        authorization: AppleWebAuthorization = AppleWebAuthorization(),
+        authenticate: (_ url: URL, _ callbackScheme: String) async throws -> URL
+    ) async {
+        guard !isBusy else { return }
+
+        isAppleLoading = true
+        errorMessage = nil
+        defer { isAppleLoading = false }
+
+        do {
+            let callback: URL
+            do {
+                callback = try await authenticate(authorization.url, AppleWebSignInConfig.callbackScheme)
+            } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+                throw AppleWebSignInError.cancelled
+            }
+            try await logInWithApple(authorization.credential(from: callback), nonce: authorization.nonce)
+        } catch AppleWebSignInError.cancelled {
+            // The user closed Apple's page.
+        } catch is CancellationError {
+            // "Cancel" or "Open browser again" on the waiting screen stopped this attempt.
+        } catch let error as AuthError {
+            errorMessage = error.userMessage
+        } catch is AppleWebSignInError {
+            errorMessage = AuthError.appleSignInFailed.userMessage
+        } catch {
+            errorMessage = error.userMessage
+        }
+    }
+
+    private func logInWithApple(_ credential: AppleCredential, nonce: AppleSignInNonce) async throws {
+        let result = try await dependencies.authAPI.loginWithApple(
+            identityToken: credential.identityToken,
+            authorizationCode: credential.authorizationCode,
+            nonce: nonce.raw,
+            name: credential.name
+        )
+        switch result {
+        case .loggedIn(let user):
+            await session.loggedIn(user)
+        case .signUpRequired(let signUp):
+            externalSignUp = ExternalSignUpViewModel(signUp: .apple(signUp), session: session, dependencies: dependencies)
         }
     }
 }
@@ -175,8 +217,10 @@ struct LoginView: View {
     @FocusState private var focusedField: Field?
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.colorScheme) private var colorScheme
-    /// The Google sign-in running, so the waiting screen can stop or restart it.
-    @State private var googleTask: Task<Void, Never>?
+    /// The sign-in running in the browser (Google, or Apple in the Mac build outside the App
+    /// Store), so the waiting screen can stop or restart it.
+    @State private var browserTask: Task<Void, Never>?
+    @State private var browserProvider: BrowserProvider = .google
     private let session: any AuthSession
     private let dependencies: AuthDependencies
     private let navigate: (LoginDestination) -> Void
@@ -184,6 +228,12 @@ struct LoginView: View {
     private enum Field {
         case email
         case password
+    }
+
+    /// Whose page is open in the browser.
+    private enum BrowserProvider {
+        case google
+        case apple
     }
 
     init(session: any AuthSession, dependencies: AuthDependencies, navigate: @escaping (LoginDestination) -> Void) {
@@ -195,22 +245,27 @@ struct LoginView: View {
 
     var body: some View {
         AdaptiveOnboardingScreen(width: 440, back: ("Choose space", session.switchSpace)) {
-            if viewModel.isGoogleLoading && Self.showsGoogleWaiting {
-                googleWaiting
+            if isWaitingForBrowser && Self.showsBrowserWaiting {
+                browserWaiting
             } else {
                 form
             }
         }
         .animation(.default, value: viewModel.errorMessage)
-        .animation(.default, value: viewModel.isGoogleLoading)
+        .animation(.default, value: isWaitingForBrowser)
         .sheet(item: $viewModel.externalSignUp) { signUp in
             ExternalSignUpView(viewModel: signUp) { viewModel.externalSignUp = nil }
         }
     }
 
-    /// The Mac opens Google in the browser, so the window says to go there. iOS shows Google's
+    /// A page of Google, or of Apple in the browser, is open.
+    private var isWaitingForBrowser: Bool {
+        viewModel.isGoogleLoading || (viewModel.isAppleLoading && viewModel.signsInWithAppleInBrowser)
+    }
+
+    /// The Mac opens the page in the browser, so the window says to go there. iOS shows Google's
     /// page in a sheet over the app, so the form stays and the button spins.
-    private static var showsGoogleWaiting: Bool {
+    private static var showsBrowserWaiting: Bool {
         #if os(macOS)
         true
         #else
@@ -218,27 +273,30 @@ struct LoginView: View {
         #endif
     }
 
-    /// "Continue in your browser": shown while Google's page is open, in place of the form.
-    private var googleWaiting: some View {
-        VStack(alignment: .leading, spacing: WrTheme.Space.s300) {
+    /// "Continue in your browser": shown while the page is open, in place of the form.
+    private var browserWaiting: some View {
+        let apple = browserProvider == .apple
+        return VStack(alignment: .leading, spacing: WrTheme.Space.s300) {
             VStack(alignment: .leading, spacing: WrTheme.Space.s200 + WrTheme.Space.s50) {
                 WrBrandMark()
                 WrTitleBlock(
                     eyebrow: "Open space",
                     title: "Continue in your browser",
-                    subtitle: "We opened Google in your browser. Finish signing in there and Writeopia picks up right where you left off.",
+                    subtitle: apple
+                        ? "We opened Apple in your browser. Finish signing in there and Writeopia picks up right where you left off."
+                        : "We opened Google in your browser. Finish signing in there and Writeopia picks up right where you left off.",
                     eyebrowColor: WrTheme.Colors.accent
                 )
             }
 
-            WrStatusBanner("Waiting for Google…")
-                .accessibilityIdentifier("login.google.waiting")
+            WrStatusBanner(apple ? "Waiting for Apple…" : "Waiting for Google…")
+                .accessibilityIdentifier(apple ? "login.apple.waiting" : "login.google.waiting")
 
             VStack(spacing: WrTheme.Space.s100) {
-                WrButton("Open browser again", kind: .secondary, fillsWidth: true, action: restartGoogle)
-                    .accessibilityIdentifier("login.google.reopen")
-                WrButton("Cancel", kind: .ghost, fillsWidth: true, action: cancelGoogle)
-                    .accessibilityIdentifier("login.google.cancel")
+                WrButton("Open browser again", kind: .secondary, fillsWidth: true, action: restartBrowser)
+                    .accessibilityIdentifier(apple ? "login.apple.reopen" : "login.google.reopen")
+                WrButton("Cancel", kind: .ghost, fillsWidth: true, action: cancelBrowser)
+                    .accessibilityIdentifier(apple ? "login.apple.cancel" : "login.google.cancel")
             }
         }
     }
@@ -363,12 +421,21 @@ struct LoginView: View {
     /// On the Mac, `SignInWithAppleButton` keeps its own height (about 30 pt) whatever its frame,
     /// so it looks shorter than the buttons around it, with a small logo. AppKit's button fills it.
     private var nativeAppleButton: some View {
-        MacAppleSignInButton(isDark: colorScheme == .dark) { request in
-            focusedField = nil
-            viewModel.prepareAppleRequest(request)
-        } onCompletion: { result in
-            Task { await viewModel.completeApple(result) }
+        var onTap: (() -> Void)?
+        if viewModel.signsInWithAppleInBrowser {
+            onTap = { signInWithAppleInBrowser() }
         }
+        return MacAppleSignInButton(
+            isDark: colorScheme == .dark,
+            onTap: onTap,
+            onRequest: { request in
+                focusedField = nil
+                viewModel.prepareAppleRequest(request)
+            },
+            onCompletion: { result in
+                Task { await viewModel.completeApple(result) }
+            }
+        )
     }
     #else
     private var nativeAppleButton: some View {
@@ -389,26 +456,36 @@ struct LoginView: View {
 
     private func signInWithGoogle() {
         focusedField = nil
-        startGoogle(after: nil)
+        startBrowser(.google, after: nil)
     }
 
-    /// Stops the attempt running and opens Google's page again once it has stopped.
-    private func restartGoogle() {
-        let running = googleTask
+    private func signInWithAppleInBrowser() {
+        focusedField = nil
+        startBrowser(.apple, after: nil)
+    }
+
+    /// Stops the attempt running and opens the page again once it has stopped.
+    private func restartBrowser() {
+        let running = browserTask
         running?.cancel()
-        startGoogle(after: running)
+        startBrowser(browserProvider, after: running)
     }
 
-    private func cancelGoogle() {
-        googleTask?.cancel()
+    private func cancelBrowser() {
+        browserTask?.cancel()
     }
 
-    private func startGoogle(after previous: Task<Void, Never>?) {
-        googleTask = Task {
+    private func startBrowser(_ provider: BrowserProvider, after previous: Task<Void, Never>?) {
+        browserProvider = provider
+        browserTask = Task {
             await previous?.value
             guard !Task.isCancelled else { return }
-            await viewModel.signInWithGoogle { url, scheme in
+            let authenticate: (URL, String) async throws -> URL = { url, scheme in
                 try await webAuthenticationSession.authenticate(using: url, callbackURLScheme: scheme)
+            }
+            switch provider {
+            case .google: await viewModel.signInWithGoogle(authenticate: authenticate)
+            case .apple: await viewModel.signInWithAppleInBrowser(authenticate: authenticate)
             }
         }
     }
@@ -450,6 +527,9 @@ struct GoogleSignInButton: View {
 /// grow with it), running the request like `SignInWithAppleButton` does.
 struct MacAppleSignInButton: NSViewRepresentable {
     let isDark: Bool
+    /// When set, the button only calls it (Sign in with Apple through the browser), and Apple's
+    /// sheet, which needs the Sign in with Apple capability, never opens.
+    var onTap: (() -> Void)? = nil
     let onRequest: (ASAuthorizationAppleIDRequest) -> Void
     let onCompletion: (Result<ASAuthorization, any Error>) -> Void
 
@@ -486,6 +566,10 @@ struct MacAppleSignInButton: NSViewRepresentable {
         }
 
         @objc func signIn(_ sender: NSView) {
+            if let onTap = parent.onTap {
+                onTap()
+                return
+            }
             window = sender.window
             let request = ASAuthorizationAppleIDProvider().createRequest()
             parent.onRequest(request)
