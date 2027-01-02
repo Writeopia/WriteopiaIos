@@ -3,7 +3,7 @@ import WrDesign
 import WrTheme
 
 /// Menu shown while documents are selected, like `NotesSelectionMenu` of the Compose app:
-/// copy, favorite, AI summary, index, delete and close.
+/// favorite, AI summary, index, move, copy, delete and close.
 struct DocumentsSelectionMenu: View {
     let count: Int
     let isFavorite: Bool
@@ -24,9 +24,6 @@ struct DocumentsSelectionMenu: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            if showsCopy {
-                button("doc.on.doc", label: "Copy", id: "copy", action: onCopy)
-            }
             button(isFavorite ? "star.slash" : "star", label: isFavorite ? "Remove from favorites" : "Favorite", id: "favorite", action: onFavorite)
             if showsSummary {
                 button("sparkles", label: "AI Summary", id: "summary", tint: WrTheme.Colors.accent, action: onSummary)
@@ -35,6 +32,9 @@ struct DocumentsSelectionMenu: View {
                 button("list.bullet.rectangle", label: "Create index", id: "index", tint: WrTheme.Colors.accent, action: onIndex)
             }
             button("arrow.forward.folder", label: "Move to…", id: "move", action: onMove)
+            if showsCopy {
+                button("doc.on.doc", label: "Copy", id: "copy", action: onCopy)
+            }
             button("trash", label: "Delete", id: "delete", tint: .red) { confirmsDelete = true }
                 // Backspace and the forward delete key ask to delete the selection, like the Finder.
                 // A button holds one shortcut, so the forward delete key gets an invisible one.
