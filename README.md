@@ -48,7 +48,7 @@ WriteopiaIos/
     │   ├── AuthFeature       Space choice, login, register, email confirmation,
     │   │                     password recovery (email → code → new password), workspace choice
     │   ├── DocumentsFeature  Folder/document grid (drag items onto a folder to move them, slide
-    │   │                     cards to select them: copy, favorite, AI summary, delete),
+    │   │                     cards to select them: favorite, AI summary, copy, delete),
     │   │                     new folder/document; documents open in the EditorFeature
     │   ├── DocumentsGraphFeature  The graph of the documents around their folders or tags
     │   ├── PresentationsFeature   Making a web presentation of a document, editing its slides, sharing it
